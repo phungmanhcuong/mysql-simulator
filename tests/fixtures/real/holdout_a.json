@@ -401,7 +401,7 @@
     "ok": false,
     "code": 1701,
     "kind": "OperationalError",
-    "message": "(1701, 'Cannot truncate a table referenced in a foreign key constraint (`simtest_949d796a54`.`c`, CONSTRAINT `c_ibfk_1`)')"
+    "message": "(1701, 'Cannot truncate a table referenced in a foreign key constraint (`simtest_run`.`c`, CONSTRAINT `c_ibfk_1`)')"
    },
    {
     "ok": true,
@@ -2303,7 +2303,7 @@
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_28d29eaaae.emp.name' which is not functionally dependent on columns in GROUP BY clause; this i"
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_run.emp.name' which is not functionally dependent on columns in GROUP BY clause; this i"
    },
    {
     "ok": true,
@@ -2325,7 +2325,7 @@
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #1 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_28d29eaaae.emp.id' which is not functionally dependent on columns in GROUP BY clause; this is "
+    "message": "(1055, \"Expression #1 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_run.emp.id' which is not functionally dependent on columns in GROUP BY clause; this is "
    },
    {
     "ok": true,
@@ -3284,7 +3284,7 @@
     "ok": false,
     "code": 1452,
     "kind": "IntegrityError",
-    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_0d7a65f596`.`c_comp`, CONSTRAINT `c_comp_ibfk_1` FOREIGN KEY (`pa`, `pb`) REFERENCES `p` (`a`, `b`))')"
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_run`.`c_comp`, CONSTRAINT `c_comp_ibfk_1` FOREIGN KEY (`pa`, `pb`) REFERENCES `p` (`a`, `b`))')"
    },
    {
     "ok": true,
