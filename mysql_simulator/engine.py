@@ -1555,6 +1555,41 @@ class Database:
                     holder = exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier("_q")))
                     return exp.Subquery(this=exp.Select(expressions=[call("my_scalar", exp.column("_v"))],
                                                         from_=exp.From(this=holder)))
+            if isinstance(node, (exp.Except, exp.Intersect)) and node.args.get("distinct") is False:
+                # EXCEPT ALL / INTERSECT ALL: number the copies of each row, so the plain operator keeps the right count
+                names = [s.alias_or_name for s in node.this.selects] if isinstance(node.this, exp.Select) else []
+                if names and isinstance(node.expression, exp.Select):
+                    def numbered(side, tag):
+                        cols = [exp.column(n, table=tag) for n in names]
+                        rank = exp.Window(this=exp.RowNumber(), partition_by=[c.copy() for c in cols])
+                        return exp.select(*cols, exp.alias_(rank, "_copy")).from_(
+                            exp.Subquery(this=side.copy(), alias=exp.TableAlias(this=exp.to_identifier(tag))))
+                    op = type(node)(this=numbered(node.this, "_l"), expression=numbered(node.expression, "_r"), distinct=True)
+                    outer = exp.select(*[exp.column(n, table="_all") for n in names]).from_(
+                        exp.Subquery(this=op, alias=exp.TableAlias(this=exp.to_identifier("_all"))))
+                    if node.args.get("order") is not None:
+                        outer.set("order", node.args["order"].copy())
+                    return outer
+            if isinstance(node, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)) and \
+                    isinstance(node.expression, (exp.All, exp.Any)):
+                # x op ALL (q) / x op ANY (q), with MySQL's NULL rules, as EXISTS tests SQLite can run
+                quant = node.expression
+                inner = quant.this.this if isinstance(quant.this, exp.Subquery) else quant.this
+                inner = inner.copy()
+                first = inner.selects[0]
+                inner.set("expressions", [exp.alias_(first.unalias() if isinstance(first, exp.Alias) else first, "_qv")])
+
+                def rows(cond):
+                    return exp.Exists(this=exp.select("1").from_(exp.Subquery(this=inner.copy(), alias=exp.TableAlias(
+                        this=exp.to_identifier("_qq")))).where(cond))
+
+                cmp = type(node)(this=node.this.copy(), expression=exp.column("_qv", table="_qq"))
+                unknown = rows(exp.Is(this=cmp.copy(), expression=exp.Null()))
+                if isinstance(quant, exp.All):
+                    return exp.Case(ifs=[exp.If(this=rows(exp.Not(this=cmp.copy())), true=exp.Literal.number(0)),
+                                         exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(1))
+                return exp.Case(ifs=[exp.If(this=rows(cmp.copy()), true=exp.Literal.number(1)),
+                                     exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(0))
             if isinstance(node, (exp.EQ, exp.NEQ)):           # a JSON value against TRUE, a number or a string
                 for key, other in (("this", "expression"), ("expression", "this")):
                     j, o = node.args[key], node.args[other]

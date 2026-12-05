@@ -11,7 +11,7 @@ FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "m
           # the held-out file of 0.1.0 was corrected for 0.2.0; the one of 0.2.0 was scored once with the engine frozen:
           # its misses are listed in docs/limits.md, not fixed
           "holdout_a.json": 0.8, "holdout_b.json": 0.42,
-          "fixes_0_2_1.json": 0.25}
+          "fixes_0_2_1.json": 0.6}
 
 
 @pytest.mark.parametrize("name", scenario_files())
@@ -23,7 +23,7 @@ def test_scenarios_agree_with_the_real_server(name):
     share = 1 - len(failing) / len(rows)
     assert share >= FLOORS.get(name, 0.0), f"{len(failing)} of {len(rows)} scenarios differ from the real server: {failing[:8]}"
     steps = [s for r in rows for s in r["steps"]]
-    floor = {"fixes_0_2_1.json": 0.78}.get(name, 0.85 if name.startswith("holdout") else 0.9)   # measured
+    floor = {"fixes_0_2_1.json": 0.9}.get(name, 0.85 if name.startswith("holdout") else 0.9)   # measured
     assert sum(s["outcome"] for s in steps) / len(steps) >= floor
 
 
