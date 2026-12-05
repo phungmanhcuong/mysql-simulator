@@ -41,7 +41,7 @@ TIME_NAMES = {"now": "timestamp", "sysdate": "timestamp", "localtime": "timestam
 JSON_NAMES = {"json_array": JSON, "json_arrayagg": JSON, "json_unquote": TEXT, "json_contains": INT, "json_length": INT,
               "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "timediff": TIME}
 KINDS = {"INT": INT, "INTEGER": INT, "BIGINT": INT, "SMALLINT": INT, "TINYINT": INT, "MEDIUMINT": INT, "BOOLEAN": INT,
-         "BIT": INT, "UBIGINT": INT, "UINT": INT, "UTINYINT": INT, "USMALLINT": INT, "UMEDIUMINT": INT, "YEAR": INT, "DECIMAL": NUM, "NUMERIC": NUM, "FLOAT": FLOAT, "DOUBLE": FLOAT,
+         "BIT": INT, "UDOUBLE": FLOAT, "UFLOAT": FLOAT, "UDECIMAL": NUM, "UBIGINT": INT, "UINT": INT, "UTINYINT": INT, "USMALLINT": INT, "UMEDIUMINT": INT, "YEAR": INT, "DECIMAL": NUM, "NUMERIC": NUM, "FLOAT": FLOAT, "DOUBLE": FLOAT,
          "REAL": FLOAT, "TEXT": TEXT, "VARCHAR": TEXT, "CHAR": TEXT, "LONGTEXT": TEXT, "MEDIUMTEXT": TEXT, "TINYTEXT": TEXT,
          "DATE": DATE, "DATETIME": TS, "TIMESTAMP": TS, "TIMESTAMPTZ": TS, "SIGNED": INT, "UNSIGNED": INT, "JSON": JSON,
          "ENUM": TEXT, "TIME": TIME, "BINARY": TEXT, "VARBINARY": TEXT, "BLOB": TEXT, "LONGBLOB": TEXT, "MEDIUMBLOB": TEXT,

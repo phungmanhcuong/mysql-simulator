@@ -108,7 +108,9 @@ def install(db, fn, state, to_stamp, fold):
     def substring_index(s, sep, n):
         if s is None or sep is None or n is None:
             return None
-        parts = str(s).split(str(sep))
+        if str(sep) == "":                         # an empty delimiter gives nothing (recorded)
+            return ""
+        parts = str(s).split(str(sep))              # compared as written: case and accents count
         return str(sep).join(parts[:int(n)] if n >= 0 else parts[int(n):])
 
     def regexp(pattern, s):
@@ -198,7 +200,36 @@ def install(db, fn, state, to_stamp, fold):
     fn("md5", 1, lambda v: None if v is None else hashlib.md5(str(v).encode()).hexdigest())
     fn("sha1", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode()).hexdigest())
     fn("sha", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode()).hexdigest())
-    fn("sha2", 2, lambda v, bits: None if v is None else hashlib.new(f"sha{int(bits) or 256}", str(v).encode()).hexdigest())
+    def sha2(v, bits):
+        if v is None or bits is None:
+            return None
+        size = int(bits) or 256
+        if size not in (224, 256, 384, 512):          # another length is NULL
+            return None
+        return hashlib.new(f"sha{size}", str(v).encode()).hexdigest()
+    fn("sha2", 2, sha2)
+
+    def stuff(s, pos, length, new):
+        """INSERT(str, pos, len, newstr): characters, not bytes; a position outside the string leaves it as it is."""
+        if s is None or pos is None or length is None or new is None:
+            return None
+        text, pos, length = str(s), int(pos), int(length)
+        if pos < 1 or pos > len(text):
+            return text
+        if length < 0 or pos - 1 + length > len(text):
+            return text[:pos - 1] + str(new)
+        return text[:pos - 1] + str(new) + text[pos - 1 + length:]
+    fn("stuff", 4, stuff)
+
+    def from_days(n):
+        import datetime as _dt
+        if n is None:
+            return None
+        n = int(n)
+        if n < 366:                                    # before year 1: the zero date
+            return "0000-00-00"
+        return (_dt.date(1, 1, 1) + _dt.timedelta(days=n - 366)).isoformat()
+    fn("from_days", 1, from_days)
     fn("crc32", 1, lambda v: None if v is None else binascii.crc32(str(v).encode()) & 0xFFFFFFFF)
     fn("uuid", 0, lambda: str(uuid.uuid1()))
     fn("to_base64", 1, lambda v: None if v is None else base64.b64encode(str(v).encode()).decode())

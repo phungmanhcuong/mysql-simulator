@@ -154,8 +154,10 @@ def install(db, state):
         return extra + s if left else s + extra
 
     def locate(sub, s, start=1):
-        if sub is None or s is None:
+        if sub is None or s is None or start is None:
             return None
+        if int(start) < 1:                             # a start before the first character finds nothing
+            return 0
         if state.get("major", (8, 4)) < (9, 7):         # 8.x: without case, but accents count
             return str(s).casefold().find(str(sub).casefold(), max(int(start) - 1, 0)) + 1
         return fold(s).find(fold(sub), max(int(start) - 1, 0)) + 1

@@ -17,6 +17,8 @@ def _syntax(text: str, at: int) -> errors.Error:
                              f"server version for the right syntax to use near '{text[at:at + 80]}' at line 1")
 
 
+WITH_UPDATE = {(8, 0): "", (8, 4): "8.4.13.1", (9, 7): "9.7.4.1"}     # VERSION_WITH_UPDATE() as recorded
+
 # system variables: name -> (first version, last version, value); None as a value means "the version's own"
 SYSVARS = {
     "have_ssl": ((8, 0), (8, 0), "YES"), "have_openssl": ((8, 0), (8, 0), "YES"), "old": ((8, 0), (8, 0), 0),
@@ -25,6 +27,9 @@ SYSVARS = {
     "restrict_fk_on_non_standard_key": ((8, 4), (99, 0), 1),
     "explain_json_format_version": ((8, 4), (99, 0), None),
     "innodb_log_file_size": ((8, 0), (8, 4), 50331648),
+    "temptable_use_mmap": ((8, 0), (8, 4), 0), "innodb_undo_tablespaces": ((8, 0), (8, 4), 2),
+    "innodb_log_files_in_group": ((8, 0), (8, 4), 2), "innodb_change_buffer_max_size": ((8, 0), (99, 0), None),
+    "caching_sha2_password_digest_rounds": ((8, 0), (99, 0), 5000), "version_with_update": ((8, 4), (99, 0), None),
 }
 
 
@@ -37,6 +42,10 @@ def sysvar(name: str, major: tuple):
         return False, None
     if name == "explain_json_format_version":
         value = 2 if major >= (9, 0) else 1
+    if name == "innodb_change_buffer_max_size":
+        value = 5 if major >= (9, 4) else 25
+    if name == "version_with_update":
+        value = WITH_UPDATE[major]
     return True, value
 
 
@@ -61,7 +70,8 @@ def show(text: str, major: tuple):
 
 
 ADDED = [  # (pattern on SQL words, first version, error)
-    (r"\bVECTOR\s*\(", (9, 0), lambda m, t, db: _syntax(t, m.start())),
+    (r"(?<!TABLE )(?<!INTO )(?<!FROM )(?<!UPDATE )(?<!JOIN )\bVECTOR\b(?=\s*(\(|NOT\b|NULL\b|,|\)))", (9, 0),
+     lambda m, t, db: _syntax(t, m.start())),
     (r"\b(STRING_TO_VECTOR|VECTOR_TO_STRING|VECTOR_DIM|TO_VECTOR|FROM_VECTOR)\s*\(", (9, 0),
      lambda m, t, db: errors.make(1305, f"FUNCTION {db}.{m.group(1).upper()} does not exist")),
     (r"\bCREATE\s+VIEW\s+IF\s+NOT\s+EXISTS\b", (9, 1), lambda m, t, db: _syntax(t, m.start() + t[m.start():].upper().index("IF"))),
@@ -71,6 +81,7 @@ ADDED = [  # (pattern on SQL words, first version, error)
 REMOVED = [  # (pattern, first version without it, error)
     (r"\b(MD5|SHA1|SHA)\s*\(", (9, 6), lambda m, t, db: errors.make(1305, f"FUNCTION {db}.{m.group(1).upper()} does not exist")),
     (r"\bQUALIFY\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
+    (r"\bTABLESAMPLE\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
 ]
 
 
@@ -97,6 +108,8 @@ def gate(text: str, major: tuple, db: str):
                 if e.args[0] != 1305:
                     raise e
                 missing = missing or e
+    if re.search(r"(?i)\bsql_mode\b.*NO_AUTO_CREATE_USER", text):    # removed in 8.0
+        raise errors.make(1231, "Variable 'sql_mode' can't be set to the value of 'NO_AUTO_CREATE_USER'")
     m = re.search(r"\bLIMIT\s+(?:\d+\s*,\s*)?@", words, re.I)       # LIMIT takes no user variable
     if m:
         raise _syntax(text, m.start() + len("LIMIT "))
@@ -118,9 +131,14 @@ def rewrite(text: str, major: tuple) -> str:
         edits += [(m.start(), m.end(), "`" + text[m.start():m.end()] + "`") for m in re.finditer(r"\bqualify\b", words, re.I)]
     for m in re.finditer(r"\bGROUP\s+BY\s+ROLLUP\s*\(([^()]*)\)", words, re.I):     # 8.4: the standard spelling
         edits.append((m.start(), m.end(), "GROUP BY " + text[m.start(1):m.end(1)] + " WITH ROLLUP"))
-    if major < (9, 7):                       # a subquery without tables ignores its OFFSET before 9.x
-        for m in re.finditer(r"\(\s*SELECT\s+(?:(?!\bFROM\b)[^()])*?\bLIMIT\s+\d+(\s+OFFSET\s+\d+)\s*\)", words, re.I):
+    if major < (9, 2):                       # a scalar subquery without tables ignores LIMIT and OFFSET before 9.2
+        for m in re.finditer(r"\(\s*SELECT\s+(?:(?!\bFROM\b)[^()])*?(\s+LIMIT\s+\d+(?:\s+OFFSET\s+\d+)?)\s*\)", words, re.I):
+            before = words[:m.start()].rstrip()
+            if re.search(r"(?i)(\bEXISTS|\bFROM|\bJOIN|\bIN)$", before):
+                continue
             edits.append((m.start(1), m.end(1), ""))
+    for m in re.finditer(r"\b(TABLE|INTO|FROM|UPDATE|JOIN)(\s+)(vector|duality)\b", words, re.I):    # names, not words
+        edits.append((m.start(3), m.end(3), "`" + text[m.start(3):m.end(3)] + "`"))
     for start, end, new in sorted(edits):
         if start < pos:
             continue
