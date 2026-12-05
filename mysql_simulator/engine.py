@@ -1520,6 +1520,10 @@ class Database:
                 return node
             if isinstance(node, exp.Cast):
                 col = datatype(node.to)
+                if col.kind == JSON:
+                    return call("my_json_cast", node.this)
+                if col.kind == INT and declared_name(node.to) in ("UBIGINT", "UNSIGNED", "UINT"):
+                    return call("my_unsigned", node.this)
                 if col.kind == INT:
                     return call("my_signed_strict" if strict else "my_signed", node.this)
                 if col.kind == NUM:
@@ -1550,7 +1554,20 @@ class Database:
             if isinstance(node, exp.Floor):
                 return call("my_floor", node.this)
             if isinstance(node, exp.ConcatWs):
-                return call("my_concat_ws", *node.expressions)
+                parts = []
+                for x in node.expressions:
+                    k, s = typer.of(x)
+                    parts.append(call("my_fixed", x, exp.Literal.number(s)) if k == NUM and s is not None else x)
+                return call("my_concat_ws", *parts)
+            if isinstance(node, exp.Coalesce):
+                items = [node.this] + list(node.expressions)
+                kinds = [typer.of(x) for x in items]
+                if any(k == TEXT for k, _ in kinds) and any(k == NUM and s is not None for k, s in kinds):
+                    fixed_items = [call("my_fixed", x, exp.Literal.number(s)) if k == NUM and s is not None else x
+                                   for x, (k, s) in zip(items, kinds)]
+                    return exp.Coalesce(this=fixed_items[0], expressions=fixed_items[1:])
+            if isinstance(node, exp.Nullif) and typer.of(node.this)[0] == TEXT and typer.of(node.expression)[0] == TEXT:
+                return call("my_nullif_ci", node.this, node.expression)
             if isinstance(node, exp.Concat):
                 parts = []
                 for x in node.expressions:
@@ -1617,7 +1634,19 @@ class Database:
                     for key in ("this", "expression"):
                         if isinstance(node.args[key], (exp.Add, exp.Sub, exp.Mul, exp.Paren)):
                             node.set(key, call("my_num15", node.args[key]))
+                if {ka, kb} == {DATE, TS}:                      # a date against a datetime: midnight of that date
+                    key = "this" if ka == DATE else "expression"
+                    node.set(key, call("my_as_stamp", node.args[key]))
+                    return node
                 for key, mine, other in (("this", ka, node.expression), ("expression", kb, node.this)):
+                    if mine in (DATE, TS) and isinstance(other, exp.Literal) and not other.is_string and isinstance(node.args[key], exp.Column):
+                        node.set(key, call("my_date_number" if mine == DATE else "my_stamp_number", node.args[key]))
+                        return node
+                    if mine in (DATE, TS) and isinstance(other, exp.Literal) and other.is_string:
+                        fixed_text = functions.loose_date(other.name)
+                        if fixed_text != other.name:
+                            other.replace(exp.Literal.string(fixed_text))
+                            other = node.expression if key == "this" else node.this
                     if isinstance(other, exp.Literal) and other.is_string:
                         if mine == TS and re.fullmatch(r"\d{4}-\d{2}-\d{2}", other.name):
                             other.replace(exp.Literal.string(other.name + " 00:00:00"))
@@ -1745,12 +1774,21 @@ class Database:
             for eq in where.find_all(exp.EQ):
                 if isinstance(eq.this, exp.Column) and isinstance(eq.expression, exp.Literal) and eq.find_ancestor(exp.Or, exp.Not) is None:
                     fixed.add(eq.this.name)
-        grouped_pk = any(self.meta.get(t, {}).get("pk") and set(self.meta[t]["pk"]) <= keys | fixed for t in tables)
+        grouped_pk = any(self.meta.get(t, {}).get("pk") and set(self.meta[t]["pk"]) <= keys | fixed for t in tables) or any(
+            set(cols) <= keys | fixed and set(cols) <= self.meta.get(t, {}).get("notnull", set())
+            for t in tables for cols in self.meta.get(t, {}).get("unique", {}))
+        having = select.args.get("having")
+        if having is not None and not grouped_pk:
+            shown = {s.alias_or_name for s in select.selects}
+            for col in having.find_all(exp.Column):
+                if col.find_ancestor(exp.AggFunc, exp.Subquery) is None and col.name not in keys and col.name not in shown \
+                        and col.name not in fixed and any(col.name in self.schema.get(t, {}) for t in tables):
+                    raise errors.make(1054, f"Unknown column '{col.name}' in 'having clause'")
         for i, s in enumerate(select.selects, 1):
             if i in positions or s.unalias().sql() in texts or (isinstance(s, exp.Alias) and s.alias in keys) or grouped_pk:
                 continue
             for col in s.find_all(exp.Column):
-                if col.find_ancestor(exp.AggFunc, exp.Subquery) is not None or col.name in keys:
+                if col.find_ancestor(exp.AggFunc, exp.Subquery) is not None or col.name in keys or col.name in fixed:
                     continue
                 if any(col.name in self.schema.get(t, {}) for t in tables):
                     raise errors.make(1055, f"Expression #{i} of SELECT list is not in GROUP BY clause and contains "
@@ -1765,25 +1803,30 @@ class Database:
         items += [(j.this, j) for j in select.args.get("joins") or []]
         return [(i.alias_or_name, j) for i, j in items]
 
-    def _star(self, select, sources: dict, only: Optional[str] = None) -> list:
-        """(name, Column) for SELECT *: a column joined with USING or NATURAL comes once, first."""
+    def _star(self, select, sources: dict, only: Optional[str] = None, where: bool = False) -> list:
+        """(name, Column) for SELECT *: a column joined with USING or NATURAL comes once, first; after a RIGHT join the
+        right table's columns come first. With where=True: (name, Column, alias of the table to read it from)."""
         out: list = []
         for alias, join in self._scope(select):
             source = sources.get(alias)
             cols = self.schema.get(source, {}) if isinstance(source, str) else (source or {})
             if only is not None:
                 if alias == only:
-                    return list(cols.items())
+                    return [(n, c, alias) if where else (n, c) for n, c in cols.items()]
                 continue
             shared = []
             if join is not None and join.args.get("using"):
                 shared = [u.name for u in join.args["using"]]
             elif join is not None and (join.method or "").upper() == "NATURAL":
-                shared = [n for n, _ in out if n in cols]
-            if shared:
-                out = [(n, c) for n, c in out if n in shared] + [(n, c) for n, c in out if n not in shared]
-            out += [(n, c) for n, c in cols.items() if n not in shared]
-        return out
+                shared = [n for n, _, _ in out if n in cols]
+            mine = [(n, c, alias) for n, c in cols.items()]
+            if shared and (join.side or "").upper() == "RIGHT":
+                out = [x for x in mine if x[0] in shared] + [x for x in mine if x[0] not in shared] + [x for x in out if x[0] not in shared]
+            elif shared:
+                out = [x for x in out if x[0] in shared] + [x for x in out if x[0] not in shared] + [x for x in mine if x[0] not in shared]
+            else:
+                out += mine
+        return out if where else [(n, c) for n, c, _ in out]
 
     def _select(self, tree, text: str) -> tuple:
         self._check_tables(tree)
@@ -1826,17 +1869,14 @@ class Database:
                             c.replace(exp.paren(aliases[c.name].copy()))
                     one.set("group", exp.Group(expressions=[exp.column("rowid", table=a) for a, _ in scope]))
         for one in list(tree.find_all(exp.Select)):
-            if any(self.meta.get(sources.get(a), {}).get("reordered") for a, _ in self._scope(one) if isinstance(sources.get(a), str)) \
-                    and not any(j is not None and (j.args.get("using") or (j.method or "").upper() == "NATURAL") for _, j in self._scope(one)):
+            joined = any(j is not None and (j.args.get("using") or (j.method or "").upper() == "NATURAL") for _, j in self._scope(one))
+            if joined or any(self.meta.get(sources.get(a), {}).get("reordered") for a, _ in self._scope(one)
+                             if isinstance(sources.get(a), str)):
                 fixed = []
                 for s in one.selects:
                     if isinstance(s, exp.Star) or (isinstance(s, exp.Column) and isinstance(s.this, exp.Star)):
                         only = s.table if isinstance(s, exp.Column) and s.table else None
-                        for alias, _ in self._scope(one):
-                            if only is None or alias == only:
-                                source = sources.get(alias)
-                                cols = self.schema.get(source, {}) if isinstance(source, str) else (source or {})
-                                fixed += [exp.column(c, table=alias) for c in cols]
+                        fixed += [exp.alias_(exp.column(n, table=alias), n) for n, _, alias in self._star(one, sources, only, where=True)]
                     else:
                         fixed.append(s)
                 one.set("expressions", fixed)
@@ -1848,6 +1888,11 @@ class Database:
                 for name, col in self._star(select, sources, s.table if isinstance(s, exp.Column) and s.table else None):
                     names.append(name)
                     kinds.append((col.kind, col.scale))
+                continue
+            if isinstance(s, exp.Alias) and isinstance(s.this, exp.Column) and s.alias == s.this.name and s.this.table \
+                    and typer.of(s.this) != (None, None):
+                names.append(s.alias)                         # a column of an expanded *
+                kinds.append(typer.of(s.this))
                 continue
             if isinstance(s, exp.Alias):
                 names.append(s.alias)
@@ -1861,6 +1906,17 @@ class Database:
                 if branch is select or len(branch.selects) != len(kinds) or any(isinstance(x, exp.Star) for x in branch.selects):
                     continue
                 kinds = [widest(k, typer.of(s)) for k, s in zip(kinds, branch.selects)]
+            for branch in tree.find_all(exp.Select):
+                if len(branch.selects) != len(kinds) or any(isinstance(x, exp.Star) for x in branch.selects):
+                    continue
+                for at, (item, merged) in enumerate(zip(list(branch.selects), kinds)):
+                    k, sc = typer.of(item)
+                    if merged[0] == TEXT and k in (INT, NUM, FLOAT):
+                        inner = item.this if isinstance(item, exp.Alias) else item
+                        text = exp.Anonymous(this="my_fixed", expressions=[inner.copy(), exp.Literal.number(sc)]) if k == NUM and sc is not None \
+                            else exp.Cast(this=inner.copy(), to=exp.DataType.build("TEXT"))
+                        text.meta["mytype"] = (TEXT, None)
+                        branch.selects[at].replace(exp.alias_(text, item.alias) if isinstance(item, exp.Alias) else text)
         cur = self._sqlite(self._compose(tree, select, sources), tree)
         try:
             raw = cur.fetchall()
@@ -1876,6 +1932,7 @@ class Database:
         if tree is not select:
             raise errors.NotSimulated("WITH ROLLUP inside a UNION or WITH is not simulated")
         keys, branches = list(group.expressions), []
+        width = len(select.selects)
         for i in range(len(keys), -1, -1):                        # one grouping per prefix of the list, the longest first
             b = select.copy()
             for key in ("order", "limit", "offset"):
@@ -1892,13 +1949,27 @@ class Database:
                 for c in list(part.find_all(exp.Column)):
                     if c.sql() in gone and c.find_ancestor(exp.AggFunc) is None:
                         c.replace(exp.alias_(exp.Null(), c.name) if isinstance(c.parent, exp.Select) else exp.Null())
+            b.set("expressions", [exp.alias_(s.this if isinstance(s, exp.Alias) else s, f"my_c{n}") for n, s in enumerate(b.selects)]
+                  + [exp.alias_(k.copy() if k.sql() in kept else exp.Null(), f"my_k{n}") for n, k in enumerate(keys)]
+                  + [exp.alias_(exp.Literal.number(0 if k.sql() in kept else 1), f"my_g{n}") for n, k in enumerate(keys)])
             branches.append(self._to_sqlite(b, sources))
         probe = exp.select("*").from_("my_body_here")
+        key_sql = [k.sql() for k in keys]
+        aliases = {s.alias: n for n, s in enumerate(select.selects) if isinstance(s, exp.Alias)}
         for key in ("order", "limit", "offset"):
             if select.args.get(key) is not None:
                 probe.set(key, select.args[key].copy())
-        tail = self._to_sqlite(probe, sources).split("my_body_here", 1)[1].lstrip('"')
-        return "SELECT * FROM (" + " UNION ALL ".join(branches) + ")" + tail
+        if probe.args.get("order") is not None:
+            for g in list(probe.args["order"].find_all(exp.Grouping)):
+                if len(g.expressions) == 1 and g.expressions[0].sql() in key_sql:
+                    g.replace(exp.column(f"my_g{key_sql.index(g.expressions[0].sql())}"))
+            for c in list(probe.args["order"].find_all(exp.Column)):
+                if c.name in aliases and not c.table:
+                    c.replace(exp.column(f"my_c{aliases[c.name]}"))
+                elif c.sql() in key_sql:
+                    c.replace(exp.column(f"my_k{key_sql.index(c.sql())}"))
+        tail = self._to_sqlite(probe, {}).split("my_body_here", 1)[1].lstrip('"')
+        return "SELECT " + ", ".join(f"my_c{n}" for n in range(width)) + " FROM (" + " UNION ALL ".join(branches) + ")" + tail
 
     def _count(self, table: str) -> int:
         return self.db.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
@@ -2210,7 +2281,7 @@ def convert(v, kind, scale):
     if v is None:
         return None
     if kind == INT:
-        return int(v) if not isinstance(v, str) else v
+        return int(v) if not isinstance(v, str) or re.fullmatch(r"-?\d+", v) else v
     if kind == NUM:
         d = Decimal(repr(v)) if isinstance(v, float) else Decimal(str(v))
         return d.quantize(Decimal(1).scaleb(-(scale or 0)), rounding=decimal.ROUND_HALF_UP)

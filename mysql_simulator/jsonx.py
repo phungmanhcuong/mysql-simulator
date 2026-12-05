@@ -35,19 +35,45 @@ def dumps(o) -> str:
 
 
 def path_of(text) -> list:
-    """'$.a.b[0]' as ['a', 'b', 0]."""
+    """'$.a.b[0]' as ['a', 'b', 0]; [last], [last-1] and [1 to 2] as ('last', n) and ('range', a, b)."""
     text = str(text).strip()
     if not text.startswith("$"):
         raise errors.make(3143, "Invalid JSON path expression. The error is around character position 1.")
     steps = []
-    for m in re.finditer(r'\.("(?:[^"\\]|\\.)*"|[A-Za-z_$][\w$]*)|\[(\d+)\]', text[1:]):
-        steps.append(int(m.group(2)) if m.group(2) is not None else m.group(1).strip('"'))
+    for m in re.finditer(r'\.("(?:[^"\\]|\\.)*"|[A-Za-z_$][\w$]*)|\[\s*([^\]]+?)\s*\]', text[1:]):
+        if m.group(1) is not None:
+            steps.append(m.group(1).strip('"'))
+            continue
+        inner = m.group(2)
+        span = re.fullmatch(r"(\d+|last(?:\s*-\s*\d+)?)\s+to\s+(\d+|last(?:\s*-\s*\d+)?)", inner)
+        if span:
+            steps.append(("range", span.group(1), span.group(2)))
+        elif inner.startswith("last"):
+            steps.append(("last", int(re.sub(r"\D", "", inner) or 0)))
+        elif inner.isdigit():
+            steps.append(int(inner))
+        else:
+            raise errors.make(3143, "Invalid JSON path expression. The error is around character position 1.")
     return steps
 
 
 def walk(o, steps: list):
+    def place(spec, size):
+        if isinstance(spec, str):
+            return size - 1 - int(re.sub(r"\D", "", spec) or 0) if spec.startswith("last") else int(spec)
+        return spec
     for s in steps:
-        if isinstance(s, int) and isinstance(o, list) and 0 <= s < len(o):
+        if isinstance(s, tuple) and isinstance(o, list):
+            if s[0] == "last":
+                at = len(o) - 1 - s[1]
+                if not 0 <= at < len(o):
+                    return False, None
+                o = o[at]
+            else:
+                o = o[place(s[1], len(o)):place(s[2], len(o)) + 1]
+        elif isinstance(s, tuple):
+            return False, None
+        elif isinstance(s, int) and isinstance(o, list) and 0 <= s < len(o):
             o = o[s]
         elif isinstance(s, int) and s == 0 and not isinstance(o, (list, dict)):
             pass                                       # $[0] of a scalar is the scalar
@@ -79,7 +105,7 @@ def install(db, fn):
         if not ok:
             return None
         if unquote:
-            return found if isinstance(found, str) else (None if found is None else dumps(found))
+            return found if isinstance(found, str) else dumps(found)
         return dumps(found)
 
     def extract_path(doc, path):

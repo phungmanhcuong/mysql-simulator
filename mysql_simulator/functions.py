@@ -67,6 +67,22 @@ def num(v):
     return float(m.group()) if m else 0.0
 
 
+def loose_date(text):
+    """'2024-1-5', '2024/01/05 10:00:00', '24-01-05' as MySQL reads them: '2024-01-05[ 10:00:00]'."""
+    if re.fullmatch(r"\d{8}", text.strip()):
+        text = f"{text.strip()[:4]}-{text.strip()[4:6]}-{text.strip()[6:]}"
+    m = re.fullmatch(r"(\d{2}|\d{4})[^\d\s](\d{1,2})[^\d\s](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(\.\d+)?)?)?", text.strip())
+    if not m:
+        return text
+    y = int(m.group(1))
+    y = y + (2000 if y < 70 else 1900) if len(m.group(1)) == 2 else y
+    out = f"{y:04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    if m.group(4) is not None:
+        out += f" {int(m.group(4)):02d}:{int(m.group(5)):02d}:{int(m.group(6) or 0):02d}" + (m.group(7) or "")
+    return out
+
+
+
 def install(db, state):
     def fn(name, n, f):
         db.create_function(name, n, f, deterministic=False)
@@ -172,6 +188,12 @@ def install(db, state):
     db.create_function("like", 2, lambda p, t: None if p is None or t is None else int(like(p, t)), deterministic=True)
     db.create_function("like", 3, lambda p, t, e: None if p is None or t is None else int(like(p, t, e)), deterministic=True)
     db.create_collation("my_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
+    padded = lambda a, b: (fold(a.rstrip(" ")) > fold(b.rstrip(" "))) - (fold(a.rstrip(" ")) < fold(b.rstrip(" ")))    # noqa: E731
+    for name in ("utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8mb3_general_ci", "latin1_swedish_ci"):
+        db.create_collation(name, padded)                     # the older collations ignore trailing spaces
+    db.create_collation("utf8mb4_0900_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
+    for name in ("utf8mb4_bin", "utf8mb4_0900_as_cs", "utf8mb4_0900_bin", "utf8_bin", "binary"):
+        db.create_collation(name, lambda a, b: (a > b) - (a < b))
     fn("my_div_strict", 2, div_strict)
     fn("my_signed_strict", 1, signed_strict)
     fn("my_cast_date_strict", 1, date_strict)
@@ -214,6 +236,21 @@ def install(db, state):
         r = abs(a) % abs(b)
         return r if a >= 0 else -r
 
+    def unsigned(v):
+        n = signed(v)
+        return n if n is None or n >= 0 else str(n + 2 ** 64)
+
+    def json_cast(v):
+        if v is None:
+            return None
+        try:
+            return jsonx.dumps(json.loads(v))
+        except (ValueError, TypeError):
+            fail(3141, "Invalid JSON text in argument 1 to function cast_as_json")
+
+    def nullif_ci(a, b):
+        return None if a is not None and b is not None and fold(str(a)) == fold(str(b)) else a
+
     def signed(v):
         if v is None:
             return None
@@ -248,7 +285,22 @@ def install(db, state):
         dt = to_stamp(v)
         if dt is None:
             return None
-        n, u = sign * int(float(n)), str(unit).upper()
+        u = str(unit).upper()
+        compound = {"YEAR_MONTH": ("YEAR", "MONTH"), "DAY_HOUR": ("DAY", "HOUR"), "DAY_MINUTE": ("DAY", "HOUR", "MINUTE"),
+                    "DAY_SECOND": ("DAY", "HOUR", "MINUTE", "SECOND"), "HOUR_MINUTE": ("HOUR", "MINUTE"),
+                    "HOUR_SECOND": ("HOUR", "MINUTE", "SECOND"), "MINUTE_SECOND": ("MINUTE", "SECOND")}
+        if u in compound:
+            numbers = [int(x) for x in re.findall(r"\d+", str(n))]
+            negative = str(n).strip().startswith("-")
+            numbers = [0] * (len(compound[u]) - len(numbers)) + numbers
+            out = v
+            for part, amount in zip(compound[u], numbers):
+                out = date_add(out, -amount if negative else amount, part, sign, keep_date)
+            return out
+        try:
+            n = sign * int(float(n))
+        except (TypeError, ValueError):
+            return None
         if u in ("YEAR", "MONTH", "QUARTER"):
             months = n * {"YEAR": 12, "QUARTER": 3, "MONTH": 1}[u]
             total = dt.year * 12 + dt.month - 1 + months
@@ -321,6 +373,9 @@ def install(db, state):
         return state["last_insert_id"]
 
     fn("my_stamp_number", 1, stamp_number)
+    fn("my_unsigned", 1, unsigned)
+    fn("my_json_cast", 1, json_cast)
+    fn("my_nullif_ci", 2, nullif_ci)
     fn("my_mod_strict", 2, mod_strict)
     fn("my_tuple", -1, lambda *xs: None if any(x is None for x in xs) else json.dumps(list(xs)))
     fn("my_weekday", 1, lambda v: None if to_date(v) is None else to_date(v).weekday())
@@ -472,27 +527,16 @@ def install(db, state):
             return int(Decimal(v.strip()).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
         return v
 
-    def loose(text):
-        """'2024-1-5', '2024/01/05 10:00:00', '24-01-05' as MySQL reads them: '2024-01-05[ 10:00:00]'."""
-        m = re.fullmatch(r"(\d{2}|\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(\.\d+)?)?)?", text.strip())
-        if not m:
-            return text
-        y = int(m.group(1))
-        y = y + (2000 if y < 70 else 1900) if len(m.group(1)) == 2 else y
-        out = f"{y:04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-        if m.group(4) is not None:
-            out += f" {int(m.group(4)):02d}:{int(m.group(5)):02d}:{int(m.group(6) or 0):02d}" + (m.group(7) or "")
-        return out
+    loose = loose_date
 
     def date_in(v):
         text = str(v) if isinstance(v, int) else v
         if isinstance(text, str):
-            text = loose(text)
-            v = text if not isinstance(v, int) else v
-        if isinstance(text, str) and re.fullmatch(r"\d{8}", text):
-            return f"{text[:4]}-{text[4:6]}-{text[6:]}"
-        if isinstance(text, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]00:00:00", text):
-            return text[:10]
+            fixed = loose(text)
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]00:00:00", fixed):
+                return fixed[:10]
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fixed):
+                return fixed
         return v
 
     def stamp_in(v):
@@ -518,7 +562,9 @@ def install(db, state):
             return day + (-total if m.group(1) else total)
         if a is None or b is None or seconds(a) is None or seconds(b) is None:
             return None
-        return seconds(a) - seconds(b)
+        if bool(re.match(r"\d{4}-\d{2}-\d{2}", str(a))) != bool(re.match(r"\d{4}-\d{2}-\d{2}", str(b))):
+            return None                                         # a time against a datetime
+        return max(-3020399.0, min(3020399.0, seconds(a) - seconds(b)))        # TIME ends at 838:59:59
 
     fn("my_enum_in", 3, enum_in)
     fn("my_enum_index", 2, enum_index)

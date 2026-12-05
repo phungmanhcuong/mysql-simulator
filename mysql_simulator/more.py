@@ -52,7 +52,15 @@ def install(db, fn, state, to_stamp, fold):
                  "p": "AM" if dt.hour < 12 else "PM", "W": dt.strftime("%A"), "a": dt.strftime("%a"), "M": dt.strftime("%B"),
                  "b": dt.strftime("%b"), "j": f"{dt.timetuple().tm_yday:03d}", "w": str((dt.weekday() + 1) % 7),
                  "T": dt.strftime("%H:%M:%S"), "r": f"{(dt.hour + 11) % 12 + 1:02d}:{dt.minute:02d}:{dt.second:02d} "
-                 + ("AM" if dt.hour < 12 else "PM"), "%": "%"}
+                 + ("AM" if dt.hour < 12 else "PM"), "%": "%",
+                 "D": str(dt.day) + ("th" if 10 <= dt.day % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(dt.day % 10, "th")),
+                 "U": dt.strftime("%U"), "u": dt.strftime("%W"), "v": dt.strftime("%V"), "x": dt.strftime("%G")}
+        sunday = dt.strftime("%U")                             # %V with %X: weeks from Sunday, the first with a Sunday is 01
+        if sunday == "00":
+            last = datetime.datetime(dt.year - 1, 12, 31)
+            names["V"], names["X"] = last.strftime("%U"), f"{dt.year - 1:04d}"
+        else:
+            names["V"], names["X"] = sunday, f"{dt.year:04d}"
         while i < len(fmt):
             if fmt[i] == "%" and i + 1 < len(fmt):
                 out.append(names.get(fmt[i + 1], fmt[i + 1]))
@@ -68,7 +76,13 @@ def install(db, fn, state, to_stamp, fold):
         py = re.sub(r"%([a-zA-Z])", lambda m: {"i": "%M", "s": "%S", "e": "%d", "c": "%m", "h": "%I", "k": "%H", "l": "%I",
                                                "M": "%B", "W": "%A", "T": "%H:%M:%S"}.get(m.group(1), "%" + m.group(1)), str(fmt))
         try:
-            dt = datetime.datetime.strptime(str(s), py)
+            try:
+                dt = datetime.datetime.strptime(str(s), py)
+            except ValueError as e:
+                rest = re.match(r"unconverted data remains: (.*)", str(e), re.S)
+                if not rest:
+                    raise
+                dt = datetime.datetime.strptime(str(s)[:len(str(s)) - len(rest.group(1))], py)     # what follows is ignored
         except ValueError:
             state.setdefault("warnings", []).append(("Warning", 1411, f"Incorrect datetime value: '{s}' for function str_to_date"))
             return None
@@ -77,14 +91,17 @@ def install(db, fn, state, to_stamp, fold):
     def field(*args):
         if not args or args[0] is None:
             return 0
+        numbers = all(isinstance(x, (int, float)) for x in args if x is not None)
         for i, x in enumerate(args[1:], 1):
-            if x is not None and fold(str(x)) == fold(str(args[0])):
+            if x is not None and (x == args[0] if numbers else fold(str(x)) == fold(str(args[0]))):
                 return i
         return 0
 
     def find_in_set(needle, items):
         if needle is None or items is None:
             return None
+        if str(items) == "":
+            return 0
         parts = [fold(p) for p in str(items).split(",")]
         return parts.index(fold(str(needle))) + 1 if fold(str(needle)) in parts else 0
 
