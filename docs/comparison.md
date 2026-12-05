@@ -17,7 +17,7 @@ The engine was corrected on each file after its first run on it, except the held
 | 0.2.0 round a (written by Gemini) | 40 | 458 | 15 of 40 | 94.3% | 81.0% | 33 of 40 | 99.1% | 97.6% |
 | 0.2.0 round b (written by Gemini) | 39 | 300 | 15 of 39 | 95.3% | 85.3% | 33 of 39 | 98.3% | 96.3% |
 | Held-out of 0.1.0 (first run = its one held-out score; corrected for 0.2.0) | 40 | 328 | 13 of 40 | 89.3% | 80.5% | 34 of 40 | 97.6% | 96.0% |
-| Held-out for 0.2.0 (written by Gemini, scored once) | 40 | 412 | 18 of 40 | 93.5% | 86.9% | 18 of 40 | 93.5% | 86.9% |
+| Held-out for 0.2.0 (written by Gemini, scored once) | 40 | 412 | 18 of 40 | 93.4% | 86.9% | 18 of 40 | 93.4% | 86.9% |
 | 0.2.0 more features (hand-written; first run = before they existed) | 6 | 109 | 0 of 6 | 22.9% | 20.2% | 6 of 6 | 100.0% | 100.0% |
 
 No other emulator is compared here: the usual alternatives are SQLite as it is, or a real MySQL container.

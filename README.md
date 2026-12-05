@@ -115,7 +115,7 @@ Held-out scenarios (40 scenarios, 412 statements; the engine was frozen before t
 | | mysql-simulator |
 |---|---|
 | Scenarios that agree with real MySQL | 18 of 40 |
-| Statements with the same outcome (success, or the same error) | 93.5% |
+| Statements with the same outcome (success, or the same error) | 93.4% |
 | Statements with the same outcome and the same result | 86.9% |
 <!-- /scores -->
 

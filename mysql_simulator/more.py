@@ -14,7 +14,7 @@ def install(db, fn, state, to_stamp, fold):
     def now() -> datetime.datetime:
         clock = state.get("clock")
         if clock is None:
-            return datetime.datetime.utcnow().replace(microsecond=0)
+            return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
         return clock() if callable(clock) else clock
 
     def text(dt) -> str:
