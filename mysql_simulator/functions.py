@@ -6,6 +6,32 @@ import decimal
 import re
 from decimal import Decimal
 
+
+def fold(text) -> str:
+    """Text as the default collation utf8mb4_0900_ai_ci compares it: without case and without accents."""
+    import unicodedata
+    decomposed = unicodedata.normalize("NFKD", str(text).casefold())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def like(pattern, text, escape="\\") -> bool:
+    """MySQL's LIKE: % and _, a backslash (or the given character) escapes, compared with the collation."""
+    out, k, pattern = [], 0, fold(pattern)
+    while k < len(pattern):
+        ch = pattern[k]
+        if escape and ch == escape and k + 1 < len(pattern):
+            out.append(re.escape(pattern[k + 1]))
+            k += 1
+        elif ch == "%":
+            out.append(".*")
+        elif ch == "_":
+            out.append(".")
+        else:
+            out.append(re.escape(ch))
+        k += 1
+    return re.fullmatch("".join(out), fold(text), re.S) is not None
+
+
 NUMBER = re.compile(r"\s*[+-]?(\d+\.?\d*([eE][+-]?\d+)?|\.\d+([eE][+-]?\d+)?)")
 
 
@@ -41,6 +67,122 @@ def num(v):
 def install(db, state):
     def fn(name, n, f):
         db.create_function(name, n, f, deterministic=False)
+
+    def fail(number: int, message: str):
+        state["pending"] = (number, message)
+        raise ValueError(message)
+
+    def div_strict(a, b):
+        a, b = num(a), num(b)
+        if a is None or b is None:
+            return None
+        if b == 0:
+            fail(1365, "Division by 0")
+        return float(Decimal(str(a)) / Decimal(str(b)))
+
+    def signed_strict(v):
+        if isinstance(v, str) and not re.fullmatch(r"\s*[+-]?\d+\s*", v):
+            fail(1292, f"Truncated incorrect INTEGER value: '{v}'")
+        return signed(v)
+
+    def date_strict(v):
+        d = to_date(v) if v is not None else None
+        if v is not None and d is None:
+            fail(1292, f"Incorrect datetime value: '{v}'")
+        return d.isoformat() if d else None
+
+    def decimal_strict(v, digits, scale):
+        r = round_(num(v), scale)
+        if r is not None and abs(r) >= 10 ** (int(digits) - int(scale)):
+            fail(1264, "Out of range value for column '(null)' at row 1")
+        return r
+
+    def round_even(v):
+        v = num(v)
+        return None if v is None else float(Decimal(repr(float(v))).quantize(Decimal(1), rounding=decimal.ROUND_HALF_EVEN))
+
+    def substring(s, start, length=None):
+        if s is None or start is None:
+            return None
+        s, start = str(s), int(start)
+        if start == 0 or (length is not None and int(length) <= 0):
+            return ""
+        begin = start - 1 if start > 0 else len(s) + start
+        if begin < 0 or begin >= len(s):
+            return ""
+        return s[begin:] if length is None else s[begin:begin + int(length)]
+
+    def pad(s, n, fill, left):
+        if s is None or n is None or fill is None:
+            return None
+        s, n, fill = str(s), int(n), str(fill)
+        if n < 0:
+            return None
+        if len(s) >= n:
+            return s[:n]
+        if fill == "":
+            return ""
+        extra = (fill * n)[:n - len(s)]
+        return extra + s if left else s + extra
+
+    def locate(sub, s, start=1):
+        if sub is None or s is None:
+            return None
+        return fold(s).find(fold(sub), max(int(start) - 1, 0)) + 1
+
+    def strcmp(a, b):
+        if a is None or b is None:
+            return None
+        x, y = fold(a), fold(b)
+        return (x > y) - (x < y)
+
+    def last_day(v):
+        d = to_date(v) if v is not None else None
+        if d is None:
+            return None
+        first = (d.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
+        return (first - datetime.timedelta(days=1)).isoformat()
+
+    def timestampdiff(unit, a, b):
+        x, y = (to_stamp(a) if a is not None else None), (to_stamp(b) if b is not None else None)
+        if x is None or y is None:
+            return None
+        u = str(unit).upper()
+        if u in ("MONTH", "YEAR", "QUARTER"):
+            months = (y.year - x.year) * 12 + y.month - x.month
+            if months > 0 and (y.day, y.time()) < (x.day, x.time()):
+                months -= 1
+            elif months < 0 and (y.day, y.time()) > (x.day, x.time()):
+                months += 1
+            return int(months / {"MONTH": 1, "QUARTER": 3, "YEAR": 12}[u])
+        seconds = (y - x).total_seconds()
+        return int(seconds / {"DAY": 86400, "HOUR": 3600, "MINUTE": 60, "SECOND": 1, "WEEK": 604800}[u])
+
+    def str_to_date(v, fmt):
+        if v is None or fmt is None:
+            return None
+        try:
+            return datetime.datetime.strptime(str(v), str(fmt)).date().isoformat()
+        except ValueError:
+            return None
+
+    db.create_function("like", 2, lambda p, t: None if p is None or t is None else int(like(p, t)), deterministic=True)
+    db.create_function("like", 3, lambda p, t, e: None if p is None or t is None else int(like(p, t, e)), deterministic=True)
+    db.create_collation("my_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
+    fn("my_div_strict", 2, div_strict)
+    fn("my_signed_strict", 1, signed_strict)
+    fn("my_cast_date_strict", 1, date_strict)
+    fn("my_decimal_strict", 3, decimal_strict)
+    fn("my_round_even", 1, round_even)
+    fn("my_substring", 2, substring)
+    fn("my_substring", 3, substring)
+    fn("my_locate", 2, locate)
+    fn("my_locate", 3, locate)
+    fn("strcmp", 2, strcmp)
+    fn("last_day", 1, last_day)
+    fn("my_timestampdiff", 3, timestampdiff)
+    fn("str_to_date", 2, str_to_date)
+    fn("my_lower", 1, lambda s_: None if s_ is None else str(s_).lower())
 
     def div(a, b):
         a, b = num(a), num(b)
@@ -175,11 +317,11 @@ def install(db, state):
     fn("my_octet_length", 1, lambda s: None if s is None else len(str(s).encode()))
     fn("my_last_insert_id", 0, lambda: state["last_insert_id"])
     fn("power", 2, lambda a, b: None if a is None or b is None else float(num(a)) ** float(num(b)))
-    fn("regexp", 2, lambda pattern, s: None if s is None or pattern is None else int(re.search(pattern, str(s), re.I) is not None))
+    fn("regexp", 2, lambda pattern, s: None if s is None or pattern is None else int(re.search(fold(pattern), fold(s)) is not None))
     fn("left", 2, lambda s, n: None if s is None or n is None else str(s)[:max(0, int(n))])
     fn("right", 2, lambda s, n: None if s is None or n is None else (str(s)[-int(n):] if int(n) > 0 else ""))
-    fn("lpad", 3, lambda s, n, f: None if None in (s, n, f) else (str(s)[:int(n)] if len(str(s)) >= int(n) else ((str(f) * int(n))[:int(n) - len(str(s))] + str(s))))
-    fn("rpad", 3, lambda s, n, f: None if None in (s, n, f) else (str(s)[:int(n)] if len(str(s)) >= int(n) else (str(s) + (str(f) * int(n))[:int(n) - len(str(s))])))
+    fn("lpad", 3, lambda s, n, f: pad(s, n, f, True))
+    fn("rpad", 3, lambda s, n, f: pad(s, n, f, False))
     fn("reverse", 1, lambda s: None if s is None else str(s)[::-1])
     fn("repeat", 2, lambda s, n: None if s is None or n is None else str(s) * max(0, int(n)))
     fn("md5", 1, lambda s: None if s is None else __import__("hashlib").md5(str(s).encode()).hexdigest())

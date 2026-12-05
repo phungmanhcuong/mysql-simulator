@@ -1,0 +1,1339 @@
+[
+ {
+  "name": "division_exact_int_and_zero",
+  "service": "mysql",
+  "expect": "INT / INT returns DECIMAL with scale 4, DIV truncates toward zero, and division by zero returns NULL in SELECT but raises error 1365 in strict INSERT",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nums (id INT PRIMARY KEY, a INT NOT NULL, b INT NOT NULL, q DECIMAL(10,4))"
+   },
+   {
+    "sql": "INSERT INTO nums (id, a, b, q) VALUES (1, 1, 2, NULL), (2, 1, 3, NULL), (3, -5, 2, NULL), (4, 5, -2, NULL), (5, 7, 0, NULL)"
+   },
+   {
+    "sql": "SELECT id, a / b AS exact_div, a DIV b AS int_div, MOD(a, b) AS rem FROM nums ORDER BY id"
+   },
+   {
+    "sql": "SELECT 1 / 2 AS half, 5.0 / 2 AS dec_div, -7 DIV 2 AS neg_div, 1 / 0 AS div_zero, 1 DIV 0 AS idiv_zero, MOD(5, 0) AS mod_zero"
+   },
+   {
+    "sql": "INSERT INTO nums (id, a, b, q) VALUES (6, 1, 0, 1 / 0)"
+   },
+   {
+    "sql": "UPDATE nums SET q = a / b WHERE id = 5"
+   },
+   {
+    "sql": "SELECT id, q FROM nums ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "decimal_arithmetic_and_agg_scale",
+  "service": "mysql",
+  "expect": "DECIMAL multiplication adds scales, division adds div_precision_increment (4), and SUM/AVG of INT return DECIMAL (scale 0 and 4) rather than INT or FLOAT",
+  "steps": [
+   {
+    "sql": "CREATE TABLE items (id INT PRIMARY KEY, qty INT NOT NULL, price DECIMAL(10,2) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO items (id, qty, price) VALUES (1, 2, 10.50), (2, 3, 20.25), (3, 5, 0.10)"
+   },
+   {
+    "sql": "SELECT id, price + 1 AS add_res, price * price AS mul_res, price / 3 AS div_res FROM items ORDER BY id"
+   },
+   {
+    "sql": "SELECT SUM(qty) AS sum_int, AVG(qty) AS avg_int, SUM(price) AS sum_dec, AVG(price) AS avg_dec FROM items"
+   },
+   {
+    "sql": "SELECT SUM(qty * price) AS sum_prod, AVG(qty * price) AS avg_prod FROM items"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "rounding_exact_vs_float_and_truncate",
+  "service": "mysql",
+  "expect": "ROUND uses half-away-from-zero for exact DECIMAL/INT but C-library half-to-even for DOUBLE, and supports negative scale along with TRUNCATE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE vals (id INT PRIMARY KEY, d DECIMAL(10,2) NOT NULL, f DOUBLE NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO vals (id, d, f) VALUES (1, 2.50, 2.5), (2, 3.50, 3.5), (3, -2.50, -2.5), (4, -3.50, -3.5), (5, 1.25, 1.25)"
+   },
+   {
+    "sql": "SELECT id, ROUND(d) AS rd0, ROUND(f) AS rf0, ROUND(d, 1) AS rd1, TRUNCATE(d, 0) AS td0, TRUNCATE(d, 1) AS td1 FROM vals ORDER BY id"
+   },
+   {
+    "sql": "SELECT ROUND(125, -1) AS r_neg1, ROUND(-125, -1) AS r_nneg1, TRUNCATE(129, -1) AS t_neg1, TRUNCATE(-129, -1) AS t_nneg1"
+   },
+   {
+    "sql": "SELECT ROUND(2.5E0) AS f25, ROUND(3.5E0) AS f35, ROUND(-2.5E0) AS fn25, ROUND(2.5) AS d25, ROUND(-2.5) AS dn25"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "null_comparison_and_concat_ops",
+  "service": "mysql",
+  "expect": "Null-safe <=> returns 1 for NULL<=>NULL, CONCAT propagates NULL while CONCAT_WS skips NULL values (unless separator is NULL), and || is logical OR not concat",
+  "steps": [
+   {
+    "sql": "CREATE TABLE pairs (id INT PRIMARY KEY, a VARCHAR(20), b VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO pairs (id, a, b) VALUES (1, 'foo', 'bar'), (2, 'foo', NULL), (3, NULL, NULL), (4, '', 'x')"
+   },
+   {
+    "sql": "SELECT id, a = b AS eq, a <> b AS neq, a <=> b AS nseq FROM pairs ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, CONCAT(a, '-', b) AS c_all, CONCAT_WS('-', a, b) AS c_ws, CONCAT_WS(NULL, a, b) AS c_ws_null FROM pairs ORDER BY id"
+   },
+   {
+    "sql": "SELECT (1 || 0) AS or_10, (0 || 0) AS or_00, (1 || NULL) AS or_1n, (0 || NULL) AS or_0n, ('a' || 'b') AS str_or"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "boolean_tinyint_and_three_valued_logic",
+  "service": "mysql",
+  "expect": "BOOLEAN is TINYINT(1) so comparisons return 1/0, arbitrary TINYINT values like 5 or -1 are stored unmodified, and IS TRUE/FALSE/UNKNOWN coerce non-zero to TRUE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE flags (id INT PRIMARY KEY, flag BOOLEAN)"
+   },
+   {
+    "sql": "INSERT INTO flags (id, flag) VALUES (1, TRUE), (2, FALSE), (3, 5), (4, -1), (5, NULL)"
+   },
+   {
+    "sql": "SELECT id, flag, flag = TRUE AS eq_t, flag IS TRUE AS is_t, flag IS FALSE AS is_f, flag IS UNKNOWN AS is_u, flag IS NOT TRUE AS is_nt FROM flags ORDER BY id"
+   },
+   {
+    "sql": "SELECT TRUE AS t, FALSE AS f, NOT NULL AS not_n, (1 AND NULL) AS and_1n, (0 AND NULL) AS and_0n, (1 OR NULL) AS or_1n, (0 OR NULL) AS or_0n"
+   },
+   {
+    "sql": "SELECT id FROM flags WHERE flag ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "implicit_string_number_conversion",
+  "service": "mysql",
+  "expect": "Comparing a string to a number parses a leading numeric prefix so 'abc' = 0 and '12abc' = 12 are 1, while string-to-string '0' = '0.0' is 0 and strict INSERT rejects '12abc' with 1366",
+  "steps": [
+   {
+    "sql": "CREATE TABLE mix (id INT PRIMARY KEY, s VARCHAR(20), n INT)"
+   },
+   {
+    "sql": "INSERT INTO mix (id, s, n) VALUES (1, '12abc', 12), (2, 'abc', 0), (3, '0.0', 0), (4, '00', 0), (5, '  -5x', -5)"
+   },
+   {
+    "sql": "SELECT id, s = n AS eq_num, s + 1 AS add_one, s = '0' AS eq_str0 FROM mix ORDER BY id"
+   },
+   {
+    "sql": "SELECT ('abc' = 0) AS abc_eq_0, ('0' = '0.0') AS str_eq, ('00' = '0') AS z2_eq, ('12abc' + 0) AS prefix_num, ('1e2' + 0) AS sci_num"
+   },
+   {
+    "sql": "INSERT INTO mix (id, s, n) VALUES (6, 'bad', %s)",
+    "params": [
+     "12abc"
+    ]
+   },
+   {
+    "sql": "SELECT id, n FROM mix ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "cast_types_and_strict_failures",
+  "service": "mysql",
+  "expect": "CAST(12.9 AS SIGNED) rounds to 13 while CAST('12.9' AS SIGNED) truncates to 12, CAST('2023-02-29' AS DATE) returns NULL in SELECT, and strict INSERT rejects truncated/overflowing CASTs",
+  "steps": [
+   {
+    "sql": "CREATE TABLE casts (id INT PRIMARY KEY, i INT, d DECIMAL(5,2), dt DATE)"
+   },
+   {
+    "sql": "SELECT CAST(12.9 AS SIGNED) AS num_s, CAST(-12.9 AS SIGNED) AS nnum_s, CAST('12.9' AS SIGNED) AS str_s, CAST('abc' AS SIGNED) AS bad_s"
+   },
+   {
+    "sql": "SELECT CAST(12345 AS CHAR(3)) AS trunc_c, CAST('12.345' AS DECIMAL(5,2)) AS round_d, CAST('2024-02-29' AS DATE) AS leap_d, CAST('2023-02-29' AS DATE) AS bad_d"
+   },
+   {
+    "sql": "SELECT CAST('2024-06-15 13:45:30' AS DATETIME) AS dt_val, CAST('2024-06-15 13:45:30' AS DATE) AS d_from_dt"
+   },
+   {
+    "sql": "INSERT INTO casts (id, i, d, dt) VALUES (1, CAST('42' AS SIGNED), CAST('99.995' AS DECIMAL(5,2)), CAST('2024-02-29' AS DATE))"
+   },
+   {
+    "sql": "INSERT INTO casts (id, i, d, dt) VALUES (2, CAST('12abc' AS SIGNED), 1.00, '2024-01-01')"
+   },
+   {
+    "sql": "INSERT INTO casts (id, i, d, dt) VALUES (3, 1, CAST('1000.00' AS DECIMAL(5,2)), '2024-01-01')"
+   },
+   {
+    "sql": "INSERT INTO casts (id, i, d, dt) VALUES (4, 1, 1.00, CAST('2023-02-29' AS DATE))"
+   },
+   {
+    "sql": "SELECT id, i, d, dt FROM casts ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "collation_case_and_accent_insensitivity",
+  "service": "mysql",
+  "expect": "Default utf8mb4_0900_ai_ci treats case and diacritics as equal ('cafe' = 'CAFÉ'), merges them in GROUP BY, and rejects 'CAFÉ' with duplicate error 1062 on UNIQUE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE words (id INT PRIMARY KEY, w VARCHAR(20) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO words (id, w) VALUES (1, %s), (2, %s)",
+    "params": [
+     "cafe",
+     "resume"
+    ]
+   },
+   {
+    "sql": "INSERT INTO words (id, w) VALUES (3, %s)",
+    "params": [
+     "CAFÉ"
+    ]
+   },
+   {
+    "sql": "SELECT ('cafe' = 'CAFÉ') AS eq_ai, ('a' = 'A') AS eq_ci, STRCMP('cafe', 'CAFÉ') AS cmp_ai, STRCMP('a', 'b') AS cmp_ab"
+   },
+   {
+    "sql": "CREATE TABLE bag (id INT PRIMARY KEY, tag VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO bag (id, tag) VALUES (1, 'cafe'), (2, 'CAFÉ'), (3, 'Cafe'), (4, 'tea')"
+   },
+   {
+    "sql": "SELECT LOWER(MIN(tag)) AS min_tag, COUNT(*) AS cnt FROM bag GROUP BY tag ORDER BY cnt DESC, min_tag ASC"
+   },
+   {
+    "sql": "SELECT id, w FROM words WHERE w = %s ORDER BY id",
+    "params": [
+     "RÉSUMÉ"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "collation_no_pad_trailing_spaces",
+  "service": "mysql",
+  "expect": "MySQL 8.0 utf8mb4_0900_ai_ci is NO PAD, so 'abc' = 'abc   ' is 0 and UNIQUE accepts both 'abc' and 'abc ', breaking emulators modeled on MySQL 5.7 PAD SPACE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE pad_test (id INT PRIMARY KEY, s VARCHAR(20) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO pad_test (id, s) VALUES (1, 'abc'), (2, 'abc '), (3, 'abc  ')"
+   },
+   {
+    "sql": "SELECT ('abc' = 'abc ') AS eq_sp, STRCMP('abc', 'abc ') AS cmp_sp, ('abc' < 'abc ') AS lt_sp"
+   },
+   {
+    "sql": "SELECT id, s, CHAR_LENGTH(s) AS clen, CHAR_LENGTH(RTRIM(s)) AS rlen FROM pad_test ORDER BY s ASC, id ASC"
+   },
+   {
+    "sql": "SELECT id FROM pad_test WHERE s = 'abc' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM pad_test WHERE TRIM(s) = 'abc' ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "like_escapes_and_collation",
+  "service": "mysql",
+  "expect": "MySQL LIKE uses backslash as the default escape character and follows utf8mb4_0900_ai_ci case/accent insensitivity unless overridden with ESCAPE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE patterns (id INT PRIMARY KEY, s VARCHAR(30) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO patterns (id, s) VALUES (1, 'a_b'), (2, 'axb'), (3, 'a%b'), (4, 'a\\\\b'), (5, 'CAFÉ'), (6, 'cafe_1')"
+   },
+   {
+    "sql": "SELECT id, s FROM patterns WHERE s LIKE 'a\\_b' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, s FROM patterns WHERE s LIKE 'a\\%b' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, s FROM patterns WHERE s LIKE 'a\\\\\\\\b' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, s FROM patterns WHERE s LIKE 'cafe%' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, s FROM patterns WHERE s LIKE 'a!_b' ESCAPE '!' ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "padding_substring_and_position_edges",
+  "service": "mysql",
+  "expect": "LPAD/RPAD truncate strings longer than target length and return NULL for negative lengths, SUBSTRING(s, 0, n) returns empty string, and LOCATE is 1-based and case-insensitive",
+  "steps": [
+   {
+    "sql": "CREATE TABLE str_edge (id INT PRIMARY KEY, s VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO str_edge (id, s) VALUES (1, 'abcdef'), (2, 'hi')"
+   },
+   {
+    "sql": "SELECT LPAD('hello', 3, '*') AS l_trunc, RPAD('hello', 3, '*') AS r_trunc, LPAD('hi', 5, 'xy') AS l_pad, LPAD('hi', -1, '*') AS l_neg, LPAD('hi', 5, '') AS l_empty"
+   },
+   {
+    "sql": "SELECT SUBSTRING('abcdef', 0, 2) AS pos0, SUBSTRING('abcdef', 2, 0) AS len0, SUBSTRING('abcdef', -3, 2) AS neg_pos, SUBSTRING('abcdef', -10, 2) AS neg_oob"
+   },
+   {
+    "sql": "SELECT LEFT('abc', 0) AS l0, LEFT('abc', -1) AS lneg, RIGHT('abc', 0) AS r0, LOCATE('B', 'abc') AS loc_ci, LOCATE('z', 'abc') AS loc_miss, INSTR('café', 'E') AS instr_ai"
+   }
+  ]
+ },
+ {
+  "name": "multibyte_utf8_length_and_varchar",
+  "service": "mysql",
+  "expect": "LENGTH returns UTF-8 byte length while CHAR_LENGTH returns character count, and VARCHAR(3) limits characters (allowing 3 emojis) while rejecting 4 characters with error 1406",
+  "steps": [
+   {
+    "sql": "CREATE TABLE utf (id INT PRIMARY KEY, s VARCHAR(3) NOT NULL, big TEXT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO utf (id, s, big) VALUES (1, %s, %s), (2, %s, %s), (3, %s, %s)",
+    "params": [
+     "abc",
+     "café",
+     "日本語",
+     "日本語",
+     "😀😀😀",
+     "😀aé"
+    ]
+   },
+   {
+    "sql": "INSERT INTO utf (id, s, big) VALUES (4, %s, %s)",
+    "params": [
+     "😀😀😀a",
+     "x"
+    ]
+   },
+   {
+    "sql": "SELECT id, s, LENGTH(s) AS s_bytes, CHAR_LENGTH(s) AS s_chars, LENGTH(big) AS b_bytes, CHAR_LENGTH(big) AS b_chars FROM utf ORDER BY id"
+   },
+   {
+    "sql": "SELECT SUBSTRING(big, 1, 2) AS sub2, CHAR_LENGTH(SUBSTRING(big, 1, 2)) AS sub_chars FROM utf ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "date_arithmetic_month_ends_and_leap_years",
+  "service": "mysql",
+  "expect": "Adding INTERVAL 1 MONTH or 1 YEAR clamps to the target month end (including Feb 29 vs Feb 28), LAST_DAY handles leap years, and DATEDIFF ignores the time part of DATETIME",
+  "steps": [
+   {
+    "sql": "CREATE TABLE dates (id INT PRIMARY KEY, d DATE NOT NULL, dt DATETIME NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO dates (id, d, dt) VALUES (1, '2024-01-31', '2024-02-28 23:59:59'), (2, '2023-01-31', '2024-03-01 00:00:01'), (3, '2024-02-29', '2024-03-31 12:00:00')"
+   },
+   {
+    "sql": "SELECT id, DATE_ADD(d, INTERVAL 1 MONTH) AS plus_1m, DATE_ADD(d, INTERVAL 1 YEAR) AS plus_1y, LAST_DAY(d) AS ld FROM dates ORDER BY id"
+   },
+   {
+    "sql": "SELECT DATE_SUB('2024-03-31', INTERVAL 1 MONTH) AS leap_sub, DATE_SUB('2023-03-31', INTERVAL 1 MONTH) AS nonleap_sub, DATE_ADD('2000-02-29', INTERVAL 100 YEAR) AS y2100"
+   },
+   {
+    "sql": "SELECT DATEDIFF('2024-03-01 00:00:01', '2024-02-28 23:59:59') AS dd_leap, DATEDIFF('2023-03-01 00:00:01', '2023-02-28 23:59:59') AS dd_nonleap"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "date_extraction_and_timestampdiff",
+  "service": "mysql",
+  "expect": "DAYOFWEEK is 1=Sunday while WEEKDAY is 0=Monday, and TIMESTAMPDIFF counts completed whole units (e.g. Jan 31 to Feb 29 is 0 months) rather than calendar boundaries",
+  "steps": [
+   {
+    "sql": "CREATE TABLE events (id INT PRIMARY KEY, d DATE NOT NULL, dt DATETIME NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO events (id, d, dt) VALUES (1, '2024-02-29', '2024-02-29 23:30:45'), (2, '2024-03-03', '2024-03-03 00:00:00'), (3, '2023-12-31', '2023-12-31 12:15:00')"
+   },
+   {
+    "sql": "SELECT id, EXTRACT(YEAR FROM d) AS yr, EXTRACT(MONTH FROM d) AS mo, EXTRACT(DAY FROM d) AS dy, EXTRACT(HOUR FROM dt) AS hr FROM events ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, DAYOFWEEK(d) AS dow, WEEKDAY(d) AS wd, DAYOFYEAR(d) AS doy, QUARTER(d) AS qtr FROM events ORDER BY id"
+   },
+   {
+    "sql": "SELECT TIMESTAMPDIFF(MONTH, '2024-01-31', '2024-02-29') AS m_diff1, TIMESTAMPDIFF(MONTH, '2024-01-31', '2024-03-01') AS m_diff2, TIMESTAMPDIFF(DAY, '2024-01-31', '2024-02-29') AS d_diff, TIMESTAMPDIFF(HOUR, '2024-01-01 00:30:00', '2024-01-01 01:29:59') AS h_diff"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "invalid_and_zero_dates_strict_vs_select",
+  "service": "mysql",
+  "expect": "Strict mode with NO_ZERO_DATE/NO_ZERO_IN_DATE rejects invalid and zero dates on INSERT with error 1292, whereas STR_TO_DATE and CAST return NULL in SELECT",
+  "steps": [
+   {
+    "sql": "CREATE TABLE cal (id INT PRIMARY KEY, d DATE NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO cal (id, d) VALUES (1, '2024-02-29')"
+   },
+   {
+    "sql": "INSERT INTO cal (id, d) VALUES (2, '2023-02-29')"
+   },
+   {
+    "sql": "INSERT INTO cal (id, d) VALUES (3, '2024-00-10')"
+   },
+   {
+    "sql": "INSERT INTO cal (id, d) VALUES (4, '0000-00-00')"
+   },
+   {
+    "sql": "INSERT INTO cal (id, d) VALUES (5, '2024-04-31')"
+   },
+   {
+    "sql": "SELECT STR_TO_DATE('2024-02-29', '%Y-%m-%d') AS ok_dt, STR_TO_DATE('2023-02-29', '%Y-%m-%d') AS bad_leap, STR_TO_DATE('2024-04-31', '%Y-%m-%d') AS bad_day"
+   },
+   {
+    "sql": "SELECT id, d FROM cal ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_aggregates_and_empty_table",
+  "service": "mysql",
+  "expect": "MySQL multi-column COUNT(DISTINCT a, b) drops any row where either column is NULL, and aggregates on an empty table return 1 row of NULLs without GROUP BY vs 0 rows with GROUP BY",
+  "steps": [
+   {
+    "sql": "CREATE TABLE agg_t (id INT PRIMARY KEY, grp INT, a INT, b INT)"
+   },
+   {
+    "sql": "CREATE TABLE empty_t (id INT PRIMARY KEY, grp INT, val INT)"
+   },
+   {
+    "sql": "INSERT INTO agg_t (id, grp, a, b) VALUES (1, 1, 10, 1), (2, 1, 10, 1), (3, 1, 10, NULL), (4, 1, NULL, 1), (5, 2, NULL, NULL)"
+   },
+   {
+    "sql": "SELECT COUNT(*) AS c_all, COUNT(a) AS c_a, COUNT(DISTINCT a) AS cd_a, COUNT(DISTINCT a, b) AS cd_ab, SUM(a) AS sum_a, AVG(a) AS avg_a FROM agg_t"
+   },
+   {
+    "sql": "SELECT grp, COUNT(*) AS c_all, COUNT(a) AS c_a, SUM(a) AS sum_a, MIN(a) AS min_a, MAX(a) AS max_a FROM agg_t GROUP BY grp ORDER BY grp"
+   },
+   {
+    "sql": "SELECT COUNT(*) AS c_all, SUM(val) AS s_val, AVG(val) AS a_val, MIN(val) AS mn, MAX(val) AS mx FROM empty_t"
+   },
+   {
+    "sql": "SELECT grp, COUNT(*) AS c_all, SUM(val) AS s_val FROM empty_t GROUP BY grp ORDER BY grp"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_distinct_in_and_not_in",
+  "service": "mysql",
+  "expect": "DISTINCT keeps one NULL, IN returns 1 on match even with NULL present, and NOT IN returns NULL (filtering out all non-matching rows) when the list or subquery contains NULL",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY, v INT)"
+   },
+   {
+    "sql": "CREATE TABLE b (id INT PRIMARY KEY, v INT)"
+   },
+   {
+    "sql": "INSERT INTO a (id, v) VALUES (1, 10), (2, 20), (3, NULL), (4, NULL)"
+   },
+   {
+    "sql": "INSERT INTO b (id, v) VALUES (1, 10), (2, NULL)"
+   },
+   {
+    "sql": "SELECT DISTINCT v FROM a ORDER BY v ASC"
+   },
+   {
+    "sql": "SELECT (10 IN (10, NULL)) AS in_hit, (20 IN (10, NULL)) AS in_miss, (20 NOT IN (10, NULL)) AS notin_null, (10 NOT IN (10, NULL)) AS notin_hit, (NULL IN (NULL)) AS null_in_null"
+   },
+   {
+    "sql": "SELECT id, v FROM a WHERE v NOT IN (SELECT v FROM b) ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, v FROM a WHERE v IN (SELECT v FROM b) ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "nulls_order_by_default_position",
+  "service": "mysql",
+  "expect": "Testing default order of NULLs: MySQL sorts NULLs FIRST in ASC and LAST in DESC (the exact opposite of PostgreSQL), with id tiebreaking equal values",
+  "steps": [
+   {
+    "sql": "CREATE TABLE ord (id INT PRIMARY KEY, n INT, s VARCHAR(10))"
+   },
+   {
+    "sql": "INSERT INTO ord (id, n, s) VALUES (1, 20, 'b'), (2, NULL, NULL), (3, 10, 'a'), (4, NULL, 'a'), (5, 30, NULL)"
+   },
+   {
+    "sql": "SELECT id, n FROM ord ORDER BY n ASC, id ASC"
+   },
+   {
+    "sql": "SELECT id, n FROM ord ORDER BY n DESC, id ASC"
+   },
+   {
+    "sql": "SELECT id, s FROM ord ORDER BY s ASC, id ASC"
+   },
+   {
+    "sql": "SELECT id, s FROM ord ORDER BY s DESC, id ASC"
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_unique_single_and_composite",
+  "service": "mysql",
+  "expect": "MySQL UNIQUE constraints allow multiple NULLs in both single-column and composite indexes (so two (1, NULL) rows succeed), while duplicate non-NULL tuples fail with 1062",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u1 (id INT PRIMARY KEY, k INT UNIQUE)"
+   },
+   {
+    "sql": "CREATE TABLE u2 (id INT PRIMARY KEY, a INT, b INT, UNIQUE (a, b))"
+   },
+   {
+    "sql": "INSERT INTO u1 (id, k) VALUES (1, NULL), (2, NULL), (3, 5)"
+   },
+   {
+    "sql": "INSERT INTO u1 (id, k) VALUES (4, 5)"
+   },
+   {
+    "sql": "INSERT INTO u2 (id, a, b) VALUES (1, 1, NULL), (2, 1, NULL), (3, NULL, NULL), (4, NULL, NULL), (5, 1, 2)"
+   },
+   {
+    "sql": "INSERT INTO u2 (id, a, b) VALUES (6, 1, 2)"
+   },
+   {
+    "sql": "SELECT id, k FROM u1 ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, a, b FROM u2 ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_case_coalesce_ifnull_nullif",
+  "service": "mysql",
+  "expect": "Simple CASE x WHEN NULL never matches (because NULL = NULL is UNKNOWN), unlike searched CASE WHEN x IS NULL; NULLIF(NULL, NULL) is NULL and COALESCE promotes types",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, n INT, d DECIMAL(6,2), s VARCHAR(10))"
+   },
+   {
+    "sql": "INSERT INTO c (id, n, d, s) VALUES (1, NULL, 1.50, 'ok'), (2, 0, NULL, NULL), (3, 5, 5.00, 'five')"
+   },
+   {
+    "sql": "SELECT id, CASE n WHEN NULL THEN 'hit' WHEN 0 THEN 'zero' ELSE 'other' END AS simple_case, CASE WHEN n IS NULL THEN 'hit' WHEN n = 0 THEN 'zero' ELSE 'other' END AS searched_case FROM c ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, COALESCE(n, d) AS coal_num, COALESCE(n, s) AS coal_str, IFNULL(n, -1) AS ifn FROM c ORDER BY id"
+   },
+   {
+    "sql": "SELECT NULLIF(1, 1) AS nf_eq, NULLIF(1, 2) AS nf_ne, NULLIF(NULL, NULL) AS nf_nn, NULLIF(NULL, 1) AS nf_n1, COALESCE(NULL, NULL) AS coal_all_null"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "only_full_group_by_and_functional_dep",
+  "service": "mysql",
+  "expect": "Default ONLY_FULL_GROUP_BY rejects non-dependent columns with error 1055, yet permits non-aggregated columns functionally dependent on a grouped PRIMARY KEY and allows GROUP BY on SELECT aliases",
+  "steps": [
+   {
+    "sql": "CREATE TABLE dept (id INT PRIMARY KEY, name VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "CREATE TABLE emp (id INT PRIMARY KEY, dept_id INT NOT NULL, emp_name VARCHAR(20) NOT NULL, salary INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO dept (id, name) VALUES (1, 'Eng'), (2, 'Sales'), (3, 'Ops')"
+   },
+   {
+    "sql": "INSERT INTO emp (id, dept_id, emp_name, salary) VALUES (1, 1, 'Ann', 100), (2, 1, 'Bob', 120), (3, 2, 'Cat', 90)"
+   },
+   {
+    "sql": "SELECT dept_id, emp_name, SUM(salary) AS tot FROM emp GROUP BY dept_id ORDER BY dept_id"
+   },
+   {
+    "sql": "SELECT d.id, d.name, COUNT(e.id) AS headcount, COALESCE(SUM(e.salary), 0) AS payroll FROM dept d LEFT JOIN emp e ON d.id = e.dept_id GROUP BY d.id ORDER BY d.id"
+   },
+   {
+    "sql": "SELECT salary DIV 100 AS band, COUNT(*) AS cnt FROM emp GROUP BY band ORDER BY band"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "having_alias_and_without_group_by",
+  "service": "mysql",
+  "expect": "MySQL allows HAVING to reference SELECT aliases and allows HAVING without GROUP BY as a post-projection filter, whereas referencing a SELECT alias in WHERE fails with error 1054",
+  "steps": [
+   {
+    "sql": "CREATE TABLE sales (id INT PRIMARY KEY, cat VARCHAR(10) NOT NULL, amt DECIMAL(8,2) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO sales (id, cat, amt) VALUES (1, 'a', 10.00), (2, 'a', 25.00), (3, 'b', 5.00), (4, 'c', 40.00)"
+   },
+   {
+    "sql": "SELECT cat, SUM(amt) AS total FROM sales GROUP BY cat HAVING total >= 20 ORDER BY cat"
+   },
+   {
+    "sql": "SELECT id, amt * 2 AS doubled FROM sales HAVING doubled > 20 ORDER BY id"
+   },
+   {
+    "sql": "SELECT SUM(amt) AS grand FROM sales HAVING grand > 50"
+   },
+   {
+    "sql": "SELECT SUM(amt) AS grand FROM sales HAVING grand > 500"
+   },
+   {
+    "sql": "SELECT id, amt * 2 AS doubled FROM sales WHERE doubled > 20 ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "window_functions_ties_and_default_frame",
+  "service": "mysql",
+  "expect": "SUM() OVER (ORDER BY x) defaults to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW so tied peers sum together, differing from ROWS frame, alongside ROW_NUMBER/RANK/DENSE_RANK/LAG/LEAD",
+  "steps": [
+   {
+    "sql": "CREATE TABLE scores (id INT PRIMARY KEY, grp VARCHAR(10) NOT NULL, pts INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO scores (id, grp, pts) VALUES (1, 'A', 10), (2, 'A', 10), (3, 'A', 20), (4, 'B', 5), (5, 'B', 15), (6, 'B', 15)"
+   },
+   {
+    "sql": "SELECT id, grp, pts, ROW_NUMBER() OVER (PARTITION BY grp ORDER BY pts, id) AS rn, RANK() OVER (PARTITION BY grp ORDER BY pts) AS rnk, DENSE_RANK() OVER (PARTITION BY grp ORDER BY pts) AS drnk FROM scores ORDER BY grp, id"
+   },
+   {
+    "sql": "SELECT id, grp, pts, SUM(pts) OVER (PARTITION BY grp ORDER BY pts) AS range_sum, SUM(pts) OVER (PARTITION BY grp ORDER BY pts, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS rows_sum FROM scores ORDER BY grp, id"
+   },
+   {
+    "sql": "SELECT id, grp, pts, LAG(pts, 1, -1) OVER (PARTITION BY grp ORDER BY id) AS prev_pts, LEAD(pts, 1) OVER (PARTITION BY grp ORDER BY id) AS next_pts FROM scores ORDER BY grp, id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "correlated_subqueries_and_error_1093",
+  "service": "mysql",
+  "expect": "Scalar subquery yields NULL on 0 rows and error 1242 on >1 row, NOT EXISTS ignores NULLs unlike NOT IN, and UPDATE/DELETE referencing the target table directly in a subquery fails with MySQL error 1093",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY, name VARCHAR(20) NOT NULL, top_val INT)"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pid INT, val INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO parent (id, name, top_val) VALUES (1, 'p1', 10), (2, 'p2', 20), (3, 'p3', 30)"
+   },
+   {
+    "sql": "INSERT INTO child (id, pid, val) VALUES (1, 1, 5), (2, 1, 15), (3, 2, 25), (4, NULL, 99)"
+   },
+   {
+    "sql": "SELECT p.id, (SELECT MAX(c.val) FROM child c WHERE c.pid = p.id) AS max_v FROM parent p ORDER BY p.id"
+   },
+   {
+    "sql": "SELECT p.id, (SELECT c.val FROM child c WHERE c.pid = p.id) AS multi_v FROM parent p ORDER BY p.id"
+   },
+   {
+    "sql": "SELECT p.id FROM parent p WHERE NOT EXISTS (SELECT 1 FROM child c WHERE c.pid = p.id) ORDER BY p.id"
+   },
+   {
+    "sql": "UPDATE parent SET top_val = (SELECT MAX(top_val) FROM parent) WHERE id = 1"
+   },
+   {
+    "sql": "DELETE FROM parent WHERE top_val < (SELECT AVG(top_val) FROM parent)"
+   },
+   {
+    "sql": "UPDATE parent SET top_val = (SELECT m FROM (SELECT MAX(top_val) AS m FROM parent) AS sub) WHERE id = 1"
+   },
+   {
+    "sql": "SELECT id, top_val FROM parent ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "limit_offset_comma_syntax_and_edges",
+  "service": "mysql",
+  "expect": "MySQL comma syntax LIMIT 2, 3 means OFFSET 2 LIMIT 3 (reversed from LIMIT 3 OFFSET 2), LIMIT 0 and out-of-range OFFSET return empty sets, and integer params work in LIMIT/OFFSET",
+  "steps": [
+   {
+    "sql": "CREATE TABLE pg (id INT PRIMARY KEY, v VARCHAR(10) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO pg (id, v) VALUES (1, 'a'), (2, 'b'), (3, 'c'), (4, 'd'), (5, 'e'), (6, 'f')"
+   },
+   {
+    "sql": "SELECT id, v FROM pg ORDER BY id LIMIT 2, 3"
+   },
+   {
+    "sql": "SELECT id, v FROM pg ORDER BY id LIMIT 3 OFFSET 2"
+   },
+   {
+    "sql": "SELECT id, v FROM pg ORDER BY id LIMIT 0"
+   },
+   {
+    "sql": "SELECT id, v FROM pg ORDER BY id LIMIT 5 OFFSET 10"
+   },
+   {
+    "sql": "SELECT id, v FROM pg ORDER BY id LIMIT %s OFFSET %s",
+    "params": [
+     2,
+     1
+    ]
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "constraint_error_codes_all_kinds",
+  "service": "mysql",
+  "expect": "Exact MySQL 8.0 constraint error codes: 1062 duplicate, 1048 explicit NULL, 1364 omitted NOT NULL without default, 3819 CHECK (while NULL passes CHECK), 1452/1451 FK, 1701 TRUNCATE parent, 3730 DROP parent",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, code VARCHAR(10) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT NOT NULL, score INT CHECK (score >= 0), label VARCHAR(10) NOT NULL, FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id, code) VALUES (1, 'A')"
+   },
+   {
+    "sql": "INSERT INTO p (id, code) VALUES (2, 'A')"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, score, label) VALUES (1, 1, NULL, 'ok')"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, score, label) VALUES (2, 1, 10, NULL)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, score) VALUES (3, 1, 10)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, score, label) VALUES (4, 1, -5, 'neg')"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, score, label) VALUES (5, 99, 10, 'nofk')"
+   },
+   {
+    "sql": "DELETE FROM p WHERE id = 1"
+   },
+   {
+    "sql": "DELETE FROM c WHERE id = 1"
+   },
+   {
+    "sql": "TRUNCATE TABLE p"
+   },
+   {
+    "sql": "DROP TABLE p"
+   },
+   {
+    "sql": "SELECT id, code FROM p ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "strict_mode_data_validation_errors",
+  "service": "mysql",
+  "expect": "Strict mode rejects VARCHAR overflow (1406), TINYINT and DECIMAL out-of-range (1264), and non-numeric string into INT/DECIMAL (1366) while leaving existing rows intact",
+  "steps": [
+   {
+    "sql": "CREATE TABLE strict_t (id INT PRIMARY KEY, tiny TINYINT NOT NULL, dec4 DECIMAL(4,2) NOT NULL, v VARCHAR(4) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (1, 127, 99.99, 'abcd')"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (2, 1, 1.00, 'abcde')"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (3, 128, 1.00, 'ok')"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (4, -129, 1.00, 'ok')"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (5, 1, 100.00, 'ok')"
+   },
+   {
+    "sql": "INSERT INTO strict_t (id, tiny, dec4, v) VALUES (6, %s, 1.00, 'ok')",
+    "params": [
+     "xyz"
+    ]
+   },
+   {
+    "sql": "UPDATE strict_t SET v = 'toolong' WHERE id = 1"
+   },
+   {
+    "sql": "SELECT id, tiny, dec4, v FROM strict_t ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "multirow_insert_and_update_atomicity",
+  "service": "mysql",
+  "expect": "A failing row in a multi-row INSERT (1062) or UPDATE (3819) rolls back the entire statement in InnoDB while keeping rows from earlier statements in the same open transaction",
+  "steps": [
+   {
+    "sql": "CREATE TABLE batch (id INT PRIMARY KEY, k VARCHAR(10) NOT NULL UNIQUE, qty INT NOT NULL CHECK (qty >= 0))"
+   },
+   {
+    "sql": "INSERT INTO batch (id, k, qty) VALUES (1, 'a', 10), (2, 'b', 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO batch (id, k, qty) VALUES (3, 'c', 20)"
+   },
+   {
+    "sql": "INSERT INTO batch (id, k, qty) VALUES (4, 'd', 1), (5, 'a', 2), (6, 'e', 3)"
+   },
+   {
+    "sql": "SELECT id, k, qty FROM batch ORDER BY id"
+   },
+   {
+    "sql": "UPDATE batch SET qty = qty - 10 ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, k, qty FROM batch ORDER BY id"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, k, qty FROM batch ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "constraint_check_order_on_single_row",
+  "service": "mysql",
+  "expect": "On a row breaking multiple constraints, MySQL checks NOT NULL (1048) and CHECK (3819) in the server layer before InnoDB checks UNIQUE (1062) and FOREIGN KEY (1452)",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT NOT NULL, u VARCHAR(10) NOT NULL UNIQUE, val INT NOT NULL CHECK (val > 0), FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (1)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, u, val) VALUES (1, 1, 'dup', 10)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, u, val) VALUES (2, 99, NULL, -1)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, u, val) VALUES (3, 99, 'dup', -1)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, u, val) VALUES (4, 99, 'dup', 5)"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, u, val) VALUES (1, 99, 'fresh', 5)"
+   },
+   {
+    "sql": "SELECT id, pid, u, val FROM c ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "transaction_dml_rollback_and_visibility",
+  "service": "mysql",
+  "expect": "With autocommit OFF, uncommitted INSERT/UPDATE/DELETE are visible within the transaction, ROLLBACK reverts all of them cleanly, and ROLLBACK after COMMIT does not undo committed rows",
+  "steps": [
+   {
+    "sql": "CREATE TABLE acct (id INT PRIMARY KEY, bal DECIMAL(10,2) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO acct (id, bal) VALUES (1, 100.00), (2, 200.00)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO acct (id, bal) VALUES (3, 300.00)"
+   },
+   {
+    "sql": "UPDATE acct SET bal = bal - 50.00 WHERE id = 1"
+   },
+   {
+    "sql": "DELETE FROM acct WHERE id = 2"
+   },
+   {
+    "sql": "SELECT id, bal FROM acct ORDER BY id"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT id, bal FROM acct ORDER BY id"
+   },
+   {
+    "sql": "UPDATE acct SET bal = 150.00 WHERE id = 1"
+   },
+   {
+    "commit": true
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT id, bal FROM acct ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "transaction_implicit_commit_on_ddl",
+  "service": "mysql",
+  "expect": "Every DDL statement (CREATE TABLE, ALTER TABLE, CREATE INDEX, TRUNCATE) implicitly commits the open transaction in MySQL, so a later ROLLBACK cannot undo pre-DDL DML",
+  "steps": [
+   {
+    "sql": "CREATE TABLE log (id INT PRIMARY KEY, msg VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO log (id, msg) VALUES (1, 'before_create')"
+   },
+   {
+    "sql": "CREATE TABLE other (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO log (id, msg) VALUES (2, 'after_create')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT id, msg FROM log ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO log (id, msg) VALUES (3, 'before_alter')"
+   },
+   {
+    "sql": "ALTER TABLE log ADD COLUMN note VARCHAR(10)"
+   },
+   {
+    "sql": "INSERT INTO log (id, msg, note) VALUES (4, 'after_alter', 'x')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT id, msg, note FROM log ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "transaction_continues_after_error",
+  "service": "mysql",
+  "expect": "Unlike PostgreSQL, a failed statement in MySQL does not abort the transaction, so pre-error and post-error DML both persist on COMMIT (or vanish together on ROLLBACK)",
+  "steps": [
+   {
+    "sql": "CREATE TABLE tx (id INT PRIMARY KEY, u VARCHAR(10) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO tx (id, u) VALUES (1, 'first')"
+   },
+   {
+    "sql": "INSERT INTO tx (id, u) VALUES (2, 'first')"
+   },
+   {
+    "sql": "SELECT nonexistent_col FROM tx"
+   },
+   {
+    "sql": "INSERT INTO tx (id, u) VALUES (2, 'second')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, u FROM tx ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO tx (id, u) VALUES (3, 'third')"
+   },
+   {
+    "sql": "INSERT INTO tx (id, u) VALUES (4, 'first')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT id, u FROM tx ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_lifecycle_and_gaps",
+  "service": "mysql",
+  "expect": "AUTO_INCREMENT generates on 0/NULL, never reuses IDs after DELETE, failed INSERT, or ROLLBACK, jumps on higher explicit ID without shrinking on gap inserts, and resets to 1 on TRUNCATE",
+  "steps": [
+   {
+    "sql": "CREATE TABLE seq (id INT AUTO_INCREMENT PRIMARY KEY, u VARCHAR(10) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('a'), ('b')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "DELETE FROM seq WHERE id = 2"
+   },
+   {
+    "sql": "INSERT INTO seq (id, u) VALUES (0, 'c'), (NULL, 'd')"
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('a')"
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('e')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('rolled')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "INSERT INTO seq (id, u) VALUES (10, 'jump')"
+   },
+   {
+    "sql": "INSERT INTO seq (id, u) VALUES (7, 'gap')"
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('after')"
+   },
+   {
+    "sql": "SELECT id, u FROM seq ORDER BY id"
+   },
+   {
+    "sql": "TRUNCATE TABLE seq"
+   },
+   {
+    "sql": "INSERT INTO seq (u) VALUES ('reset')"
+   }
+  ]
+ },
+ {
+  "name": "last_insert_id_multirow_and_explicit",
+  "service": "mysql",
+  "expect": "LAST_INSERT_ID() returns the FIRST generated ID of a multi-row INSERT (not the last), stays unchanged on explicit non-zero ID inserts and failed inserts, and updates on the next auto-generated row",
+  "steps": [
+   {
+    "sql": "CREATE TABLE ids (id INT AUTO_INCREMENT PRIMARY KEY, u VARCHAR(10) NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() AS initial_id"
+   },
+   {
+    "sql": "INSERT INTO ids (u) VALUES ('a'), ('b'), ('c')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() AS after_multi"
+   },
+   {
+    "sql": "INSERT INTO ids (id, u) VALUES (10, 'explicit')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() AS after_explicit"
+   },
+   {
+    "sql": "INSERT INTO ids (u) VALUES ('a')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() AS after_fail"
+   },
+   {
+    "sql": "INSERT INTO ids (u) VALUES ('d')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() AS after_single"
+   },
+   {
+    "sql": "SELECT id, u FROM ids ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "update_rowcount_and_left_to_right_eval",
+  "service": "mysql",
+  "expect": "Without CLIENT_FOUND_ROWS, PyMySQL UPDATE rowcount counts actually changed rows (0 on no-op), single-table UPDATE evaluates SET left-to-right (b sees new a), and cascading DELETE counts only parent rows",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nums (id INT PRIMARY KEY, a INT NOT NULL, b INT NOT NULL)"
+   },
+   {
+    "sql": "CREATE TABLE kids (id INT PRIMARY KEY, pid INT NOT NULL, FOREIGN KEY (pid) REFERENCES nums(id) ON DELETE CASCADE)"
+   },
+   {
+    "sql": "INSERT INTO nums (id, a, b) VALUES (1, 10, 0), (2, 20, 0), (3, 20, 0)"
+   },
+   {
+    "sql": "INSERT INTO kids (id, pid) VALUES (1, 1), (2, 1), (3, 2)"
+   },
+   {
+    "sql": "UPDATE nums SET a = 10 WHERE id = 1"
+   },
+   {
+    "sql": "UPDATE nums SET a = 20 WHERE id IN (1, 2)"
+   },
+   {
+    "sql": "UPDATE nums SET a = a + 1, b = a WHERE id = 3"
+   },
+   {
+    "sql": "SELECT id, a, b FROM nums ORDER BY id"
+   },
+   {
+    "sql": "DELETE FROM nums WHERE id = 1"
+   },
+   {
+    "sql": "DELETE FROM nums WHERE id = 999"
+   },
+   {
+    "sql": "SELECT id, pid FROM kids ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "insert_ignore_rowcount_and_coercion",
+  "service": "mysql",
+  "expect": "INSERT IGNORE skips duplicate (1062), FK (1452), and CHECK (3819) rows while inserting valid ones, clamps out-of-range TINYINT and truncates VARCHAR, and coerces '12abc' and NULL-into-NOT-NULL in multi-row batches",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE ig (id INT PRIMARY KEY, pid INT NOT NULL, u VARCHAR(4) NOT NULL UNIQUE, t TINYINT NOT NULL CHECK (t >= 0), FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (1)"
+   },
+   {
+    "sql": "INSERT INTO ig (id, pid, u, t) VALUES (1, 1, 'dup', 5)"
+   },
+   {
+    "sql": "INSERT IGNORE INTO ig (id, pid, u, t) VALUES (2, 1, 'dup', 1), (3, 99, 'nofk', 1), (4, 1, 'neg', -5), (5, 1, 'ok1', 10)"
+   },
+   {
+    "sql": "INSERT IGNORE INTO ig (id, pid, u, t) VALUES (6, 1, 'toolong', 300), (7, 1, 'num', %s)",
+    "params": [
+     "12abc"
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO ig (id, pid, u, t) VALUES (8, 1, NULL, 1), (9, 1, 'ok2', 2)"
+   },
+   {
+    "sql": "INSERT IGNORE INTO ig (id, pid, u, t) VALUES (10, 1, NULL, 3)"
+   },
+   {
+    "sql": "SELECT id, pid, u, t FROM ig ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "upsert_odku_and_replace_into",
+  "service": "mysql",
+  "expect": "ON DUPLICATE KEY UPDATE reports rowcount 1 (insert), 2 (changed update), 0 (unchanged update) and burns AUTO_INCREMENT; REPLACE INTO deletes colliding rows (rowcount 2 or 3), resets omitted defaults, and allocates a new ID",
+  "steps": [
+   {
+    "sql": "CREATE TABLE kv (id INT AUTO_INCREMENT PRIMARY KEY, k VARCHAR(10) NOT NULL UNIQUE, v INT NOT NULL DEFAULT 99, note VARCHAR(10) NOT NULL DEFAULT 'def')"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v, note) VALUES ('a', 1, 'init') ON DUPLICATE KEY UPDATE v = 10"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v, note) VALUES ('a', 2, 'upd') ON DUPLICATE KEY UPDATE v = 10"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v, note) VALUES ('a', 3, 'same') ON DUPLICATE KEY UPDATE v = 10"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v, note) VALUES ('b', 5, 'keep')"
+   },
+   {
+    "sql": "SELECT id, k, v, note FROM kv ORDER BY id"
+   },
+   {
+    "sql": "REPLACE INTO kv (k, v) VALUES ('b', 50)"
+   },
+   {
+    "sql": "SELECT id, k, v, note FROM kv ORDER BY id"
+   },
+   {
+    "sql": "REPLACE INTO kv (id, k, v) VALUES (1, 'b', 77)"
+   },
+   {
+    "sql": "SELECT id, k, v, note FROM kv ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "alter_table_add_drop_existing_rows",
+  "service": "mysql",
+  "expect": "MySQL allows ALTER TABLE ADD COLUMN NOT NULL without DEFAULT on a non-empty table even in strict mode (filling 0 and '' for existing rows), yet later INSERT omitting it fails with 1364, and dropping the last column fails with 1090",
+  "steps": [
+   {
+    "sql": "CREATE TABLE alt (id INT PRIMARY KEY, name VARCHAR(10) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO alt (id, name) VALUES (1, 'a'), (2, 'b')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "ALTER TABLE alt ADD COLUMN opt INT"
+   },
+   {
+    "sql": "ALTER TABLE alt ADD COLUMN def_c INT NOT NULL DEFAULT 42"
+   },
+   {
+    "sql": "ALTER TABLE alt ADD COLUMN req_i INT NOT NULL"
+   },
+   {
+    "sql": "ALTER TABLE alt ADD COLUMN req_s VARCHAR(10) NOT NULL"
+   },
+   {
+    "sql": "SELECT id, name, opt, def_c, req_i, req_s FROM alt ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO alt (id, name) VALUES (3, 'c')"
+   },
+   {
+    "sql": "ALTER TABLE alt DROP COLUMN opt"
+   },
+   {
+    "sql": "SELECT id, name, def_c, req_i, req_s FROM alt ORDER BY id"
+   },
+   {
+    "sql": "CREATE TABLE one_col (x INT PRIMARY KEY)"
+   },
+   {
+    "sql": "ALTER TABLE one_col DROP COLUMN x"
+   }
+  ]
+ },
+ {
+  "name": "unknown_objects_ambiguous_and_arg_errors",
+  "service": "mysql",
+  "expect": "Exact MySQL diagnostic error codes: 1146 unknown table, 1054 unknown column, 1305 unknown function, 1052 ambiguous column in JOIN, 1582 wrong function arg count, 1136 INSERT column count mismatch, 1050 table exists",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY, val VARCHAR(10))"
+   },
+   {
+    "sql": "CREATE TABLE b (id INT PRIMARY KEY, val VARCHAR(10))"
+   },
+   {
+    "sql": "INSERT INTO a (id, val) VALUES (1, 'x')"
+   },
+   {
+    "sql": "INSERT INTO b (id, val) VALUES (1, 'y')"
+   },
+   {
+    "sql": "SELECT * FROM no_such_table"
+   },
+   {
+    "sql": "SELECT no_such_col FROM a"
+   },
+   {
+    "sql": "SELECT no_such_func(1)"
+   },
+   {
+    "sql": "SELECT id FROM a JOIN b ON a.id = b.id"
+   },
+   {
+    "sql": "SELECT LEFT('abc')"
+   },
+   {
+    "sql": "INSERT INTO a (id, val) VALUES (2)"
+   },
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY)"
+   }
+  ]
+ }
+]

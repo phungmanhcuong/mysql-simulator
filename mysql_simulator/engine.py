@@ -94,8 +94,10 @@ class Typer:
                 sa, sb = sa or 0, sb or 0
                 return NUM, (sa + sb if isinstance(e, exp.Mul) else max(sa, sb))
             return INT, None
-        if isinstance(e, exp.Pow):
+        if isinstance(e, (exp.Pow,)):
             return FLOAT, None
+        if isinstance(e, exp.Extract) or type(e).__name__ in ("TimestampDiff", "WeekDay", "LastDay", "StrToDate"):
+            return (DATE if type(e).__name__ in ("LastDay", "StrToDate") else INT), None
         if isinstance(e, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.And, exp.Or, exp.Not, exp.Like, exp.In,
                           exp.Between, exp.Is, exp.Exists, exp.RegexpLike, exp.NullSafeEQ, exp.NullSafeNEQ, exp.Count,
                           exp.Length, exp.StrPosition, exp.RowNumber, exp.Rank, exp.DenseRank, exp.Year, exp.Month,
@@ -111,6 +113,8 @@ class Typer:
             return self.of(e.this)
         if isinstance(e, (exp.Coalesce, exp.Greatest, exp.Least)):
             known = [o for o in (self.of(x) for x in [e.this] + list(e.expressions)) if o[0]]
+            if isinstance(e, exp.Coalesce) and any(k == TEXT for k, _ in known):
+                return TEXT, None                  # a mix with a string is a string
             if any(k == NUM for k, _ in known):
                 return NUM, max(s or 0 for k, s in known if k == NUM)
             return known[0] if known else (None, None)
@@ -140,8 +144,11 @@ class Typer:
             return TEXT, None
         if isinstance(e, exp.Anonymous):
             name = e.name.lower()
-            if name in ("last_insert_id", "row_count", "instr", "ascii", "found_rows", "char_length", "weekday"):
+            if name in ("last_insert_id", "row_count", "instr", "ascii", "found_rows", "char_length", "weekday", "strcmp",
+                        "timestampdiff", "dayofyear", "quarter", "hour", "minute", "second"):
                 return INT, None
+            if name in ("last_day", "str_to_date"):
+                return DATE, None
             if name in ("reverse", "replace", "lpad", "rpad", "md5", "date_format", "hex", "space"):
                 return TEXT, None
         if isinstance(e, exp.CurrentDate):
@@ -181,6 +188,28 @@ def bind(sql: str, params) -> str:
     return re.sub(r"%s|%%", lambda m: "%" if m.group() == "%%" else literal(next(it)), sql)
 
 
+def keep_like_escapes(sql: str) -> str:
+    """In a MySQL string literal \\% and \\_ keep their backslash (they are for LIKE); double it so that the parser,
+    which would drop it, leaves one."""
+    out, k, quote = [], 0, None
+    while k < len(sql):
+        ch = sql[k]
+        if quote is None:
+            if ch in "'\"":
+                quote = ch
+            out.append(ch)
+        elif ch == "\\" and k + 1 < len(sql):
+            nxt = sql[k + 1]
+            out.append("\\\\" + nxt if nxt in "%_" else ch + nxt)
+            k += 1
+        else:
+            if ch == quote:
+                quote = None
+            out.append(ch)
+        k += 1
+    return "".join(out)
+
+
 def select_texts(sql: str) -> list:
     """The select items of a statement as written, split at top-level commas: MySQL names result columns by them."""
     m = re.match(r"\s*(?:WITH\b.*?\)\s*)?SELECT\s+(?:DISTINCT\s+)?", sql, re.I | re.S)
@@ -217,6 +246,7 @@ class Database:
         self.schema: dict = {}
         self.meta: dict = {}
         self.in_tx = False
+        self.auto: dict = {}            # table -> next AUTO_INCREMENT value (not rolled back, as in InnoDB)
         self.autocommit = False
         self.name = "simulator"
 
@@ -239,7 +269,8 @@ class Database:
     # -- statements
     def execute(self, sql: str, params=None) -> tuple:
         text = bind(sql, params)
-        stripped = text.strip().rstrip(";")
+        self.state["pending"] = None
+        stripped = keep_like_escapes(text.strip().rstrip(";"))
         m = re.match(r"REPLACE\s+INTO\b", stripped, re.I)
         replace = bool(m)
         if replace:
@@ -338,7 +369,7 @@ class Database:
             if isinstance(item, exp.ColumnDef):
                 col = datatype(item.kind)
                 cols[item.name] = col
-                text = f'"{item.name}" {AFFINITY[col.kind]}' + (" COLLATE NOCASE" if col.kind == TEXT else "")
+                text = f'"{item.name}" {AFFINITY[col.kind]}' + (" COLLATE my_ai_ci" if col.kind == TEXT else "")
                 kinds = [c.kind for c in item.args.get("constraints") or []]
                 auto = any(isinstance(k, exp.AutoIncrementColumnConstraint) for k in kinds)
                 not_null = has_default = False
@@ -366,18 +397,7 @@ class Database:
                         raise errors.NotSimulated(f"column option {k.sql(dialect='mysql')} is not simulated")
                 if not_null and not has_default and not auto:
                     meta["nodefault"].add(item.name)
-                parts.append(text)
-                q = f'"{item.name}"'
-                if col.kind == INT:
-                    tail.append(f'CONSTRAINT "type:integer:{item.name}" CHECK ({q} IS NULL OR typeof({q}) = \'integer\')')
-                elif col.kind in (NUM, FLOAT):
-                    tail.append(f'CONSTRAINT "type:decimal:{item.name}" CHECK ({q} IS NULL OR typeof({q}) IN (\'integer\', \'real\'))')
-                elif col.kind == DATE:
-                    tail.append(f'CONSTRAINT "type:date:{item.name}" CHECK ({q} IS NULL OR my_valid_date({q}))')
-                elif col.kind == TS:
-                    tail.append(f'CONSTRAINT "type:datetime:{item.name}" CHECK ({q} IS NULL OR my_valid_stamp({q}))')
-                if col.length is not None:
-                    tail.append(f'CONSTRAINT "long:{item.name}" CHECK (length({q}) <= {col.length})')
+                parts.append(text + self._column_checks(item.name, col, item.kind))
             elif isinstance(item, exp.PrimaryKey):
                 meta["pk"] = [c.name for c in item.expressions]
                 tail.append("PRIMARY KEY (" + ", ".join(f'"{c}"' for c in meta["pk"]) + ")")
@@ -406,6 +426,30 @@ class Database:
         self._sqlite(f'CREATE TABLE "{name}" (' + ", ".join(parts + tail) + ")", tree)
         self.schema[name], self.meta[name] = cols, meta
 
+    @staticmethod
+    def _column_checks(name: str, col: Column, kind) -> str:
+        """Strict mode as CHECK constraints of the column itself: its type, its range, its length."""
+        q, out = f'"{name}"', ""
+        declared = (kind.this.name if isinstance(kind.this, exp.DataType.Type) else str(kind.this)).upper()
+        if col.kind == INT:
+            out += f' CONSTRAINT "type:integer:{name}" CHECK ({q} IS NULL OR typeof({q}) = \'integer\')'
+            bits = {"TINYINT": 7, "BOOLEAN": 7, "SMALLINT": 15, "MEDIUMINT": 23, "INT": 31, "INTEGER": 31, "BIGINT": 63}.get(declared)
+            if bits:
+                out += f' CONSTRAINT "range:{name}" CHECK ({q} IS NULL OR typeof({q}) <> \'integer\' OR ({q} >= -{2 ** bits} AND {q} < {2 ** bits}))'
+        elif col.kind in (NUM, FLOAT):
+            out += f' CONSTRAINT "type:decimal:{name}" CHECK ({q} IS NULL OR typeof({q}) IN (\'integer\', \'real\'))'
+            digits = [int(x.name) for x in kind.expressions if x.name.isdigit()] if col.kind == NUM else []
+            if digits:
+                limit = 10 ** (digits[0] - (digits[1] if len(digits) > 1 else 0))
+                out += f' CONSTRAINT "range:{name}" CHECK ({q} IS NULL OR typeof({q}) = \'text\' OR abs({q}) < {limit})'
+        elif col.kind == DATE:
+            out += f' CONSTRAINT "type:date:{name}" CHECK ({q} IS NULL OR my_valid_date({q}))'
+        elif col.kind == TS:
+            out += f' CONSTRAINT "type:datetime:{name}" CHECK ({q} IS NULL OR my_valid_stamp({q}))'
+        if col.length is not None:
+            out += f' CONSTRAINT "long:{name}" CHECK (length({q}) <= {col.length})'
+        return out
+
     def _drop(self, tree: exp.Drop):
         kind = (tree.args.get("kind") or "").upper()
         target = tree.this or (tree.args.get("tables") or [None])[0]
@@ -415,8 +459,11 @@ class Database:
             if tree.args.get("exists"):
                 return
             self._need(target.name, drop=True)
+        if any(target.name in m.get("fks", []) for other, m in self.meta.items() if other != target.name):
+            raise errors.make(3730, f"Cannot drop table '{target.name}' referenced by a foreign key constraint")
         self._sqlite(f'DROP TABLE "{target.name}"', tree)
         del self.schema[target.name], self.meta[target.name]
+        self.auto.pop(target.name, None)
 
     def _alter(self, tree: exp.Alter):
         table = tree.this.name
@@ -426,18 +473,27 @@ class Database:
                 if action.name in self.schema[table]:
                     raise errors.make(1060, f"Duplicate column name '{action.name}'")
                 col = datatype(action.kind)
-                text = f'ALTER TABLE "{table}" ADD COLUMN "{action.name}" {AFFINITY[col.kind]}' + (" COLLATE NOCASE" if col.kind == TEXT else "")
+                text = f'ALTER TABLE "{table}" ADD COLUMN "{action.name}" {AFFINITY[col.kind]}' + (" COLLATE my_ai_ci" if col.kind == TEXT else "")
+                not_null = has_default = False
                 for c in action.args.get("constraints") or []:
                     if isinstance(c.kind, exp.DefaultColumnConstraint):
+                        has_default = True
                         text += " DEFAULT (" + self._expr(c.kind.this) + ")"
                     elif isinstance(c.kind, exp.NotNullColumnConstraint) and not c.kind.args.get("allow_null"):
+                        not_null = True
                         text += " NOT NULL"
-                self._sqlite(text, tree)
+                if not_null and not has_default:        # existing rows get the type's implicit default; new rows need a value
+                    implicit = {INT: "0", NUM: "0", FLOAT: "0", TEXT: "''", DATE: "'0000-00-00'", TS: "'0000-00-00 00:00:00'"}[col.kind]
+                    text += f" DEFAULT ({implicit})"
+                    self.meta[table]["nodefault"].add(action.name)
+                self._sqlite(text + (self._column_checks(action.name, col, action.kind) if col.kind in (INT, NUM, FLOAT, TEXT) else ""), tree)
                 self.schema[table][action.name] = col
             elif isinstance(action, exp.Drop) and (action.args.get("kind") or "").upper() == "COLUMN":
                 name = (action.this or (action.args.get("tables") or [None])[0]).name
                 if name not in self.schema[table]:
                     raise errors.make(1091, f"Can't DROP '{name}'; check that column/key exists")
+                if len(self.schema[table]) == 1:
+                    raise errors.make(1090, "You can't delete all columns with ALTER TABLE; use DROP TABLE instead")
                 for row in self.db.execute("SELECT name, sql FROM sqlite_master WHERE tbl_name = ? AND type = 'index' AND sql IS NOT NULL", (table,)).fetchall():
                     if f'"{name}"' in row[1]:
                         self.db.execute(f'DROP INDEX "{row[0]}"')
@@ -447,16 +503,8 @@ class Database:
                 raise errors.NotSimulated(f"ALTER TABLE {action.sql(dialect='mysql')[:60]} is not simulated")
 
     def _drop_column(self, table: str, name: str):
-        """SQLite refuses to drop a column a CHECK names; the type checks of the column go with it."""
-        sql = self.db.execute("SELECT sql FROM sqlite_master WHERE name = ? AND type = 'table'", (table,)).fetchone()[0]
-        kept = re.sub(r', CONSTRAINT "(?:type:\w+|long):' + re.escape(name) + r'" CHECK \((?:[^()]|\([^()]*\))*\)', "", sql)
-        if kept != sql:
-            self.db.execute("PRAGMA writable_schema = ON")
-            self.db.execute("UPDATE sqlite_master SET sql = ? WHERE name = ? AND type = 'table'", (kept, table))
-            self.db.execute("PRAGMA writable_schema = OFF")
-            version = self.db.execute("PRAGMA schema_version").fetchone()[0]
-            self.db.execute(f"PRAGMA schema_version = {version + 1}")
         self._sqlite(f'ALTER TABLE "{table}" DROP COLUMN "{name}"', None)
+        self.meta[table]["nodefault"].discard(name)
 
     # -- rewriting
     def _sources(self, tree) -> dict:
@@ -465,7 +513,7 @@ class Database:
     def _expr(self, e, sources: Optional[dict] = None) -> str:
         return self._to_sqlite(exp.select(e.copy()), sources or {})[len("SELECT "):]
 
-    def _to_sqlite(self, tree, sources: Optional[dict] = None) -> str:
+    def _to_sqlite(self, tree, sources: Optional[dict] = None, strict: bool = False) -> str:
         tree = tree.copy()
         typer = Typer(self.schema, sources if sources is not None else self._sources(tree))
 
@@ -477,7 +525,23 @@ class Database:
 
         def rewrite(node):
             if isinstance(node, exp.Div):
-                return call("my_div", node.this, node.expression)
+                return call("my_div_strict" if strict else "my_div", node.this, node.expression)
+            if isinstance(node, exp.Extract):
+                return call("my_" + node.name.lower(), node.expression)
+            if type(node).__name__ == "TimestampDiff":
+                unit = node.args.get("unit")
+                return call("my_timestampdiff", exp.Literal.string(unit.name if unit is not None else "DAY"),
+                            node.expression, node.this)
+            if isinstance(node, exp.StrPosition):
+                args = [node.args["substr"], node.this] + ([node.args["position"]] if node.args.get("position") is not None else [])
+                return call("my_locate", *args)
+            if isinstance(node, exp.Substring) and node.args.get("start") is not None:
+                return call("my_substring", node.this, node.args["start"],
+                            *([node.args["length"]] if node.args.get("length") is not None else []))
+            if isinstance(node, exp.Lower):
+                return call("my_lower", node.this)
+            if isinstance(node, exp.Order) and isinstance(node.parent, exp.Update) and node.parent.args.get("limit") is None:
+                return None
             if isinstance(node, exp.IntDiv):
                 return call("my_intdiv", node.this, node.expression)
             if isinstance(node, exp.Mod):
@@ -494,16 +558,24 @@ class Database:
             if isinstance(node, exp.Cast):
                 col = datatype(node.to)
                 if col.kind == INT:
-                    return call("my_signed", node.this)
+                    return call("my_signed_strict" if strict else "my_signed", node.this)
                 if col.kind == NUM:
+                    digits = [int(x.name) for x in node.to.expressions if x.name.isdigit()]
+                    if strict and digits:
+                        return call("my_decimal_strict", node.this, exp.Literal.number(digits[0]), exp.Literal.number(col.scale or 0))
                     return call("my_round", call("my_num", node.this), exp.Literal.number(col.scale or 0))
                 if col.kind == FLOAT:
                     return call("my_num", node.this)
                 if col.kind == DATE:
-                    return call("my_cast_date", node.this)
+                    return call("my_cast_date_strict" if strict else "my_cast_date", node.this)
                 if col.kind == TEXT:
-                    return exp.Cast(this=node.this, to=exp.DataType.build("TEXT"))
+                    as_text = exp.Cast(this=node.this, to=exp.DataType.build("TEXT"))
+                    if col.length is not None:
+                        return exp.Substring(this=as_text, start=exp.Literal.number(1), length=exp.Literal.number(col.length))
+                    return as_text
             if isinstance(node, exp.Round):
+                if typer.of(node.this)[0] == FLOAT and node.args.get("decimals") is None:
+                    return call("my_round_even", node.this)
                 return call("my_round", node.this, *([node.args["decimals"]] if node.args.get("decimals") is not None else []))
             if isinstance(node, exp.Trunc):
                 return call("my_truncate", node.this, node.args.get("decimals") or exp.Literal.number(0))
@@ -555,7 +627,7 @@ class Database:
                     return node                    # an assignment, not a comparison
                 (ka, _), (kb, _) = typer.of(node.this), typer.of(node.expression)
                 if ka == TEXT and kb == TEXT and not isinstance(node.this, exp.Collate):
-                    node.set("this", exp.Collate(this=node.this, expression=exp.var("NOCASE")))
+                    node.set("this", exp.Collate(this=node.this, expression=exp.var("my_ai_ci")))
                 elif TEXT in (ka, kb) and (ka in (INT, NUM, FLOAT) or kb in (INT, NUM, FLOAT)):
                     key = "this" if ka == TEXT else "expression"
                     node.set(key, call("my_num", node.args[key]))
@@ -571,11 +643,11 @@ class Database:
             kind = typer.of(node) if is_value else None
             for key, child in list(node.args.items()):
                 if isinstance(child, list):
-                    node.set(key, [walk(c) for c in child])
+                    node.set(key, [x for x in (walk(c) for c in child) if x is not None])
                 elif isinstance(child, exp.Expression):
                     node.set(key, walk(child))
             new = rewrite(node)
-            if kind is not None and kind != (None, None):
+            if new is not None and kind is not None and kind != (None, None):
                 new.meta["mytype"] = kind
             return new
 
@@ -593,6 +665,10 @@ class Database:
 
     def _translate(self, e: sqlite3.Error, tree) -> errors.Error:
         msg = str(e)
+        if self.state.get("pending"):
+            number, text = self.state["pending"]
+            self.state["pending"] = None
+            return errors.make(number, text)
         m = re.match(r"UNIQUE constraint failed: (\w+)\.(.+)", msg)
         if m:
             table, cols = m.group(1), tuple(c.split(".")[-1] for c in m.group(2).split(", "))
@@ -611,10 +687,14 @@ class Database:
             label = m.group(1)
             if label.startswith("long:"):
                 return errors.make(1406, f"Data too long for column '{label[5:]}' at row 1")
+            if label.startswith("range:"):
+                return errors.make(1264, f"Out of range value for column '{label[6:]}' at row 1")
             if label.startswith("type:"):
                 _, kind, col = label.split(":", 2)
                 if kind in ("date", "datetime"):
                     return errors.make(1292, f"Incorrect {kind} value for column '{col}' at row 1")
+                if kind == "decimal":
+                    return errors.make(1265, f"Data truncated for column '{col}' at row 1")
                 return errors.make(1366, f"Incorrect {kind} value for column '{col}' at row 1")
             return errors.make(3819, f"Check constraint '{label}' is violated.")
         if "FOREIGN KEY constraint failed" in msg:
@@ -640,8 +720,40 @@ class Database:
         return errors.make(1105, msg)
 
     # -- DML
+    def _check_select(self, select: exp.Select):
+        """only_full_group_by, and aliases that WHERE may not use."""
+        sources = self._sources(select)
+        tables = [t for t in sources.values() if isinstance(t, str)]
+        aliases = {s.alias for s in select.selects if isinstance(s, exp.Alias)}
+        where = select.args.get("where")
+        if where is not None:
+            for col in where.find_all(exp.Column):
+                if col.name in aliases and not col.table and not any(col.name in self.schema.get(t, {}) for t in tables) \
+                        and col.find_ancestor(exp.Select) is select:
+                    raise errors.make(1054, f"Unknown column '{col.name}' in 'where clause'")
+        group = select.args.get("group")
+        if group is None:
+            return
+        keys = {g.name for g in group.expressions if isinstance(g, exp.Column)}
+        texts = {g.sql() for g in group.expressions}
+        positions = {int(g.name) for g in group.expressions if isinstance(g, exp.Literal) and not g.is_string}
+        grouped_pk = any(self.meta.get(t, {}).get("pk") and set(self.meta[t]["pk"]) <= keys for t in tables)
+        for i, s in enumerate(select.selects, 1):
+            if i in positions or s.unalias().sql() in texts or (isinstance(s, exp.Alias) and s.alias in keys) or grouped_pk:
+                continue
+            for col in s.find_all(exp.Column):
+                if col.find_ancestor(exp.AggFunc, exp.Subquery) is not None or col.name in keys:
+                    continue
+                if any(col.name in self.schema.get(t, {}) for t in tables):
+                    raise errors.make(1055, f"Expression #{i} of SELECT list is not in GROUP BY clause and contains "
+                                            f"nonaggregated column '{self.name}.{col.table or tables[0]}.{col.name}' which "
+                                            "is not functionally dependent on columns in GROUP BY clause; this is "
+                                            "incompatible with sql_mode=only_full_group_by")
+
     def _select(self, tree, text: str) -> tuple:
         self._check_tables(tree)
+        for one in tree.find_all(exp.Select):
+            self._check_select(one)
         select = tree.this if isinstance(tree, exp.With) else tree
         while isinstance(select, (exp.Union, exp.Subquery)):
             select = select.this
@@ -694,11 +806,42 @@ class Database:
             for c in tree.this.expressions:
                 if c.name not in self.schema[table]:
                     raise errors.make(1054, f"Unknown column '{c.name}' in 'field list'")
-        before = self._count(table)
         values = tree.args.get("expression")
         given = len(values.expressions) if isinstance(values, exp.Values) else None
         conflict = tree.args.get("conflict")
-        sql = self._to_sqlite(tree, {table: table})
+        meta = self.meta[table]
+        named = [c.name for c in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+        if not tree.args.get("ignore"):
+            for col in sorted(meta["nodefault"]):
+                if col not in named:
+                    raise errors.make(1364, f"Field '{col}' doesn't have a default value")
+        first_auto = None
+        auto = meta.get("auto")
+        if auto and isinstance(values, exp.Values) and isinstance(tree.this, exp.Schema):
+            # AUTO_INCREMENT as InnoDB does it: a number is taken for every row without one, also when the insert fails
+            nxt = self.auto.get(table, 1)
+            if auto not in named:
+                tree = tree.copy()
+                values = tree.args["expression"]
+                tree.this.append("expressions", exp.to_identifier(auto))
+                first_auto = nxt
+                for row in values.expressions:
+                    row.append("expressions", exp.Literal.number(nxt))
+                    nxt += 1
+            else:
+                at = named.index(auto)
+                for row in values.expressions:
+                    cell = row.expressions[at]
+                    if isinstance(cell, exp.Null) or (isinstance(cell, exp.Literal) and cell.name == "0"):
+                        first_auto = first_auto or nxt
+                        row.expressions[at].replace(exp.Literal.number(nxt))
+                        nxt += 1
+                    elif isinstance(cell, exp.Literal) and not cell.is_string and cell.name.isdigit():
+                        nxt = max(nxt, int(cell.name) + 1)
+            self.auto[table] = nxt
+        before = self._count(table)
+        snapshot = self.db.execute(f'SELECT * FROM "{table}"').fetchall() if conflict is not None else None
+        sql = self._to_sqlite(tree, {table: table}, strict=True)
         if conflict is not None and conflict.args.get("duplicate"):
             sql = re.sub(r"ON DUPLICATE KEY UPDATE SET", "ON CONFLICT DO UPDATE SET", sql)
         if replace:
@@ -709,20 +852,33 @@ class Database:
         inserted = after - before
         count = cur.rowcount
         if conflict is not None and conflict.args.get("duplicate") and given is not None:
-            count = inserted + 2 * (given - inserted)          # MySQL counts an updated row twice
+            now = self.db.execute(f'SELECT * FROM "{table}"').fetchall()
+            changed = len(set(now) - set(snapshot)) - inserted     # rows an update really changed
+            count = inserted + 2 * max(changed, 0)                  # MySQL counts a changed row twice, an unchanged one not
         elif replace and given is not None:
             count = given + (given - inserted)                 # and a replaced row as a delete plus an insert
-        if self.meta[table].get("auto") and inserted > 0 and not replace:
-            last = self.db.execute("SELECT last_insert_rowid()").fetchone()[0]
-            if last != rowid_before or inserted:
-                self.state["last_insert_id"] = last - inserted + 1       # the first id of a multi-row insert
+        if first_auto is not None and inserted > 0:
+            self.state["last_insert_id"] = first_auto          # the first generated id of the statement
+        del rowid_before
         return None, [], count
 
     def _update(self, tree: exp.Update) -> tuple:
         table = tree.this.name
         self._need(table)
         self._check_tables(tree)
+        for sub in tree.find_all(exp.Subquery, exp.Select):
+            inner = sub if isinstance(sub, exp.Select) else sub.this
+            if isinstance(inner, exp.Select) and inner is not tree and not isinstance(inner.parent.parent, exp.From) \
+                    and any(isinstance(f, exp.Table) and f.name == table for f in [inner.args.get("from_") and inner.args["from_"].this]):
+                raise errors.make(1093, f"You can't specify target table '{table}' for update in FROM clause")
         sources = self._sources(tree)
+        # MySQL assigns from left to right: a later assignment sees the new value of an earlier column
+        done: dict = {}
+        for s in tree.expressions:
+            for col in list(s.expression.find_all(exp.Column)):
+                if col.name in done and not col.table and col.find_ancestor(exp.Select) is None:
+                    col.replace(exp.paren(done[col.name].copy()))
+            done[s.this.name] = s.expression
         # MySQL reports the rows it changed, not the rows that matched: count those whose values will differ
         sets = tree.expressions
         same = " AND ".join(f"({self._expr(s.this, sources)}) IS ({self._expr(s.expression, sources)})" for s in sets)
@@ -732,7 +888,7 @@ class Database:
             changed = self.db.execute(f'SELECT count(*) FROM "{table}" WHERE {cond}NOT ({same})').fetchone()[0]
         except sqlite3.Error as e:
             raise self._translate(e, tree) from None
-        self._sqlite(self._to_sqlite(tree, sources), tree)
+        self._sqlite(self._to_sqlite(tree, sources, strict=True), tree)
         return None, [], changed
 
 
@@ -746,6 +902,8 @@ def convert(v, kind, scale):
         return d.quantize(Decimal(1).scaleb(-(scale or 0)), rounding=decimal.ROUND_HALF_UP)
     if kind == FLOAT:
         return float(v)
+    if kind == TEXT and isinstance(v, (int, float)) and not isinstance(v, bool):
+        return str(int(v)) if float(v) == int(v) and isinstance(v, int) else str(v)
     if kind == DATE:
         return datetime.date.fromisoformat(str(v)[:10])
     if kind == TS:
