@@ -580,6 +580,8 @@ def install(db, state):
             for label in names:
                 if label.lower() == str(v).lower():
                     return label
+            if str(v).strip().isdigit() and 1 <= int(v) <= len(names):     # '2' that is no label is index 2
+                return names[int(v) - 1]
         fail(1265, f"Data truncated for column '{column}' at row 1")
 
     def enum_index(v, labels):

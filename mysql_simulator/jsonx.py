@@ -7,11 +7,14 @@ import re
 from . import errors
 
 
-def loads(text):
+def loads(text, column=False):
+    """JSON text as a value: invalid text is 3140 for a column, 3141 for a function's argument."""
     try:
         return json.loads(text)
     except (ValueError, TypeError):
-        raise errors.make(3140, 'Invalid JSON text: "Invalid value." at position 0 in value for column.') from None
+        if column:
+            raise errors.make(3140, 'Invalid JSON text: "Invalid value." at position 0 in value for column.') from None
+        raise errors.make(3141, 'Invalid JSON text in argument 1 to function json: "Invalid value." at position 0.') from None
 
 
 def dumps(o) -> str:
@@ -96,7 +99,7 @@ def contains(a, b) -> bool:
 
 def install(db, fn):
     def json_in(v):
-        return None if v is None else dumps(loads(v))
+        return None if v is None else dumps(loads(v, column=True))
 
     def extract(doc, steps, unquote):
         if doc is None:
@@ -160,6 +163,10 @@ def install(db, fn):
             if not ok:
                 continue
             last = steps[-1]
+            if len(steps) == 1 and last == 0 and not isinstance(parent, list):   # $[0] of a scalar is the scalar
+                if mode != "insert":
+                    root = json.loads(new)
+                continue
             if isinstance(parent, dict) and isinstance(last, str):
                 if (last in parent and mode != "insert") or (last not in parent and mode != "replace"):
                     parent[last] = json.loads(new)
