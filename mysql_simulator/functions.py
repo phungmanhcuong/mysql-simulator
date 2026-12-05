@@ -545,13 +545,20 @@ def install(db, state):
         fn(name, 1, from_vector)
     fn("vector_dim", 1, lambda v: None if v is None else len(json.loads(v)))
     fn("version_with_update", 0, lambda: state.get("with_update", ""))
+    def schema_json(text, n, name):
+        try:
+            return json.loads(text)
+        except ValueError:
+            fail(3141, f'Invalid JSON text in argument {n} to function {name}: "Invalid value." at position 1.')
+
     fn("json_schema_valid", 2, lambda schema, doc: None if schema is None or doc is None else
-       int(not schema_errors(json.loads(schema), json.loads(doc))))
+       int(not schema_errors(schema_json(schema, 1, "json_schema_valid"), schema_json(doc, 2, "json_schema_valid"))))
 
     def report(schema, doc):
         if schema is None or doc is None:
             return None
-        found = schema_errors(json.loads(schema), json.loads(doc))
+        found = schema_errors(schema_json(schema, 1, "json_schema_validation_report"),
+                              schema_json(doc, 2, "json_schema_validation_report"))
         if not found:
             return '{"valid": true}'
         doc_at, schema_at, keyword = found[0]

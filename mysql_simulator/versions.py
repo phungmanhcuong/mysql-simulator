@@ -155,7 +155,8 @@ def rewrite(text: str, major: tuple) -> str:
             if re.search(r"(?i)(\bEXISTS|\bFROM|\bJOIN|\bIN)$", before):
                 continue
             edits.append((m.start(1), m.end(1), ""))
-    for m in re.finditer(r"\b(ADDDATE|SUBDATE)(\s*\()", words, re.I):        # the same as DATE_ADD / DATE_SUB
+    for m in re.finditer(r"\b(ADDDATE|SUBDATE)(\s*\()(?=[^,()]*(?:\([^()]*\)[^,()]*)*,\s*INTERVAL\b)", words, re.I):
+        # ADDDATE(d, INTERVAL ...) is DATE_ADD; ADDDATE(d, 10) stays (days)
         edits.append((m.start(1), m.end(1), "DATE_ADD" if m.group(1).upper() == "ADDDATE" else "DATE_SUB"))
     for m in re.finditer(r"\b(TABLE|INTO|FROM|UPDATE|JOIN)(\s+)(vector|duality)\b", words, re.I):    # names, not words
         edits.append((m.start(3), m.end(3), "`" + text[m.start(3):m.end(3)] + "`"))
@@ -221,4 +222,5 @@ def introducers(text: str, sql_mode: str) -> str:
     text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*_(\w+)\s*'(?:[^'\\]|\\.|'')*'\s*\)", named, text)
     text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*'(?:[^'\\]|\\.|'')*'\s*\)",
                   lambda m: "'utf8mb4'" if m.group(1).upper() == "CHARSET" else "'utf8mb4_0900_ai_ci'", text)
+    text = re.sub(r"(?i)\s+FROM\s+DUAL\b", "", text)          # FROM DUAL: no table
     return re.sub(r"(?i)(?<![\w'])_(utf8mb4|utf8mb3|utf8|latin1|ascii|binary)\s*(?=')", "", text)

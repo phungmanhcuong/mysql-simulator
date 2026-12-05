@@ -67,6 +67,12 @@ def show_create(db, table: str) -> str:
         default = next((k.this for k in cons if isinstance(k, exp.DefaultColumnConstraint)), None)
         auto = any(isinstance(k, exp.AutoIncrementColumnConstraint) for k in cons)
         line = f"  `{d.name}` {text}"
+        own = db.schema[table].get(d.name)
+        if own is not None and getattr(own, "charset", None) and own.charset != "utf8mb4" or (
+                own is not None and getattr(own, "collation", None) and own.collation != "utf8mb4_0900_ai_ci"):
+            line += f" CHARACTER SET {own.charset} COLLATE {own.collation}"
+        elif own is not None and getattr(own, "charset", None) == "utf8mb4" and getattr(own, "collation", None):
+            line += f" CHARACTER SET {own.charset} COLLATE {own.collation}"
         if notnull:
             line += " NOT NULL"
         if default is not None and not (notnull and isinstance(default, exp.Null)):

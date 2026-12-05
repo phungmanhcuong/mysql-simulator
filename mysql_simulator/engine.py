@@ -449,6 +449,7 @@ class Database:
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
         self._missing = versions.gate(stripped, self.major, self.name)
+        self._deprecated_syntax(stripped)
         m = re.fullmatch(r"(?is)SHOW\s+CREATE\s+TABLE\s+`?(\w+)`?", stripped)
         if m:
             if m.group(1) not in self.schema:
@@ -1155,7 +1156,7 @@ class Database:
                 for k in kinds:
                     if isinstance(k, exp.PrimaryKeyColumnConstraint):
                         meta["pk"] = [item.name]
-                        text += " PRIMARY KEY" + (" AUTOINCREMENT" if auto else "")
+                        text += " PRIMARY KEY" + (" AUTOINCREMENT" if auto and col.kind == INT else "")
                         not_null = True
                     elif isinstance(k, exp.NotNullColumnConstraint):
                         if not k.args.get("allow_null"):
@@ -1181,6 +1182,15 @@ class Database:
                     elif isinstance(k, exp.OnUpdateColumnConstraint):
                         meta.setdefault("on_update", []).append(item.name)
                         col.extra = "on update CURRENT_TIMESTAMP"
+                    elif isinstance(k, exp.AutoIncrementColumnConstraint) and col.kind == FLOAT:
+                        if self.major >= (8, 4):             # removed in 8.4: 1063; 8.0 warns
+                            raise errors.make(1063, f"Incorrect column specifier for column '{item.name}'")
+                        self.warnings.append(("Warning", 3856, "AUTO_INCREMENT support for FLOAT/DOUBLE columns is "
+                                              "deprecated and will be removed in a future release. Consider removing "
+                                              f"AUTO_INCREMENT from column '{item.name}'."))
+                        col.extra = "auto_increment"
+                        meta["auto"] = item.name
+                        meta["auto_max"] = 2 ** 53
                     elif isinstance(k, exp.AutoIncrementColumnConstraint):
                         col.extra = "auto_increment"
                         meta["auto"] = item.name
@@ -1194,8 +1204,31 @@ class Database:
                         continue                               # the values are the same; the warning is below
                     elif type(k).__name__ == "CharacterSetColumnConstraint":
                         wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
-                        if k.this.name.lower() in ("utf8", "utf8mb3") and not (wide and k.this.name.lower() == "utf8"):
+                        charset = k.this.name.lower()
+                        if charset == "utf8":
+                            charset = "utf8mb4" if wide else "utf8mb3"
+                            if not wide:
+                                self.warnings.append(("Warning", 3719, "'utf8' is currently an alias for the character set "
+                                                      "UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please "
+                                                      "consider using UTF8MB4 in order to be unambiguous."))
+                        elif charset == "utf8mb3":
+                            self.warnings.append(("Warning", 1287, "'utf8mb3' is deprecated and will be removed in a future "
+                                                  "release. Please use utf8mb4 instead"))
+                        if charset == "utf8mb3":
                             meta.setdefault("utf8mb3", []).append(item.name)
+                        col.charset = charset
+                        col.collation = versions.CHARSETS.get(charset, (charset, charset + "_general_ci"))[1]
+                        continue
+                    elif type(k).__name__ == "CollateColumnConstraint":
+                        name_ = k.this.name.lower()
+                        if name_.startswith("utf8_"):
+                            name_ = "utf8mb3_" + name_[5:]
+                        if name_.startswith("utf8mb3_"):
+                            self.warnings.append(("Warning", 3778, f"'{name_}' is a collation of the deprecated character "
+                                                  "set UTF8MB3. Please consider using UTF8MB4 with an appropriate collation "
+                                                  "instead."))
+                        col.collation = name_
+                        col.charset = getattr(col, "charset", None) or name_.split("_")[0]
                         continue
                     else:
                         raise errors.NotSimulated(f"column option {k.sql(dialect='mysql')} is not simulated")
@@ -1459,6 +1492,22 @@ class Database:
             return exp.null()
         text = str(col.default)
         return exp.Literal.number(text) if re.fullmatch(r"-?\d+(\.\d+)?", text) else exp.Literal.string(text)
+
+    def _deprecated_syntax(self, text: str):
+        """Warnings 1287 of deprecated syntax in the statement (recorded wording)."""
+        words = versions.outside(text)
+        if re.search(r"(?is)\bON\s+DUPLICATE\s+KEY\s+UPDATE\b.*\bVALUES\s*\(", words):
+            self.warnings.append(("Warning", 1287, "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"))
+        if re.search(r"(?i)\bSQL_CALC_FOUND_ROWS\b", words):
+            self.warnings.append(("Warning", 1287, "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future "
+                                  "release. Consider using two separate queries instead."))
+        if re.search(r"(?i)\bFOUND_ROWS\s*\(", words):
+            self.warnings.append(("Warning", 1287, "FOUND_ROWS() is deprecated and will be removed in a future release. "
+                                  "Consider using COUNT(*) instead."))
+        if self.major >= (8, 4) and re.search(r"(?i)\bGROUPING\s*\(", words) and not re.search(r"(?i)\bROLLUP\b", words):
+            raise errors.make(1111, "Invalid use of group function")
+        if re.search(r"(?is)(\bIN|[=<>]\s*(ALL|ANY|SOME))\s*\(\s*SELECT\b[^()]*\bLIMIT\b", words):
+            raise errors.make(1235, "This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'")
 
     def _deprecations(self, items):
         """The warnings of deprecated column types: ZEROFILL, integer display width, float digits (recorded)."""
@@ -1880,6 +1929,10 @@ class Database:
         def rewrite_json(node):
             if isinstance(node, exp.JSONValue):
                 return json_value_full(node)
+            if isinstance(node, exp.JSONExtract) and node.expressions:      # several paths: an array of what is found
+                paths = [node.expression] + list(node.expressions)
+                steps = [steps_of(p) if isinstance(p, exp.JSONPath) else call("my_json_steps", p) for p in paths]
+                return call("my_json_extract_many", node.this, *steps)
             if isinstance(node, (exp.JSONExtract, exp.JSONExtractScalar)):
                 scalar = exp.Literal.number(1 if isinstance(node, exp.JSONExtractScalar) else 0)
                 if isinstance(node.expression, exp.JSONPath):
@@ -1971,6 +2024,13 @@ class Database:
                 return exp.Literal.string(self.name)
             if kind == "CurrentVersion":
                 return exp.Literal.string(RELEASES[self.version])
+            if isinstance(node, exp.Anonymous) and node.name.lower() in ("charset", "collation") and \
+                    len(node.expressions) == 1:                  # of a column: its own; of other text: the default
+                arg = node.expressions[0]
+                col = typer.column(arg) if isinstance(arg, exp.Column) else None
+                charset = getattr(col, "charset", None) or ("binary" if typer.of(arg)[0] in (INT, NUM, FLOAT) else "utf8mb4")
+                collation = getattr(col, "collation", None) or ("binary" if charset == "binary" else "utf8mb4_0900_ai_ci")
+                return exp.Literal.string(charset if node.name.lower() == "charset" else collation)
             if isinstance(node, exp.RegexpLike):
                 return call("my_regexp", node.expression, node.this)
             if kind == "NumberToStr":
