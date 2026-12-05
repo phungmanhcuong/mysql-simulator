@@ -428,6 +428,7 @@ class Database:
                 return ["@@session.warning_count"], [(len(self.warnings),)], 1
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
+        self._replacing = False                      # set by REPLACE for its own statement only
         for piece in re.split(f"({QUOTED})", stripped):        # || and && outside quotes: deprecated (warning 1287)
             if piece[:1] in ("'", '"', "`"):
                 continue
@@ -931,6 +932,16 @@ class Database:
                 chunk = ids[at:at + 500]
                 total += self._sqlite(f'DELETE FROM "{names[x.name]}" WHERE rowid IN (' + ", ".join(map(str, chunk)) + ")", tree).rowcount
         return None, [], total
+
+    def _parent_row_message(self, table: str) -> str:
+        """Error 1451 as MySQL words it: the first child table whose foreign key references the table."""
+        for child, meta in self.meta.items():
+            for n, (cols, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
+                if target == table:
+                    return ("Cannot delete or update a parent row: a foreign key constraint fails (`" + self.name + "`.`"
+                            + child + f"`, CONSTRAINT `{child}_ibfk_{n}` FOREIGN KEY (" + ", ".join(f"`{c}`" for c in cols)
+                            + f") REFERENCES `{target}` (" + ", ".join(f"`{c}`" for c in refs) + "))")
+        return "Cannot delete or update a parent row: a foreign key constraint fails"
 
     def _key_parts(self, table: str, parts: list) -> tuple:
         """The columns of an index and their SQLite key expressions: body(10) keys on its first 10 characters; a TEXT
@@ -1869,8 +1880,9 @@ class Database:
                 return errors.make(1366, f"Incorrect {kind} value for column '{col}' at row 1")
             return errors.make(3819, f"Check constraint '{label}' is violated.")
         if "FOREIGN KEY constraint failed" in msg:
-            if isinstance(tree, exp.Delete):
-                return errors.make(1451, "Cannot delete or update a parent row: a foreign key constraint fails")
+            if isinstance(tree, exp.Delete) or getattr(self, "_replacing", False):     # REPLACE deletes the old row
+                return errors.make(1451, self._parent_row_message(tree.this.name if isinstance(tree.this, exp.Table)
+                                                                  else tree.find(exp.Table).name))
             return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails")
         m = re.match(r"no such table: (?:main\.)?(\w+)", msg)
         if m:
@@ -2228,6 +2240,7 @@ class Database:
         if replace:
             sql = re.sub(r"^INSERT INTO", "INSERT OR REPLACE INTO", sql)
         rowid_before = self.db.execute("SELECT last_insert_rowid()").fetchone()[0]
+        self._replacing = bool(replace)
         try:
             cur = self._sqlite(sql, tree)
         except errors.Error:
