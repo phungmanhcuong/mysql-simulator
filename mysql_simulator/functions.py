@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import datetime
 import decimal
+import json
 import re
 from decimal import Decimal
+
+from . import errors, jsonx
 
 
 def fold(text) -> str:
@@ -285,6 +288,48 @@ def install(db, state):
         d = to_date(v) if v is not None else None
         return None if d is None else d.year * 10000 + d.month * 100 + d.day
 
+    def stamp_number(v):
+        d = to_stamp(v) if v is not None else None
+        return None if d is None else int(d.strftime("%Y%m%d%H%M%S"))
+
+    def mod_strict(a, b):
+        a, b = num(a), num(b)
+        if a is not None and b == 0:
+            fail(1365, "Division by 0")
+        return mod(a, b)
+
+    class Scalar:
+        """The one value of a subquery used as an expression; a second row is error 1242."""
+
+        def __init__(self):
+            self.count, self.value = 0, None
+
+        def step(self, value):
+            self.count += 1
+            if self.count > 1:
+                fail(1242, "Subquery returns more than 1 row")
+            self.value = value
+
+        def finalize(self):
+            return self.value
+
+    db.create_aggregate("my_scalar", 1, Scalar)
+
+    def last_insert_id(*args):
+        if args:
+            state["last_insert_id"] = args[0]
+        return state["last_insert_id"]
+
+    fn("my_stamp_number", 1, stamp_number)
+    fn("my_mod_strict", 2, mod_strict)
+    fn("my_tuple", -1, lambda *xs: None if any(x is None for x in xs) else json.dumps(list(xs)))
+    fn("my_weekday", 1, lambda v: None if to_date(v) is None else to_date(v).weekday())
+    fn("my_last_insert_id", 1, last_insert_id)
+    fn("my_row_count", 0, lambda: state.get("row_count", -1))
+    fn("my_found_rows", 0, lambda: state.get("found_rows", 0))
+    fn("my_num15", 1, lambda v: float(format(v, ".15g")) if isinstance(v, float) else v)
+    fn("my_as_stamp", 1, lambda v: v + " 00:00:00" if isinstance(v, str) and len(v) == 10 else v)
+
     def valid_date(v):
         return 1 if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) and to_date(v) is not None else 0
 
@@ -336,17 +381,101 @@ def install(db, state):
 
     class GroupConcat:
         def __init__(self):
-            self.rows, self.sep, self.order, self.scale = [], ",", 0, None
+            self.rows, self.sep, self.spec, self.scale = [], ",", "", None
 
-        def step(self, value, sep, order, scale):
-            self.sep, self.order, self.scale = sep, order, scale
+        def step(self, value, sep, spec, scale, *keys):
+            self.sep, self.spec, self.scale = sep, spec or "", scale
             if value is not None:
-                self.rows.append(value)
+                self.rows.append((value,) + keys)
 
         def finalize(self):
             if not self.rows:
                 return None
-            rows = sorted(self.rows, reverse=self.order < 0) if self.order else self.rows
-            return str(self.sep).join(fmt(v, self.scale) for v in rows)
+            rows, spec = self.rows, self.spec
+            if spec.startswith("!"):
+                seen, kept, spec = set(), [], spec[1:]
+                for r in rows:
+                    if r[0] not in seen:
+                        seen.add(r[0])
+                        kept.append(r)
+                rows = kept
+            for i in range(len(spec) - 1, -1, -1):            # a stable sort per key, the last key first; NULLs are lowest
+                rows = sorted(rows, key=lambda r: (r[i + 1] is not None, r[i + 1] if r[i + 1] is not None else 0),
+                              reverse=spec[i] == "d")
+            return str(self.sep).join(fmt(r[0], self.scale) for r in rows)
 
-    db.create_aggregate("my_group_concat", 4, GroupConcat)
+    db.create_aggregate("my_group_concat", -1, GroupConcat)
+
+    def guarded(name, n, f):
+        def wrapped(*args):
+            try:
+                return f(*args)
+            except errors.Error as e:
+                fail(e.args[0], e.args[1])
+        fn(name, n, wrapped)
+
+    jsonx.install(db, guarded)
+
+    def enum_in(v, labels, column):
+        if v is None:
+            return None
+        names = json.loads(labels)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            if 1 <= int(v) <= len(names):
+                return names[int(v) - 1]
+        else:
+            for label in names:
+                if label.lower() == str(v).lower():
+                    return label
+        fail(1265, f"Data truncated for column '{column}' at row 1")
+
+    def enum_index(v, labels):
+        if v is None:
+            return None
+        names = [x.lower() for x in json.loads(labels)]
+        return names.index(str(v).lower()) + 1 if str(v).lower() in names else 0
+
+    def int_in(v):
+        if isinstance(v, str) and re.match(r"\s*[+-]?\d", v) and not re.fullmatch(r"\s*[+-]?\d+(\.\d+)?\s*", v):
+            fail(1265, "Data truncated for column at row 1")       # digits and then something else
+        if isinstance(v, float):
+            return int(Decimal(repr(v)).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
+        if isinstance(v, str) and re.fullmatch(r"\s*[+-]?\d+(\.\d+)?\s*", v):
+            return int(Decimal(v.strip()).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
+        return v
+
+    def date_in(v):
+        text = str(v) if isinstance(v, int) else v
+        if isinstance(text, str) and re.fullmatch(r"\d{8}", text):
+            return f"{text[:4]}-{text[4:6]}-{text[6:]}"
+        if isinstance(text, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]00:00:00", text):
+            return text[:10]
+        return v
+
+    def stamp_in(v):
+        if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?", v):
+            return v.replace("T", " ")
+        return v
+
+    def timediff(a, b):
+        def seconds(x):
+            m = re.search(r"(-?)(\d{1,3}):(\d{2})(?::(\d{2})(\.\d+)?)?$", str(x))
+            if not m:
+                return None
+            day = 0.0
+            d = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(x))
+            if d:
+                day = datetime.date(int(d.group(1)), int(d.group(2)), int(d.group(3))).toordinal() * 86400.0
+            total = int(m.group(2)) * 3600 + int(m.group(3)) * 60 + int(m.group(4) or 0) + float(m.group(5) or 0)
+            return day + (-total if m.group(1) else total)
+        if a is None or b is None or seconds(a) is None or seconds(b) is None:
+            return None
+        return seconds(a) - seconds(b)
+
+    fn("my_enum_in", 3, enum_in)
+    fn("my_enum_index", 2, enum_index)
+    fn("my_int_in", 1, int_in)
+    fn("my_date_in", 1, date_in)
+    fn("my_stamp_in", 1, stamp_in)
+    fn("my_timediff", 2, timediff)
+    fn("my_fixed", 2, lambda v, scale: fmt(v, scale))

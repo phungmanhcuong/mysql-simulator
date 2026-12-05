@@ -20,11 +20,15 @@ from sqlglot import exp
 from . import errors, functions
 
 INT, NUM, FLOAT, TEXT, DATE, TS = "int", "numeric", "float", "text", "date", "timestamp"
+JSON, TIME = "json", "time"
+JSON_NAMES = {"json_array": JSON, "json_arrayagg": JSON, "json_unquote": TEXT, "json_contains": INT, "json_length": INT,
+              "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "timediff": TIME}
 KINDS = {"INT": INT, "INTEGER": INT, "BIGINT": INT, "SMALLINT": INT, "TINYINT": INT, "MEDIUMINT": INT, "BOOLEAN": INT,
          "BIT": INT, "UBIGINT": INT, "UINT": INT, "UTINYINT": INT, "USMALLINT": INT, "UMEDIUMINT": INT, "YEAR": INT, "DECIMAL": NUM, "NUMERIC": NUM, "FLOAT": FLOAT, "DOUBLE": FLOAT,
          "REAL": FLOAT, "TEXT": TEXT, "VARCHAR": TEXT, "CHAR": TEXT, "LONGTEXT": TEXT, "MEDIUMTEXT": TEXT, "TINYTEXT": TEXT,
-         "DATE": DATE, "DATETIME": TS, "TIMESTAMP": TS, "TIMESTAMPTZ": TS, "SIGNED": INT, "UNSIGNED": INT}
-AFFINITY = {INT: "INTEGER", NUM: "NUMERIC", FLOAT: "REAL", TEXT: "TEXT", DATE: "TEXT", TS: "TEXT"}
+         "DATE": DATE, "DATETIME": TS, "TIMESTAMP": TS, "TIMESTAMPTZ": TS, "SIGNED": INT, "UNSIGNED": INT, "JSON": JSON,
+         "ENUM": TEXT, "TIME": TIME}
+AFFINITY = {INT: "INTEGER", NUM: "NUMERIC", FLOAT: "REAL", TEXT: "TEXT", DATE: "TEXT", TS: "TEXT", JSON: "TEXT", TIME: "TEXT"}
 NO_TX = (None, [], 0)
 
 
@@ -32,6 +36,7 @@ class Column:
     def __init__(self, kind, scale=None, length=None):
         self.kind, self.scale, self.length = kind, scale, length
         self.limits = None              # (lowest, highest) of an integer column
+        self.labels = None              # the values of an ENUM column, in order
 
 
 def datatype(node: exp.DataType) -> Column:
@@ -42,7 +47,10 @@ def datatype(node: exp.DataType) -> Column:
     args = [int(e.name) for e in node.expressions if e.name.isdigit()] if node.expressions else []
     scale = (args[1] if len(args) > 1 else 0) if kind == NUM else None
     length = args[0] if kind == TEXT and args else None
-    return Column(kind, scale, length)
+    col = Column(kind, scale, length)
+    if name == "ENUM":
+        col.labels = [e.name for e in node.expressions]
+    return col
 
 
 def widest(a: tuple, b: tuple) -> tuple:
@@ -93,6 +101,15 @@ class Typer:
             return e.meta["mytype"]
         if isinstance(e, (exp.Xor, exp.Grouping)):
             return INT, None
+        if isinstance(e, (exp.JSONExtract, exp.JSONObject, exp.JSONObjectAgg, exp.JSONSet, exp.JSONRemove, exp.JSONKeys)):
+            return JSON, None
+        if isinstance(e, (exp.JSONExtractScalar, exp.JSONType)):
+            return TEXT, None
+        if isinstance(e, exp.Anonymous) and e.name.lower() in JSON_NAMES:
+            return JSON_NAMES[e.name.lower()], None
+        if isinstance(e, (exp.Add, exp.Sub, exp.Mul)) and any(
+                isinstance(x, exp.Column) and (self.column(x) is not None and self.column(x).labels) for x in (e.this, e.expression)):
+            return FLOAT, None
         if isinstance(e, (exp.Alias, exp.Paren, exp.Neg, exp.Window, exp.Distinct, exp.Order, exp.Ordered)):
             return self.of(e.this)
         if isinstance(e, exp.Column):
@@ -326,6 +343,21 @@ class Database:
 
     # -- statements
     def execute(self, sql: str, params=None) -> tuple:
+        calc = re.match(r"(?is)\s*SELECT\s+SQL_CALC_FOUND_ROWS\s", sql) is not None
+        if calc:
+            sql = re.sub(r"(?i)\bSQL_CALC_FOUND_ROWS\s+", "", sql, count=1)
+        names, rows, count = self._execute(sql, params)
+        asks = re.search(r"(?i)\b(ROW_COUNT|FOUND_ROWS)\s*\(", sql) is not None
+        if not asks:
+            self.state["row_count"] = -1 if names is not None else count
+            if names is not None:
+                self.state["found_rows"] = len(rows)
+                if calc:                                        # the number of rows without the LIMIT
+                    whole = re.sub(r"(?is)\s+LIMIT\s+\d+(\s*,\s*\d+|\s+OFFSET\s+\d+)?\s*;?\s*$", "", sql)
+                    self.state["found_rows"] = len(self._execute(whole, params)[1])
+        return names, rows, count
+
+    def _execute(self, sql: str, params=None) -> tuple:
         text = bind(sql, params)
         self.state["pending"] = None
         stripped = keep_like_escapes(text.strip().rstrip(";"))
@@ -482,9 +514,18 @@ class Database:
         """(alias, table name, join) of a table reference with its joins."""
         out = [(table.alias_or_name, table.name, None)]
         for j in table.args.get("joins") or []:
-            if not isinstance(j.this, exp.Table) or j.args.get("using") or (j.side or "").upper() in ("LEFT", "RIGHT"):
+            if j.args.get("using") or (j.side or "").upper() in ("LEFT", "RIGHT"):
                 raise errors.NotSimulated("this kind of join in a multi-table UPDATE or DELETE is not simulated")
-            out.append((j.this.alias_or_name, j.this.name, j))
+            if isinstance(j.this, exp.Subquery) and j.this.alias:      # a derived table: kept as a temporary table
+                name = f"my_derived:{j.this.alias}"
+                self.db.execute(f'DROP TABLE IF EXISTS "{name}"')
+                self.db.execute(f'CREATE TEMP TABLE "{name}" AS ' + self._to_sqlite(j.this.this))
+                self.schema[name] = {r[1]: Column(None) for r in self.db.execute(f'PRAGMA table_info("{name}")').fetchall()}
+                out.append((j.this.alias, name, j))
+            elif isinstance(j.this, exp.Table):
+                out.append((j.this.alias_or_name, j.this.name, j))
+            else:
+                raise errors.NotSimulated("this kind of join in a multi-table UPDATE or DELETE is not simulated")
         return out
 
     def _joined_condition(self, refs: list, where):
@@ -687,6 +728,19 @@ class Database:
                 raise errors.NotSimulated(f"table element {item.sql(dialect='mysql')} is not simulated")
         self._sqlite(f'CREATE TABLE "{name}" (' + ", ".join(parts + tail) + ")", tree)
         self.schema[name], self.meta[name] = cols, meta
+        self._round_triggers(name)
+
+    def _round_triggers(self, table: str):
+        """DECIMAL(p,s) columns store values rounded to their scale: two triggers do it."""
+        for when in ("ins", "upd"):
+            self.db.execute(f'DROP TRIGGER IF EXISTS "round_{when}:{table}"')
+        sets = ", ".join(f'"{n}" = my_round("{n}", {c.scale})' for n, c in self.schema.get(table, {}).items()
+                         if c.kind == NUM and c.scale is not None)
+        if not sets:
+            return
+        for when, event in (("ins", "INSERT"), ("upd", "UPDATE")):
+            self.db.execute(f'CREATE TRIGGER "round_{when}:{table}" AFTER {event} ON "{table}" BEGIN '
+                            f'UPDATE "{table}" SET {sets} WHERE rowid = NEW.rowid; END')
 
     @staticmethod
     def _column_checks(name: str, col: Column, kind) -> str:
@@ -703,8 +757,9 @@ class Database:
             out += f' CONSTRAINT "type:decimal:{name}" CHECK ({q} IS NULL OR typeof({q}) IN (\'integer\', \'real\'))'
             digits = [int(x.name) for x in kind.expressions if x.name.isdigit()] if col.kind == NUM else []
             if digits:
-                limit = 10 ** (digits[0] - (digits[1] if len(digits) > 1 else 0))
-                out += f' CONSTRAINT "range:{name}" CHECK ({q} IS NULL OR typeof({q}) = \'text\' OR abs({q}) < {limit})'
+                scale = digits[1] if len(digits) > 1 else 0
+                limit = 10 ** (digits[0] - scale)
+                out += f' CONSTRAINT "range:{name}" CHECK ({q} IS NULL OR typeof({q}) = \'text\' OR abs(my_round({q}, {scale})) < {limit})'
         elif col.kind == DATE:
             out += f' CONSTRAINT "type:date:{name}" CHECK ({q} IS NULL OR my_valid_date({q}))'
         elif col.kind == TS:
@@ -757,7 +812,17 @@ class Database:
                     text += f" DEFAULT ({implicit})"
                     self.meta[table]["nodefault"].add(action.name)
                 self._sqlite(text + (self._column_checks(action.name, col, action.kind) if col.kind in (INT, NUM, FLOAT, TEXT) else ""), tree)
-                self.schema[table][action.name] = col
+                position = action.args.get("position")
+                if position is not None:                       # FIRST / AFTER col: the order MySQL shows, not the stored one
+                    order = list(self.schema[table].items())
+                    at = 0 if str(position.args.get("position")).upper() == "FIRST" else \
+                        [n for n, _ in order].index(position.this.name) + 1 if position.this is not None and position.this.name in self.schema[table] else len(order)
+                    order.insert(at, (action.name, col))
+                    self.schema[table] = dict(order)
+                    self.meta[table]["reordered"] = True
+                else:
+                    self.schema[table][action.name] = col
+                self._round_triggers(table)
             elif isinstance(action, exp.Drop) and (action.args.get("kind") or "").upper() == "COLUMN":
                 name = (action.this or (action.args.get("tables") or [None])[0]).name
                 if name not in self.schema[table]:
@@ -767,8 +832,11 @@ class Database:
                 for row in self.db.execute("SELECT name, sql FROM sqlite_master WHERE tbl_name = ? AND type = 'index' AND sql IS NOT NULL", (table,)).fetchall():
                     if f'"{name}"' in row[1]:
                         self.db.execute(f'DROP INDEX "{row[0]}"')
+                for when in ("ins", "upd"):
+                    self.db.execute(f'DROP TRIGGER IF EXISTS "round_{when}:{table}"')
                 self._drop_column(table, name)
                 del self.schema[table][name]
+                self._round_triggers(table)
             else:
                 raise errors.NotSimulated(f"ALTER TABLE {action.sql(dialect='mysql')[:60]} is not simulated")
 
@@ -793,7 +861,69 @@ class Database:
         def number(node):
             return call("my_num", node) if typer.of(node)[0] == TEXT else node
 
+        def json_value(e):
+            k = typer.of(e)[0]
+            kind = "json" if k == JSON else "bool" if isinstance(e, exp.Boolean) else ""
+            return call("my_json_value", e, exp.Literal.string(kind))
+
+        def steps_of(path):
+            import json as _json
+            return exp.Literal.string(_json.dumps([p.this for p in path.expressions[1:]]))
+
+        def enum_index(col_node):
+            import json as _json
+            col = typer.column(col_node) if isinstance(col_node, exp.Column) else None
+            if col is not None and col.labels:
+                return call("my_enum_index", col_node, exp.Literal.string(_json.dumps(col.labels)))
+            return None
+
+        def rewrite_json(node):
+            if isinstance(node, (exp.JSONExtract, exp.JSONExtractScalar)):
+                scalar = exp.Literal.number(1 if isinstance(node, exp.JSONExtractScalar) else 0)
+                if isinstance(node.expression, exp.JSONPath):
+                    return call("my_json_extract", node.this, steps_of(node.expression), scalar)
+                inner = call("my_json_extract_path", node.this, node.expression)
+                return call("my_json_unquote", inner) if isinstance(node, exp.JSONExtractScalar) else inner
+            if isinstance(node, exp.JSONObject):
+                parts = []
+                for kv in node.expressions:
+                    parts += [kv.this, json_value(kv.expression)]
+                return call("my_json_object", *parts)
+            if isinstance(node, exp.JSONObjectAgg):
+                kv = node.expressions[0]
+                return call("my_json_objectagg", kv.this, json_value(kv.expression))
+            if isinstance(node, exp.JSONSet):
+                parts = [x if i % 2 == 0 else json_value(x) for i, x in enumerate(node.expressions)]
+                return call("my_json_set", exp.Literal.string("set"), node.this, *parts)
+            if isinstance(node, exp.JSONRemove):
+                return call("my_json_remove", node.this, *node.expressions)
+            if isinstance(node, exp.JSONType):
+                return call("my_json_type", node.this)
+            if isinstance(node, exp.JSONKeys):
+                return call("my_json_keys", node.this, *node.expressions)
+            if isinstance(node, exp.Anonymous):
+                name, args = node.name.lower(), list(node.expressions)
+                if name == "json_array":
+                    return call("my_json_array", *[json_value(a) for a in args])
+                if name == "json_arrayagg":
+                    return call("my_json_arrayagg", json_value(args[0]))
+                if name in ("json_insert", "json_replace"):
+                    parts = [x if i % 2 == 1 else json_value(x) for i, x in enumerate(args[1:], 1)]
+                    return call("my_json_set", exp.Literal.string(name[5:]), args[0], *parts)
+                if name in ("json_unquote", "json_contains", "json_length", "json_valid"):
+                    return call("my_" + name, *args)
+                if name == "timediff":
+                    return call("my_timediff", *args)
+            return None
+
         def rewrite(node):
+            done = rewrite_json(node)
+            if done is not None:
+                return done
+            if isinstance(node, exp.Ordered):
+                index = enum_index(node.this)
+                if index is not None:
+                    node.set("this", index)                    # an ENUM sorts by the position of its value
             if isinstance(node, exp.Div):
                 return call("my_div_strict" if strict else "my_div", node.this, node.expression)
             if isinstance(node, exp.Extract):
@@ -817,15 +947,38 @@ class Database:
             if isinstance(node, exp.Xor):
                 return call("my_xor", node.this, node.expression)
             if isinstance(node, exp.Mod):
-                return call("my_mod", node.this, node.expression)
+                return call("my_mod_strict" if strict else "my_mod", node.this, node.expression)
+            if isinstance(node, exp.Count) and isinstance(node.this, exp.Distinct) and len(node.this.expressions) > 1:
+                return exp.Count(this=exp.Distinct(expressions=[call("my_tuple", *node.this.expressions)]))
+            if isinstance(node, exp.In) and typer.of(node.this)[0] in (INT, NUM, FLOAT):
+                node.set("expressions", [call("my_num", x) if isinstance(x, exp.Literal) and x.is_string else x
+                                         for x in node.expressions])
+            if type(node).__name__ == "WeekDay":
+                return call("my_weekday", node.this)
+            if isinstance(node, exp.Subquery) and not node.alias and isinstance(node.this, exp.Select) \
+                    and len(node.this.selects) == 1 and node.parent is not None and not isinstance(
+                        node.parent, (exp.From, exp.Join, exp.In, exp.Exists, exp.Union, exp.CTE, exp.Insert, exp.With,
+                                      exp.Subquery, exp.Any, exp.All, exp.Create, exp.Table, exp.Values)):
+                inner = node.this
+                first = inner.selects[0]
+                limit = inner.args.get("limit")
+                one_row = (limit is not None and limit.expression.name == "1") or (
+                    inner.args.get("group") is None and first.find(exp.AggFunc) is not None)
+                if not one_row and not isinstance(first, exp.Star):
+                    inner.set("expressions", [exp.alias_(first.this if isinstance(first, exp.Alias) else first, "_v")])
+                    holder = exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier("_q")))
+                    return exp.Subquery(this=exp.Select(expressions=[call("my_scalar", exp.column("_v"))],
+                                                        from_=exp.From(this=holder)))
             if isinstance(node, (exp.Add, exp.Sub, exp.Mul)):
                 for key in ("this", "expression"):
                     side = node.args[key]
                     k = typer.of(side)[0]
-                    if k == TEXT:
+                    if enum_index(side) is not None:
+                        node.set(key, enum_index(side))
+                    elif k == TEXT:
                         node.set(key, call("my_num", side))
                     elif k in (DATE, TS):
-                        node.set(key, call("my_date_number", side))
+                        node.set(key, call("my_date_number" if k == DATE else "my_stamp_number", side))
                 return node
             if isinstance(node, exp.Cast):
                 col = datatype(node.to)
@@ -841,6 +994,9 @@ class Database:
                 if col.kind == DATE:
                     return call("my_cast_date_strict" if strict else "my_cast_date", node.this)
                 if col.kind == TEXT:
+                    k, s = typer.of(node.this)
+                    if k == NUM and s is not None:             # a decimal keeps its digits as text: 1.50
+                        return call("my_fixed", node.this, exp.Literal.number(s))
                     as_text = exp.Cast(this=node.this, to=exp.DataType.build("TEXT"))
                     if col.length is not None:
                         return exp.Substring(this=as_text, start=exp.Literal.number(1), length=exp.Literal.number(col.length))
@@ -858,7 +1014,11 @@ class Database:
             if isinstance(node, exp.ConcatWs):
                 return call("my_concat_ws", *node.expressions)
             if isinstance(node, exp.Concat):
-                return call("my_concat", *node.expressions)
+                parts = []
+                for x in node.expressions:
+                    k, s = typer.of(x)
+                    parts.append(call("my_fixed", x, exp.Literal.number(s)) if k == NUM and s is not None else x)
+                return call("my_concat", *parts)
             if isinstance(node, exp.Length):
                 return call("my_octet_length", node.this) if node.args.get("binary") else node
             if isinstance(node, (exp.DateAdd, exp.DateSub)):
@@ -878,18 +1038,24 @@ class Database:
                 return call("my_date_format", node.this, node.args["format"])
             if isinstance(node, exp.GroupConcat):
                 inner, sep = node.this, node.args.get("separator") or exp.Literal.string(",")
-                order = 0
+                spec, keys = "", []
                 if isinstance(inner, exp.Order):
-                    first = inner.expressions[0]
-                    order = -1 if first.args.get("desc") else 1
+                    for o in inner.expressions:
+                        spec += "d" if o.args.get("desc") else "a"
+                        keys.append(o.this)
                     inner = inner.this
+                if isinstance(inner, exp.Distinct):
+                    spec = "!" + spec
+                    inner = inner.expressions[0]
                 scale = typer.of(inner)[1]
-                return call("my_group_concat", inner, sep, exp.Literal.number(order),
-                            exp.Literal.number(scale) if scale is not None else exp.Null())
+                return call("my_group_concat", inner, sep, exp.Literal.string(spec),
+                            exp.Literal.number(scale) if scale is not None else exp.Null(), *keys)
             if isinstance(node, exp.Anonymous):
                 name = node.name.lower()
                 if name == "last_insert_id":
-                    return call("my_last_insert_id")
+                    return call("my_last_insert_id", *node.expressions)
+                if name in ("row_count", "found_rows"):
+                    return call("my_" + name)
                 if name == "values" and len(node.expressions) == 1:
                     return exp.column(node.expressions[0].name, table="excluded")
             if isinstance(node, exp.Values) and isinstance(node.parent, (exp.Add, exp.Sub, exp.Mul, exp.EQ, exp.Anonymous)):
@@ -898,12 +1064,34 @@ class Database:
                 if isinstance(node.parent, (exp.Update, exp.OnConflict)):
                     return node                    # an assignment, not a comparison
                 (ka, _), (kb, _) = typer.of(node.this), typer.of(node.expression)
+                if JSON in (ka, kb) and ka != kb:              # a JSON scalar compared with a number or a string
+                    key = "this" if ka == JSON else "expression"
+                    other = kb if ka == JSON else ka
+                    plain = call("my_json_unquote", node.args[key])
+                    node.set(key, call("my_num", plain) if other in (INT, NUM, FLOAT) else plain)
+                    return node
+                if {ka, kb} <= {NUM, INT} and NUM in (ka, kb):
+                    for key in ("this", "expression"):
+                        if isinstance(node.args[key], (exp.Add, exp.Sub, exp.Mul, exp.Paren)):
+                            node.set(key, call("my_num15", node.args[key]))
+                for key, mine, other in (("this", ka, node.expression), ("expression", kb, node.this)):
+                    if isinstance(other, exp.Literal) and other.is_string:
+                        if mine == TS and re.fullmatch(r"\d{4}-\d{2}-\d{2}", other.name):
+                            other.replace(exp.Literal.string(other.name + " 00:00:00"))
+                        elif mine == DATE and re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?", other.name) \
+                                and isinstance(node.args[key], exp.Column):
+                            node.set(key, call("my_as_stamp", node.args[key]))
                 if ka == TEXT and kb == TEXT and not isinstance(node.this, exp.Collate):
                     node.set("this", exp.Collate(this=node.this, expression=exp.var("my_ai_ci")))
                 elif TEXT in (ka, kb) and (ka in (INT, NUM, FLOAT) or kb in (INT, NUM, FLOAT)):
                     key = "this" if ka == TEXT else "expression"
                     node.set(key, call("my_num", node.args[key]))
                 return node
+            if isinstance(node, exp.Between) and typer.of(node.this)[0] == TS:
+                for key in ("low", "high"):
+                    side = node.args.get(key)
+                    if isinstance(side, exp.Literal) and side.is_string and re.fullmatch(r"\d{4}-\d{2}-\d{2}", side.name):
+                        side.replace(exp.Literal.string(side.name + " 00:00:00"))
             if isinstance(node, exp.Ordered):
                 node.set("nulls_first", not node.args.get("desc"))        # MySQL: NULLs are the smallest values
             return node
@@ -1089,7 +1277,26 @@ class Database:
                     and not any(x.find(exp.AggFunc) is not None for x in list(one.selects) + [one.args["having"]]):
                 scope = self._scope(one)
                 if scope and all(isinstance(sources.get(a), str) for a, _ in scope):
+                    aliases = {s.alias: s.this for s in one.selects if isinstance(s, exp.Alias)}
+                    for c in list(one.args["having"].find_all(exp.Column)):
+                        if not c.table and c.name in aliases:
+                            c.replace(exp.paren(aliases[c.name].copy()))
                     one.set("group", exp.Group(expressions=[exp.column("rowid", table=a) for a, _ in scope]))
+        for one in list(tree.find_all(exp.Select)):
+            if any(self.meta.get(sources.get(a), {}).get("reordered") for a, _ in self._scope(one) if isinstance(sources.get(a), str)) \
+                    and not any(j is not None and (j.args.get("using") or (j.method or "").upper() == "NATURAL") for _, j in self._scope(one)):
+                fixed = []
+                for s in one.selects:
+                    if isinstance(s, exp.Star) or (isinstance(s, exp.Column) and isinstance(s.this, exp.Star)):
+                        only = s.table if isinstance(s, exp.Column) and s.table else None
+                        for alias, _ in self._scope(one):
+                            if only is None or alias == only:
+                                source = sources.get(alias)
+                                cols = self.schema.get(source, {}) if isinstance(source, str) else (source or {})
+                                fixed += [exp.column(c, table=alias) for c in cols]
+                    else:
+                        fixed.append(s)
+                one.set("expressions", fixed)
         typer = Typer(self.schema, sources)
         texts = select_texts(text)
         names, kinds = [], []
@@ -1177,6 +1384,22 @@ class Database:
                         c.replace(exp.Anonymous(this="VALUES", expressions=[exp.column(back.get(c.name, c.name))]))
         if tree.args.get("ignore") and isinstance(values, exp.Values) and not replace and conflict is None:
             return self._insert_ignore(tree, table, named)
+        if tree.args.get("ignore") and isinstance(values, exp.Values) and conflict is not None:
+            one = tree.copy()                               # INSERT IGNORE ... ON DUPLICATE KEY UPDATE: adjusted, or nothing
+            one.set("ignore", False)
+            for n, row in enumerate(one.args["expression"].expressions, 1):
+                for name, cell in zip(named, list(row.expressions)):
+                    self._lenient(table, name, cell, n)
+            self.lenient = True
+            try:
+                return self._insert(one, replace)
+            except errors.Error as e:
+                if e.args[0] in (1062, 3819, 1452, 1048):
+                    self.warnings.append(("Warning", e.args[0], str(e.args[1])))
+                    return None, [], 0
+                raise
+            finally:
+                self.lenient = False
         if not tree.args.get("ignore"):
             for col in sorted(meta["nodefault"]):
                 if col not in named:
@@ -1207,7 +1430,17 @@ class Database:
             self.auto[table] = min(nxt, meta.get("auto_max", nxt))
         before = self._count(table)
         snapshot = self.db.execute(f'SELECT * FROM "{table}"').fetchall() if conflict is not None else None
-        sql = self._to_sqlite(tree, {table: table}, strict=True)
+        if isinstance(values, exp.Values):
+            tree = tree.copy()
+            if not isinstance(tree.this, exp.Schema) and self.meta[table].get("reordered"):
+                tree.set("this", exp.Schema(this=tree.this, expressions=[exp.to_identifier(c) for c in named]))
+            for row in tree.args["expression"].expressions:
+                cells = row.expressions if isinstance(row, exp.Tuple) else []
+                for cname, cell in zip(named, list(cells)):
+                    fitted = self._fit(table, cname, cell)
+                    if fitted is not cell:
+                        cell.replace(fitted)
+        sql = self._to_sqlite(tree, {table: table}, strict=not getattr(self, "lenient", False))
         if conflict is not None and conflict.args.get("duplicate"):
             sql = re.sub(r"ON DUPLICATE KEY UPDATE SET", "ON CONFLICT DO UPDATE SET", sql)
         if replace:
@@ -1242,6 +1475,33 @@ class Database:
         del rowid_before
         return None, [], count
 
+    def _fit(self, table: str, name: str, value):
+        """The value as MySQL stores it in the column in strict mode: a decimal rounds into an integer column, '7' is 7,
+        20240229 is a date, an ENUM value is one of its labels, JSON text is checked."""
+        import json as _json
+        col = self.schema[table].get(name)
+        if col is None or isinstance(value, exp.Null):
+            return value
+
+        def call(fname, *args):
+            return exp.Anonymous(this=fname, expressions=[x.copy() for x in args])      # the value stays where it is
+
+        whole = isinstance(value, exp.Literal) and not value.is_string and value.name.isdigit()
+        if col.labels:
+            return call("my_enum_in", value, exp.Literal.string(_json.dumps(col.labels)), exp.Literal.string(name))
+        if col.kind == INT and not whole:
+            return call("my_int_in", value)
+        if col.kind == DATE:
+            return call("my_date_in", value)
+        if col.kind == TS:
+            return call("my_stamp_in", value)
+        if col.kind == JSON:
+            return call("my_json_in", value)
+        if col.kind == TEXT and col.length is not None and isinstance(value, exp.Literal) and value.is_string \
+                and len(value.name) > col.length >= len(value.name.rstrip(" ")):
+            return exp.Literal.string(value.name[:col.length])      # spaces beyond the length are cut off silently
+        return value
+
     def _insert_ignore(self, tree: exp.Insert, table: str, named: list) -> tuple:
         """INSERT IGNORE: every row on its own. A value that does not fit is adjusted with a warning; a row that breaks
         a key or a foreign key is left out with a warning."""
@@ -1253,10 +1513,14 @@ class Database:
             cells = one.args["expression"].expressions[0].expressions
             for name, cell in zip(named, cells):
                 self._lenient(table, name, cell, n)
+            self.lenient = True
             try:
                 total += self._insert(one, False)[2]
             except errors.Error as e:
                 number = e.args[0]
+                if number == 3819:
+                    self.warnings.append(("Warning", 3819, str(e.args[1])))
+                    continue
                 if number == 1062:
                     key = re.search(r"for key '[^.']+\.([^']+)'", str(e.args[1]))
                     key = key.group(1) if key else "PRIMARY"
@@ -1272,6 +1536,8 @@ class Database:
                                           + ", ".join(f"`{c}`" for c in refs) + "))"))
                 else:
                     raise
+            finally:
+                self.lenient = False
         return None, [], total
 
     def _lenient(self, table: str, name: str, cell, row: int):
@@ -1326,6 +1592,10 @@ class Database:
             changed = self.db.execute(f'SELECT count(*) FROM "{table}" WHERE {cond}NOT ({same})').fetchone()[0]
         except sqlite3.Error as e:
             raise self._translate(e, tree) from None
+        for s in tree.expressions:
+            fitted = self._fit(table, s.this.name, s.expression)
+            if fitted is not s.expression:
+                s.set("expression", fitted)
         sql = self._to_sqlite(tree, sources, strict=True)
         if ignore:                                            # UPDATE IGNORE leaves out the rows that would break a key
             before = self.db.execute(f'SELECT * FROM "{table}"').fetchall()
@@ -1350,6 +1620,8 @@ def convert(v, kind, scale):
         return str(int(v)) if float(v) == int(v) and isinstance(v, int) else str(v)
     if kind == DATE:
         return datetime.date.fromisoformat(str(v)[:10])
+    if kind == TIME:
+        return datetime.timedelta(seconds=float(v)) if isinstance(v, (int, float)) else v
     if kind == TS:
         text = str(v).replace("T", " ")
         return datetime.datetime.fromisoformat(text) if len(text) > 10 else datetime.datetime.combine(

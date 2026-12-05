@@ -1,0 +1,243 @@
+"""MySQL's JSON type: values kept as text in the engine, with the functions application code uses."""
+from __future__ import annotations
+
+import json
+import re
+
+from . import errors
+
+
+def loads(text):
+    try:
+        return json.loads(text)
+    except (ValueError, TypeError):
+        raise errors.make(3140, 'Invalid JSON text: "Invalid value." at position 0 in value for column.') from None
+
+
+def dumps(o) -> str:
+    """The text MySQL shows for a JSON value: keys ordered by length then bytes, ', ' and ': ' between parts."""
+    if o is None:
+        return "null"
+    if o is True:
+        return "true"
+    if o is False:
+        return "false"
+    if isinstance(o, float):
+        return repr(o) if o != int(o) or abs(o) >= 1e15 else repr(o)
+    if isinstance(o, int):
+        return str(o)
+    if isinstance(o, str):
+        return json.dumps(o, ensure_ascii=False)
+    if isinstance(o, list):
+        return "[" + ", ".join(dumps(x) for x in o) + "]"
+    items = sorted(o.items(), key=lambda kv: (len(kv[0].encode()), kv[0].encode()))
+    return "{" + ", ".join(f"{json.dumps(k, ensure_ascii=False)}: {dumps(v)}" for k, v in items) + "}"
+
+
+def path_of(text) -> list:
+    """'$.a.b[0]' as ['a', 'b', 0]."""
+    text = str(text).strip()
+    if not text.startswith("$"):
+        raise errors.make(3143, "Invalid JSON path expression. The error is around character position 1.")
+    steps = []
+    for m in re.finditer(r'\.("(?:[^"\\]|\\.)*"|[A-Za-z_$][\w$]*)|\[(\d+)\]', text[1:]):
+        steps.append(int(m.group(2)) if m.group(2) is not None else m.group(1).strip('"'))
+    return steps
+
+
+def walk(o, steps: list):
+    for s in steps:
+        if isinstance(s, int) and isinstance(o, list) and 0 <= s < len(o):
+            o = o[s]
+        elif isinstance(s, int) and s == 0 and not isinstance(o, (list, dict)):
+            pass                                       # $[0] of a scalar is the scalar
+        elif isinstance(s, str) and isinstance(o, dict) and s in o:
+            o = o[s]
+        else:
+            return False, None
+    return True, o
+
+
+def contains(a, b) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return all(k in a and contains(a[k], v) for k, v in b.items())
+    if isinstance(a, list):
+        return all(any(contains(x, y) for x in a) for y in (b if isinstance(b, list) else [b]))
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    return not isinstance(b, (dict, list)) and a == b
+
+
+def install(db, fn):
+    def json_in(v):
+        return None if v is None else dumps(loads(v))
+
+    def extract(doc, steps, unquote):
+        if doc is None:
+            return None
+        ok, found = walk(loads(doc), json.loads(steps))
+        if not ok:
+            return None
+        if unquote:
+            return found if isinstance(found, str) else (None if found is None else dumps(found))
+        return dumps(found)
+
+    def extract_path(doc, path):
+        if doc is None or path is None:
+            return None
+        ok, found = walk(loads(doc), path_of(path))
+        return dumps(found) if ok else None
+
+    def unquote(v):
+        if v is None:
+            return None
+        text = str(v)
+        if text.startswith('"') and text.endswith('"'):
+            try:
+                return json.loads(text)
+            except ValueError:
+                return text
+        return text
+
+    def value(v, kind):
+        """A value of the engine as JSON text."""
+        if v is None:
+            return "null"
+        if kind == "json":
+            return str(v)
+        if kind == "bool":
+            return "true" if v else "false"
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return dumps(v)
+        return json.dumps(str(v), ensure_ascii=False)
+
+    def build_object(*args):
+        if len(args) % 2:
+            raise errors.make(1582, "Incorrect parameter count in the call to native function 'JSON_OBJECT'")
+        out = {}
+        for k, v in zip(args[::2], args[1::2]):
+            if k is None:
+                raise errors.make(3158, "JSON documents may not contain NULL member names.")
+            out[str(k)] = json.loads(v)
+        return dumps(out)
+
+    def set_(mode, doc, *pairs):
+        if doc is None:
+            return None
+        root = loads(doc)
+        for where, new in zip(pairs[::2], pairs[1::2]):
+            steps = path_of(where)
+            if not steps:
+                root = json.loads(new) if mode != "insert" else root
+                continue
+            ok, parent = walk(root, steps[:-1])
+            if not ok:
+                continue
+            last = steps[-1]
+            if isinstance(parent, dict) and isinstance(last, str):
+                if (last in parent and mode != "insert") or (last not in parent and mode != "replace"):
+                    parent[last] = json.loads(new)
+            elif isinstance(parent, list) and isinstance(last, int):
+                if last < len(parent):
+                    if mode != "insert":
+                        parent[last] = json.loads(new)
+                elif mode != "replace":
+                    parent.append(json.loads(new))
+        return dumps(root)
+
+    def remove(doc, *paths):
+        if doc is None:
+            return None
+        root = loads(doc)
+        for where in paths:
+            steps = path_of(where)
+            if not steps:
+                raise errors.make(3153, "The path expression '$' is not allowed in this context.")
+            ok, parent = walk(root, steps[:-1])
+            last = steps[-1]
+            if ok and isinstance(parent, dict) and last in parent:
+                del parent[last]
+            elif ok and isinstance(parent, list) and isinstance(last, int) and last < len(parent):
+                del parent[last]
+        return dumps(root)
+
+    def length(doc, path="$"):
+        if doc is None:
+            return None
+        ok, o = walk(loads(doc), path_of(path))
+        if not ok:
+            return None
+        return len(o) if isinstance(o, (dict, list)) else 1
+
+    def kind_of(doc):
+        if doc is None:
+            return None
+        o = loads(doc)
+        return ("NULL" if o is None else "BOOLEAN" if isinstance(o, bool) else "OBJECT" if isinstance(o, dict)
+                else "ARRAY" if isinstance(o, list) else "STRING" if isinstance(o, str)
+                else "INTEGER" if isinstance(o, int) else "DOUBLE")
+
+    def valid(v):
+        if v is None:
+            return None
+        try:
+            json.loads(v)
+            return 1
+        except (ValueError, TypeError):
+            return 0
+
+    def keys(doc, path="$"):
+        if doc is None:
+            return None
+        ok, o = walk(loads(doc), path_of(path))
+        if not ok or not isinstance(o, dict):
+            return None
+        return dumps(sorted(o, key=lambda k: (len(k.encode()), k.encode())))
+
+    def json_contains(doc, candidate, path="$"):
+        if doc is None or candidate is None:
+            return None
+        ok, o = walk(loads(doc), path_of(path))
+        return int(contains(o, loads(candidate))) if ok else None
+
+    class ArrayAgg:
+        def __init__(self):
+            self.items = []
+
+        def step(self, item):
+            self.items.append(item)
+
+        def finalize(self):
+            return "[" + ", ".join(self.items) + "]" if self.items else None
+
+    class ObjectAgg:
+        def __init__(self):
+            self.items = {}
+
+        def step(self, key, item):
+            if key is None:
+                raise ValueError("JSON documents may not contain NULL member names.")
+            self.items[str(key)] = json.loads(item)
+
+        def finalize(self):
+            return dumps(self.items) if self.items else None
+
+    fn("my_json_in", 1, json_in)
+    fn("my_json_extract", 3, extract)
+    fn("my_json_extract_path", 2, extract_path)
+    fn("my_json_unquote", 1, unquote)
+    fn("my_json_value", 2, value)
+    fn("my_json_object", -1, build_object)
+    fn("my_json_array", -1, lambda *items: "[" + ", ".join(items) + "]")
+    fn("my_json_set", -1, set_)
+    fn("my_json_remove", -1, remove)
+    fn("my_json_length", 1, length)
+    fn("my_json_length", 2, length)
+    fn("my_json_type", 1, kind_of)
+    fn("my_json_valid", 1, valid)
+    fn("my_json_keys", 1, keys)
+    fn("my_json_keys", 2, keys)
+    fn("my_json_contains", 2, json_contains)
+    fn("my_json_contains", 3, json_contains)
+    db.create_aggregate("my_json_arrayagg", 1, ArrayAgg)
+    db.create_aggregate("my_json_objectagg", 2, ObjectAgg)
