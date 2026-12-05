@@ -5,10 +5,17 @@ from . import errors
 from .engine import Database
 
 
-def connect(dsn: str = "", **kwargs) -> "Connection":
-    """A new, empty database. `database` (or `db`) names it, as error messages and SHOW TABLES show it; the other
-    connection arguments of a real driver (host, user, password, ...) are accepted and ignored."""
-    conn = Connection()
+VERSIONS = ("8.0", "8.4", "9.7")       # the MySQL versions simulated; 8.4, the LTS most in use, is the default
+
+
+def connect(dsn: str = "", version: str = "8.4", **kwargs) -> "Connection":
+    """A new, empty database that behaves like MySQL `version` (8.0, 8.4 or 9.7). `database` (or `db`) names it, as
+    error messages and SHOW TABLES show it; the other connection arguments of a real driver (host, user, password,
+    ...) are accepted and ignored."""
+    version = ".".join(str(version).split(".")[:2])
+    if version not in VERSIONS:
+        raise errors.NotSupportedError(f"MySQL {version} is not simulated: choose one of {', '.join(VERSIONS)}")
+    conn = Connection(version)
     name = kwargs.get("database") or kwargs.get("db")
     if name:
         conn._db.name = str(name)
@@ -19,8 +26,9 @@ class Connection:
     Error, DatabaseError, IntegrityError, ProgrammingError = errors.Error, errors.DatabaseError, errors.IntegrityError, \
         errors.ProgrammingError
 
-    def __init__(self):
-        self._db = Database()
+    def __init__(self, version: str = "8.4"):
+        self._db = Database(version)
+        self.version = version
         self.closed = False
 
     @property

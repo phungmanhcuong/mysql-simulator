@@ -340,8 +340,13 @@ def select_texts(sql: str) -> list:
     return out
 
 
+RELEASES = {"8.0": "8.0.46", "8.4": "8.4.13", "9.7": "9.7.4"}     # the releases the recordings were made on
+
+
 class Database:
-    def __init__(self):
+    def __init__(self, version: str = "8.4"):
+        self.version = version
+        self.major = tuple(int(x) for x in version.split("."))           # (8, 0), (8, 4), (9, 7)
         self.db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
         self.db.execute("PRAGMA foreign_keys = ON")
         self.state = {"last_insert_id": 0}
@@ -359,7 +364,7 @@ class Database:
         self.uservars: dict = {}        # @name -> value
         self.sysvars: dict = {"sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,"
                                           "ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION", "time_zone": "SYSTEM",
-                              "version": "8.0.36", "foreign_key_checks": 1, "transaction_isolation": "REPEATABLE-READ"}
+                              "version": RELEASES.get(version, "8.4.13"), "foreign_key_checks": 1, "transaction_isolation": "REPEATABLE-READ"}
         self._formats: dict = {}        # date formats as sqlglot rewrote them -> as they were written
         self.autocommit = False
         self.name = "simulator"
@@ -1499,7 +1504,7 @@ class Database:
             if isinstance(node, exp.CurrentSchema) or kind == "CurrentDatabase":
                 return exp.Literal.string(self.name)
             if kind == "CurrentVersion":
-                return exp.Literal.string("8.0.36")
+                return exp.Literal.string(RELEASES[self.version])
             if isinstance(node, exp.RegexpLike):
                 return call("my_regexp", node.expression, node.this)
             if kind == "NumberToStr":
