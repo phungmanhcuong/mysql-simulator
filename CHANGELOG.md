@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- From a new hand-written file recorded on MySQL 8.0 (`fixes_0_2_1.json`): a multi-row INSERT takes one
+  AUTO_INCREMENT value per row up front and gives them only to rows that go in (ON DUPLICATE KEY UPDATE, INSERT
+  IGNORE); `LAST_INSERT_ID` is the first id used, also after REPLACE; `||` and `&&` give warning 1287, and a string in
+  a logical operator is read as a number with warning 1292.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed

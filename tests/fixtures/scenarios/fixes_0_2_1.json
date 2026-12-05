@@ -1,0 +1,253 @@
+[
+ {
+  "name": "last_insert_id_after_upsert_replace_and_ignore",
+  "service": "mysql",
+  "expect": "LAST_INSERT_ID and ROW_COUNT after ON DUPLICATE KEY UPDATE, REPLACE and INSERT IGNORE; AUTO_INCREMENT gaps they leave",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id INT AUTO_INCREMENT PRIMARY KEY, k VARCHAR(10) NOT NULL UNIQUE, n INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO u (k, n) VALUES ('a', 1), ('b', 2)"
+   },
+   {
+    "sql": "SELECT ROW_COUNT(), LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO u (k, n) VALUES ('a', 5), ('c', 3) ON DUPLICATE KEY UPDATE n = VALUES(n)"
+   },
+   {
+    "sql": "SELECT ROW_COUNT(), LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO u (k, n) VALUES ('a', 5) ON DUPLICATE KEY UPDATE n = 5"
+   },
+   {
+    "sql": "SELECT ROW_COUNT(), LAST_INSERT_ID()"
+   },
+   {
+    "sql": "REPLACE INTO u (k, n) VALUES ('b', 9)"
+   },
+   {
+    "sql": "SELECT ROW_COUNT(), LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT IGNORE INTO u (k, n) VALUES ('c', 1), ('d', 4)"
+   },
+   {
+    "sql": "SELECT ROW_COUNT(), LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO u (k, n) VALUES ('e', 6)"
+   },
+   {
+    "sql": "SELECT id, k, n FROM u ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "insert_ignore_autoinc_gaps_and_clamping",
+  "service": "mysql",
+  "expect": "INSERT IGNORE: ids used by rows it drops, values clamped to the column range with warnings",
+  "steps": [
+   {
+    "sql": "CREATE TABLE s (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(3) NOT NULL UNIQUE, amt DECIMAL(5, 2) NOT NULL, t TINYINT NOT NULL)"
+   },
+   {
+    "sql": "INSERT IGNORE INTO s (code, amt, t) VALUES ('AAA', 1.00, 1), ('AAA', 2.00, 2), ('BBBB', 999.999, 300)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT IGNORE INTO s (code, amt, t) VALUES ('CCC', -12345.6, -200)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO s (code, amt, t) VALUES ('DDD', 3.00, 3)"
+   },
+   {
+    "sql": "SELECT id, code, amt, t FROM s ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "pipes_logical_operators_and_deprecation_warnings",
+  "service": "mysql",
+  "expect": "|| and && as logical operators with warning 1287",
+  "steps": [
+   {
+    "sql": "SELECT ('1' || '0') AS a, (0 || 0) AS b, (1 && 0) AS c, ('x' || 1) AS d"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT (2 && 3) AS e"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "unsigned_bigint_and_decimal_bounds",
+  "service": "mysql",
+  "expect": "BIGINT UNSIGNED up to 2^64-1, underflow on subtraction, DECIMAL limits",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED NOT NULL, s TINYINT UNSIGNED NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1, 18446744073709551615, 255), (2, 9223372036854775808, 0)"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (3, 18446744073709551616, 1)"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (4, 1, 256)"
+   },
+   {
+    "sql": "SELECT id, u, s FROM m ORDER BY id"
+   },
+   {
+    "sql": "SELECT s - 1 FROM m WHERE id = 2"
+   },
+   {
+    "sql": "SELECT u + 0 FROM m WHERE id = 1"
+   },
+   {
+    "sql": "SELECT CAST(s AS SIGNED) - 1 FROM m WHERE id = 2"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "recursive_cte_width_from_anchor",
+  "service": "mysql",
+  "expect": "a recursive CTE column takes its type from the anchor: longer values fail",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n (id INT PRIMARY KEY, parent INT NULL, name VARCHAR(10) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1, NULL, 'r'), (2, 1, 'abc'), (3, 2, 'defgh')"
+   },
+   {
+    "sql": "WITH RECURSIVE t AS (SELECT id, name AS path FROM n WHERE parent IS NULL UNION ALL SELECT n.id, CONCAT(t.path, '/', n.name) FROM n JOIN t ON n.parent = t.id) SELECT id, path FROM t ORDER BY id"
+   },
+   {
+    "sql": "WITH RECURSIVE t AS (SELECT id, CAST(name AS CHAR(100)) AS path FROM n WHERE parent IS NULL UNION ALL SELECT n.id, CONCAT(t.path, '/', n.name) FROM n JOIN t ON n.parent = t.id) SELECT id, path FROM t ORDER BY id"
+   },
+   {
+    "sql": "WITH RECURSIVE c AS (SELECT 1 AS x UNION ALL SELECT x + 1 FROM c WHERE x < 5) SELECT SUM(x) FROM c"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "quantified_subqueries_and_except_all",
+  "service": "mysql",
+  "expect": "> ALL and = ANY with empty and NULL subqueries; EXCEPT ALL and INTERSECT ALL keep duplicates",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY, v INT NULL)"
+   },
+   {
+    "sql": "CREATE TABLE b (id INT PRIMARY KEY, v INT NULL)"
+   },
+   {
+    "sql": "INSERT INTO a VALUES (1, 10), (2, 20), (3, 20), (4, NULL)"
+   },
+   {
+    "sql": "INSERT INTO b VALUES (1, 20), (2, NULL)"
+   },
+   {
+    "sql": "SELECT id FROM a WHERE v > ALL (SELECT v FROM b WHERE v > 999) ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM a WHERE v > ALL (SELECT v FROM b) ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM a WHERE v = ANY (SELECT v FROM b) ORDER BY id"
+   },
+   {
+    "sql": "SELECT v FROM a EXCEPT ALL SELECT v FROM b ORDER BY v"
+   },
+   {
+    "sql": "SELECT v FROM a INTERSECT ALL SELECT v FROM b ORDER BY v"
+   },
+   {
+    "sql": "SELECT v FROM a EXCEPT SELECT v FROM b ORDER BY v"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "window_range_interval_frames",
+  "service": "mysql",
+  "expect": "RANGE frames with INTERVAL on dates, and ROWS frames",
+  "steps": [
+   {
+    "sql": "CREATE TABLE e (id INT PRIMARY KEY, g CHAR(1) NOT NULL, d DATE NOT NULL, amt INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO e VALUES (1, 'a', '2024-01-01', 10), (2, 'a', '2024-01-02', 20), (3, 'a', '2024-01-05', 5), (4, 'b', '2024-01-01', 7), (5, 'a', '2024-01-02', 1)"
+   },
+   {
+    "sql": "SELECT id, SUM(amt) OVER (PARTITION BY g ORDER BY d RANGE BETWEEN INTERVAL 1 DAY PRECEDING AND CURRENT ROW) AS s FROM e ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, SUM(amt) OVER (ORDER BY d RANGE BETWEEN CURRENT ROW AND INTERVAL 3 DAY FOLLOWING) AS s FROM e ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, COUNT(*) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS c FROM e ORDER BY id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "json_comparisons_and_cross_type_order",
+  "service": "mysql",
+  "expect": "JSON values against TRUE, numbers and strings; ORDER BY a JSON column across types; zero dates in strict mode",
+  "steps": [
+   {
+    "sql": "CREATE TABLE j (id INT PRIMARY KEY, v JSON NULL)"
+   },
+   {
+    "sql": "INSERT INTO j VALUES (1, 'true'), (2, 'false'), (3, '1'), (4, '\"1\"'), (5, 'null'), (6, NULL), (7, '2.5'), (8, '[1]'), (9, '{\"a\": 1}'), (10, '\"abc\"')"
+   },
+   {
+    "sql": "SELECT id, v = TRUE AS t, v = 1 AS one, v = '1' AS s FROM j ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM j ORDER BY v, id"
+   },
+   {
+    "sql": "SELECT id, JSON_TYPE(v) FROM j ORDER BY v DESC, id"
+   },
+   {
+    "commit": true
+   }
+  ]
+ }
+]

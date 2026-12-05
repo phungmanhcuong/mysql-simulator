@@ -426,6 +426,13 @@ class Database:
                 return ["@@session.warning_count"], [(len(self.warnings),)], 1
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
+        for piece in re.split(f"({QUOTED})", stripped):        # || and && outside quotes: deprecated (warning 1287)
+            if piece[:1] in ("'", '"', "`"):
+                continue
+            for op in re.findall(r"\|\||&&", piece):
+                self.warnings.append(("Warning", 1287, "'|| as a synonym for OR' is deprecated and will be removed in a "
+                                      "future release. Please use OR instead" if op == "||" else "'&&' is deprecated and "
+                                      "will be removed in a future release. Please use AND instead"))
         done = self._session(stripped)
         if done is not None:
             return done
@@ -1551,6 +1558,11 @@ class Database:
                     o = node.args[other]
                     if enum_index(node.args[key]) is not None and isinstance(o, exp.Literal) and not o.is_string:
                         node.set(key, enum_index(node.args[key]))
+            if isinstance(node, (exp.Or, exp.And, exp.Xor)):      # a string in a logical operator is read as a number
+                for key in ("this", "expression"):
+                    side = node.args.get(key)
+                    if isinstance(side, exp.Literal) and side.is_string:
+                        node.set(key, call("my_num", side))
             if isinstance(node, (exp.Add, exp.Sub, exp.Mul)):
                 for key in ("this", "expression"):
                     side = node.args[key]
@@ -2057,15 +2069,21 @@ class Database:
             return self._insert_ignore(tree, table, named)
         if conflict is not None and conflict.args.get("duplicate") and given and given > 1 and not tree.args.get("ignore"):
             total, first_id = 0, None                           # each row on its own: a key hit twice counts twice
+            reserve = self._reserve(table, named, values.expressions)
             for row in values.expressions:
                 one = tree.copy()
                 one.args["expression"].set("expressions", [row.copy()])
-                before_id = self.state["last_insert_id"]
+                before_id, rows_before = self.state["last_insert_id"], self._count(table)
+                self.auto[table] = reserve["next"] if reserve else self.auto.get(table, 1)
                 total += self._insert(one, replace)[2]
+                if reserve and self._count(table) > rows_before:
+                    reserve["next"] += 1
                 if first_id is None and self.state["last_insert_id"] != before_id:
                     first_id = self.state["last_insert_id"]
                 elif first_id is not None:
                     self.state["last_insert_id"] = first_id
+            if reserve:
+                self.auto[table] = reserve["end"]
             return None, [], total
         if tree.args.get("ignore") and isinstance(values, exp.Values) and conflict is not None:
             one = tree.copy()                               # INSERT IGNORE ... ON DUPLICATE KEY UPDATE: adjusted, or nothing
@@ -2154,7 +2172,7 @@ class Database:
             count = inserted + 2 * max(changed, 0)                  # MySQL counts a changed row twice, an unchanged one not
         elif replace and given is not None:
             count = given + (given - inserted)                 # and a replaced row as a delete plus an insert
-        if first_auto is not None and inserted > 0:
+        if first_auto is not None and (inserted > 0 or (replace and count > 0)):     # REPLACE: the new row's id
             self.state["last_insert_id"] = first_auto          # the first generated id of the statement
         del rowid_before
         return None, [], count
@@ -2199,8 +2217,12 @@ class Database:
     def _insert_ignore(self, tree: exp.Insert, table: str, named: list) -> tuple:
         """INSERT IGNORE: every row on its own. A value that does not fit is adjusted with a warning; a row that breaks
         a key or a foreign key is left out with a warning."""
-        meta, total = self.meta[table], 0
+        meta, total, first_id = self.meta[table], 0, None
+        reserve = self._reserve(table, named, tree.args["expression"].expressions)
         for n, row in enumerate(tree.args["expression"].expressions, 1):
+            if reserve:
+                self.auto[table] = reserve["next"]
+            rows_before, id_before = self._count(table), self.state["last_insert_id"]
             one = tree.copy()
             one.set("ignore", False)
             one.args["expression"].set("expressions", [row.copy()])
@@ -2232,7 +2254,25 @@ class Database:
                     raise
             finally:
                 self.lenient = self.state["lenient"] = False
+                if reserve and self._count(table) > rows_before:
+                    reserve["next"] += 1
+                if first_id is None and self.state["last_insert_id"] != id_before:
+                    first_id = self.state["last_insert_id"]
+        if reserve:
+            self.auto[table] = reserve["end"]
+        if first_id is not None:
+            self.state["last_insert_id"] = first_id            # the first id the statement used
         return None, [], total
+
+    def _reserve(self, table: str, named: list, rows: list):
+        """InnoDB takes one AUTO_INCREMENT value per row of a multi-row INSERT up front and gives them only to the rows
+        that go in; the unused ones are lost. None when the rows name their ids."""
+        meta = self.meta[table]
+        auto = meta.get("auto")
+        if not auto or auto in named:
+            return None
+        start = self.auto.get(table, 1)
+        return {"next": start, "end": min(start + len(rows), meta.get("auto_max", start + len(rows)))}
 
     def _lenient(self, table: str, name: str, cell, row: int):
         """Without strict mode's error (INSERT IGNORE): the nearest value that fits, and a warning."""
