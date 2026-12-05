@@ -1,0 +1,3970 @@
+[
+ {
+  "name": "fk_partial_composite_parent_key",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'tenant_items'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'tenant_items'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part_alt' in the referenced table 'tenant_items'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part_alt' in the referenced table 'tenant_items'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "child_alter",
+      "CREATE TABLE `child_alter` (\n  `id` int NOT NULL,\n  `tenant_id` int DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "tenant_id"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      999
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_inline_references_explicit_col",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "members",
+      "CREATE TABLE `members` (\n  `id` int NOT NULL,\n  `org_id` int DEFAULT NULL,\n  `name` varchar(20) NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `org_id` (`org_id`),\n  CONSTRAINT `members_ibfk_1` FOREIGN KEY (`org_id`) REFERENCES `orgs` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_bbaa95ed4f`.`members`, CONSTRAINT `members_ibfk_1` FOREIGN KEY (`org_id`) REFERENCES `orgs` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "id",
+     "org_id",
+     "name"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`members`, CONSTRAINT `members_ibfk_1` FOREIGN KEY (`org_id`) REFERENCES `orgs` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "org_id",
+     "name"
+    ],
+    "rows": [
+     [
+      3,
+      10,
+      "valid"
+     ],
+     [
+      5,
+      null,
+      "unassigned"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_inline_references_implicit_pk_cascade",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "tokens",
+      "CREATE TABLE `tokens` (\n  `id` int NOT NULL,\n  `acct_id` int NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `acct_id` (`acct_id`),\n  CONSTRAINT `tokens_ibfk_1` FOREIGN KEY (`acct_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE ON UPDATE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "acct_id"
+    ],
+    "rows": [
+     [
+      101,
+      10
+     ],
+     [
+      102,
+      10
+     ],
+     [
+      103,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "acct_id"
+    ],
+    "rows": [
+     [
+      103,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_error_precedence_unique_check_notnull",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'code' cannot be null\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_qty' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_54dfa5d158`.`skus`, CONSTRAINT `fk_v` FOREIGN KEY (`vendor_id`) REFERENCES `vendors` (`id`))')"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_54dfa5d158`.`skus`, CONSTRAINT `fk_v` FOREIGN KEY (`vendor_id`) REFERENCES `vendors` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "vendor_id",
+     "code",
+     "qty"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "A1",
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_auto_increment_gap_and_ignore",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@innodb_native_foreign_keys"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_e41ffcfc01`.`players`, CONSTRAINT `fk_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`players`, CONSTRAINT `fk_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "team_id",
+     "name"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "first"
+     ],
+     [
+      2,
+      1,
+      "second"
+     ],
+     [
+      3,
+      1,
+      "third"
+     ],
+     [
+      4,
+      1,
+      "fourth"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_odku_with_values_warning_and_bad_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_32fad55699`.`entries`, CONSTRAINT `fk_bkt` FOREIGN KEY (`bucket_id`) REFERENCES `buckets` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"
+     ],
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`entries`, CONSTRAINT `fk_bkt` FOREIGN KEY (`bucket_id`) REFERENCES `buckets` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "bucket_id",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      10,
+      "init"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "bucket_id",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      10,
+      "via_alias"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_self_ref_cascade_and_set_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@enable_cascade_triggers"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "node_tags",
+      "CREATE TABLE `node_tags` (\n  `id` int NOT NULL,\n  `node_id` int NOT NULL,\n  `tag` varchar(16) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `node_id` (`node_id`),\n  CONSTRAINT `node_tags_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1451,
+    "kind": "IntegrityError",
+    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_64488e16cc`.`nodes`, CONSTRAINT `fk_self` FOREIGN KEY (`parent_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL "
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "parent_id",
+     "label"
+    ],
+    "rows": [
+     [
+      1,
+      null,
+      "root"
+     ],
+     [
+      2,
+      1,
+      "child"
+     ],
+     [
+      3,
+      2,
+      "leaf"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "parent_id",
+     "label"
+    ],
+    "rows": [
+     [
+      1,
+      null,
+      "root"
+     ],
+     [
+      2,
+      1,
+      "child"
+     ],
+     [
+      3,
+      2,
+      "leaf"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "node_id",
+     "tag"
+    ],
+    "rows": [
+     [
+      10,
+      2,
+      "t1"
+     ],
+     [
+      11,
+      3,
+      "t2"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "legacy_hash_md5_sha1_edge_inputs",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_1963e071da.MD5 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1305,
+      "FUNCTION public.MD5 does not exist"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_1963e071da.SHA1 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1305,
+      "FUNCTION public.SHA1 does not exist"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_1963e071da.MD5 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "raw_val",
+     "digest"
+    ],
+    "rows": [
+     [
+      1,
+      "",
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     ],
+     [
+      2,
+      null,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     ],
+     [
+      3,
+      "café",
+      "850f7dc43910ff890f8879c0ed26fe697c93a067ad93a7d50f466a7028a9bf4e"
+     ],
+     [
+      4,
+      "12345",
+      "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "sysvars_removed_84_temporal_and_new",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'have_openssl'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'new'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1193,
+      "Unknown system variable 'new'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'avoid_temporal_upgrade'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'show_old_temporals'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_float_double_removal",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1063,
+    "kind": "OperationalError",
+    "message": "(1063, \"Incorrect column specifier for column 'id'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1063,
+      "Incorrect column specifier for column 'id'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1063,
+    "kind": "OperationalError",
+    "message": "(1063, \"Incorrect column specifier for column 'id'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1063,
+      "Incorrect column specifier for column 'id'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_f2ba8d8b4f.ai_flt' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_f2ba8d8b4f.ai_flt' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_f2ba8d8b4f.ai_flt' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_f2ba8d8b4f.ai_flt' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "reserved_word_qualify_and_tablesample",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify (id INT PRIMARY KEY, tablesample VARCHAR(20))' at"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify, `tablesample` AS tablesample FROM `qualify` ORDE"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "tablesample"
+    ],
+    "rows": [
+     [
+      1,
+      "s1"
+     ],
+     [
+      2,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "tablesample"
+    ],
+    "rows": [
+     [
+      1,
+      "s1"
+     ],
+     [
+      2,
+      "updated"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "nonreserved_manual_parallel_vs_qualify",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "parallel"
+    ],
+    "rows": [
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      8
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "manual"
+    ],
+    "rows": [
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      8
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify FROM manual ORDER BY id' at line 1\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "unreserved_master_bind_from_84",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "master_bind",
+     "master_ssl_verify_server_cert"
+    ],
+    "rows": [
+     [
+      1,
+      "",
+      0
+     ],
+     [
+      2,
+      null,
+      1
+     ],
+     [
+      3,
+      "eth0",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "master_bind"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_parens_vs_with_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "cat",
+     "reg",
+     "g_cat",
+     "g_reg",
+     "total"
+    ],
+    "rows": [
+     [
+      "books",
+      "east",
+      0,
+      0,
+      {
+       "$dec": "15"
+      }
+     ],
+     [
+      "books",
+      null,
+      0,
+      0,
+      {
+       "$dec": "20"
+      }
+     ],
+     [
+      "books",
+      null,
+      0,
+      1,
+      {
+       "$dec": "35"
+      }
+     ],
+     [
+      null,
+      "west",
+      0,
+      0,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      null,
+      null,
+      0,
+      1,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      null,
+      null,
+      1,
+      1,
+      {
+       "$dec": "65"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "cat",
+     "reg",
+     "g_cat",
+     "g_reg",
+     "total"
+    ],
+    "rows": [
+     [
+      "books",
+      "east",
+      0,
+      0,
+      {
+       "$dec": "15"
+      }
+     ],
+     [
+      "books",
+      null,
+      0,
+      0,
+      {
+       "$dec": "20"
+      }
+     ],
+     [
+      "books",
+      null,
+      0,
+      1,
+      {
+       "$dec": "35"
+      }
+     ],
+     [
+      null,
+      "west",
+      0,
+      0,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      null,
+      null,
+      0,
+      1,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      null,
+      null,
+      1,
+      1,
+      {
+       "$dec": "65"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "c_lbl",
+     "total"
+    ],
+    "rows": [
+     [
+      "books",
+      {
+       "$dec": "35"
+      }
+     ],
+     [
+      "NULL_CAT",
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      "ALL_CAT",
+      {
+       "$dec": "65"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "grouping_without_rollup_and_rollup_parens",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "dept",
+     "cnt",
+     "g"
+    ],
+    "rows": [
+     [
+      "eng",
+      2,
+      0
+     ],
+     [
+      null,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "dept",
+     "total",
+     "g"
+    ],
+    "rows": [
+     [
+      "eng",
+      {
+       "$dec": "250"
+      },
+      0
+     ],
+     [
+      null,
+      {
+       "$dec": "80"
+      },
+      0
+     ],
+     [
+      null,
+      {
+       "$dec": "330"
+      },
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "dept",
+     "total",
+     "g"
+    ],
+    "rows": [
+     [
+      "eng",
+      {
+       "$dec": "250"
+      },
+      0
+     ],
+     [
+      null,
+      {
+       "$dec": "80"
+      },
+      0
+     ],
+     [
+      null,
+      {
+       "$dec": "330"
+      },
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "rollup_with_sql_calc_found_rows_warning",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "grp",
+     "sub",
+     "s"
+    ],
+    "rows": [
+     [
+      "a",
+      "x",
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      "a",
+      "y",
+      {
+       "$dec": "7"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "total_rows"
+    ],
+    "rows": [
+     [
+      6
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "FOUND_ROWS() is deprecated and will be removed in a future release. Consider using COUNT(*) instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "grp",
+     "sub",
+     "s"
+    ],
+    "rows": [
+     [
+      "a",
+      "x",
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      "a",
+      "y",
+      {
+       "$dec": "7"
+      }
+     ],
+     [
+      "a",
+      null,
+      {
+       "$dec": "12"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "total_rows_rollup"
+    ],
+    "rows": [
+     [
+      6
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_idempotent",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "title"
+    ],
+    "rows": [
+     [
+      1,
+      "ship"
+     ],
+     [
+      3,
+      "verify"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Note",
+      1050,
+      "Table 'v_done' already exists"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "title"
+    ],
+    "rows": [
+     [
+      1,
+      "ship"
+     ],
+     [
+      3,
+      "verify"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_conflicts",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_bad AS SELECT 1 AS x' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Note",
+      1050,
+      "Table 'shared_name' already exists"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      "table_row"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "view_with_rollup_and_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "grp",
+     "is_total",
+     "s"
+    ],
+    "rows": [
+     [
+      "ops",
+      0,
+      {
+       "$dec": "100"
+      }
+     ],
+     [
+      null,
+      0,
+      {
+       "$dec": "25"
+      }
+     ],
+     [
+      null,
+      1,
+      {
+       "$dec": "125"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Note",
+      1050,
+      "Table 'v_roll' already exists"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "grp",
+     "is_total",
+     "s"
+    ],
+    "rows": [
+     [
+      "ops",
+      0,
+      {
+       "$dec": "100"
+      }
+     ],
+     [
+      null,
+      0,
+      {
+       "$dec": "25"
+      }
+     ],
+     [
+      null,
+      1,
+      {
+       "$dec": "125"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "vector_column_crud_and_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "embeddings",
+      "CREATE TABLE `embeddings` (\n  `id` int NOT NULL,\n  `vec` vector(3) DEFAULT NULL,\n  `tag` varchar(16) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "dims",
+     "s1",
+     "s2"
+    ],
+    "rows": [
+     [
+      1,
+      3,
+      "[1.50000e+00,-2.25000e+00,0.00000e+00]",
+      "[1.50000e+00,-2.25000e+00,0.00000e+00]"
+     ],
+     [
+      2,
+      3,
+      "[3.00000e+00,4.50000e+00,-1.00000e+00]",
+      "[3.00000e+00,4.50000e+00,-1.00000e+00]"
+     ],
+     [
+      3,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "eq_v1"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "d_null",
+     "s_null",
+     "v_null"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "vector_boundary_errors_and_multi_row",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'v' at row 2\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "txt"
+    ],
+    "rows": [
+     [
+      1,
+      "[1.00000e+02,-5.00000e-01]"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: '[]'\")"
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: 'not_a_vector'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1406,
+      "Data too long for column 'v' at row 2"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: ''\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "vector_restrictions_index_and_ordering",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 6134,
+    "kind": "OperationalError",
+    "message": "(6134, \"Non-scalar (e.g., vector) column 'v' cannot be used as key.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1210,
+    "kind": "OperationalError",
+    "message": "(1210, 'Incorrect arguments to <')"
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: ''\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "vector_generated_column_and_view",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3064,
+    "kind": "OperationalError",
+    "message": "(3064, 'Incorrect type for argument v in function GENERATED COLUMN.')"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_8aa727fa31.vec_docs' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_8aa727fa31.vec_docs' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_8aa727fa31.vec_docs' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1146,
+      "Table 'public.vec_docs' doesn't exist"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_8aa727fa31.v_vec_docs' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "json_value_returning_datetime_date_context",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "dt"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$ts": "2025-06-15T00:00:00"
+      }
+     ],
+     [
+      2,
+      {
+       "$ts": "2025-06-15T00:00:00"
+      }
+     ],
+     [
+      3,
+      {
+       "$ts": "2025-01-01T00:00:00"
+      }
+     ],
+     [
+      4,
+      {
+       "$ts": "2025-06-15T14:30:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3966,
+    "kind": "OperationalError",
+    "message": "(3966, \"No value was found by 'json_value' on the specified path.\")"
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"SIGNED value is out of range in 'json_value'\")"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'NULL ON EMPTY)' at line 1\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "json_value_generated_col_and_fk_precedence",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_owner' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_owner' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_6eb88a2b42`.`assets`, CONSTRAINT `fk_owner` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`assets`, CONSTRAINT `fk_owner` FOREIGN KEY (`owner_id`) REFERENCES `owners` (`id`))"
+     ],
+     [
+      "Warning",
+      3819,
+      "Check constraint 'chk_owner' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "owner_id"
+    ],
+    "rows": [
+     [
+      1,
+      "K1",
+      7
+     ],
+     [
+      5,
+      "K5",
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_valid_check_and_fk_mix",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_schema' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_4244f25557`.`orders_j`, CONSTRAINT `fk_ch` FOREIGN KEY (`ch_id`) REFERENCES `channels` (`id`))')"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_schema' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3934,
+      "The JSON document location '#' failed requirement 'required' at JSON Schema location '#'."
+     ],
+     [
+      "Warning",
+      3819,
+      "Check constraint 'chk_schema' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "rep_ok"
+    ],
+    "rows": [
+     [
+      "{\"valid\": true}"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "rep_fail"
+    ],
+    "rows": [
+     [
+      "{\"valid\": false, \"reason\": \"The JSON document location '#/qty' failed requirement 'minimum' at JSON Schema location '#/properties/qty'\", \"schema-location\": \"#/properties/qty\", \"document-location\": \"#/qty\", \"schema-failed-keyword\": \"minimum\"}"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "v_null_s",
+     "v_null_d",
+     "r_null"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "ch_id",
+     "ref"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "R1"
+     ],
+     [
+      6,
+      1,
+      "R6"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_report_edge_cases_and_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "valid_flag"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "summary"
+    ],
+    "rows": [
+     [
+      1,
+      "[true]"
+     ],
+     [
+      2,
+      "[false, \"uniqueItems\"]"
+     ],
+     [
+      3,
+      "[false, \"minLength\"]"
+     ],
+     [
+      4,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3141,
+    "kind": "OperationalError",
+    "message": "(3141, 'Invalid JSON text in argument 1 to function json_schema_valid: \"Invalid value.\" at position 1.')"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "grp",
+     "valid_cnt"
+    ],
+    "rows": [
+     [
+      "dup",
+      {
+       "$dec": "1"
+      }
+     ],
+     [
+      "nil",
+      {
+       "$dec": "0"
+      }
+     ],
+     [
+      "ok",
+      {
+       "$dec": "1"
+      }
+     ],
+     [
+      "short",
+      {
+       "$dec": "0"
+      }
+     ],
+     [
+      null,
+      {
+       "$dec": "2"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "lpad_rpad_empty_pad_and_boundaries",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "l_sq",
+     "r_sq"
+    ],
+    "rows": [
+     [
+      1,
+      "",
+      ""
+     ],
+     [
+      2,
+      "a",
+      "a"
+     ],
+     [
+      3,
+      "abc",
+      "abc"
+     ],
+     [
+      4,
+      "abc",
+      "abc"
+     ],
+     [
+      5,
+      "caf",
+      "caf"
+     ],
+     [
+      6,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "l_dq",
+     "r_dq"
+    ],
+    "rows": [
+     [
+      1,
+      "",
+      ""
+     ],
+     [
+      2,
+      "a",
+      "a"
+     ],
+     [
+      3,
+      "abc",
+      "abc"
+     ],
+     [
+      4,
+      "abc",
+      "abc"
+     ],
+     [
+      5,
+      "caf",
+      "caf"
+     ],
+     [
+      6,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "l_z",
+     "r_z",
+     "l_neg",
+     "r_neg"
+    ],
+    "rows": [
+     [
+      1,
+      "",
+      "",
+      null,
+      null
+     ],
+     [
+      2,
+      "",
+      "",
+      null,
+      null
+     ],
+     [
+      3,
+      "",
+      "",
+      null,
+      null
+     ],
+     [
+      4,
+      "",
+      "",
+      null,
+      null
+     ],
+     [
+      5,
+      "",
+      "",
+      null,
+      null
+     ],
+     [
+      6,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "l_np",
+     "r_nl"
+    ],
+    "rows": [
+     [
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "insert_str_func_multibyte_pos_overflow",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "clen",
+     "blen",
+     "g_ins"
+    ],
+    "rows": [
+     [
+      1,
+      4,
+      5,
+      "café"
+     ],
+     [
+      2,
+      2,
+      5,
+      "😀a"
+     ],
+     [
+      3,
+      3,
+      9,
+      "日本語"
+     ],
+     [
+      4,
+      0,
+      0,
+      ""
+     ],
+     [
+      5,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "ins4",
+     "ins0",
+     "ins10"
+    ],
+    "rows": [
+     [
+      1,
+      "cafZ",
+      "café",
+      "Zcafé"
+     ],
+     [
+      2,
+      "😀a",
+      "😀a",
+      "Z😀a"
+     ],
+     [
+      3,
+      "日本語",
+      "日本語",
+      "Z日本語"
+     ],
+     [
+      4,
+      "",
+      "",
+      ""
+     ],
+     [
+      5,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "emoji_p3",
+     "emoji_p4",
+     "cjk_p4"
+    ],
+    "rows": [
+     [
+      "😀a",
+      "😀a",
+      "日本語"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_position_accents_and_collations",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "i_e",
+     "l_e",
+     "l_e3",
+     "p_ss"
+    ],
+    "rows": [
+     [
+      1,
+      4,
+      4,
+      4,
+      0
+     ],
+     [
+      2,
+      2,
+      2,
+      6,
+      0
+     ],
+     [
+      3,
+      6,
+      6,
+      6,
+      5
+     ],
+     [
+      4,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      5,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "i_as",
+     "l_as"
+    ],
+    "rows": [
+     [
+      1,
+      4,
+      4
+     ],
+     [
+      2,
+      2,
+      2
+     ],
+     [
+      3,
+      6,
+      6
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      5,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "col",
+     "i_e",
+     "p_ss"
+    ],
+    "rows": [
+     [
+      1,
+      "utf8mb4_0900_ai_ci",
+      4,
+      0
+     ],
+     [
+      2,
+      "utf8mb4_0900_ai_ci",
+      6,
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_limit_offset",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "s_off10",
+     "s_off1",
+     "s_lim0"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1235,
+    "kind": "NotSupportedError",
+    "message": "(1235, \"This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "coal_off5"
+    ],
+    "rows": [
+     [
+      "miss"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "val"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      42
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_from_dual_and_derived",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dual_off1"
+    ],
+    "rows": [
+     [
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_off1"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_off0"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "sub_v"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'|| as a synonym for OR' is deprecated and will be removed in a future release. Please use OR instead"
+     ],
+     [
+      "Warning",
+      1287,
+      "'&&' is deprecated and will be removed in a future release. Please use AND instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "utf8_default_vs_interpret_utf8_as_utf8mb4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "t_utf8_def",
+      "CREATE TABLE `t_utf8_def` (\n  `id` int NOT NULL,\n  `s` varchar(10) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1366,
+    "kind": "DataError",
+    "message": "(1366, \"Incorrect string value: '\\\\xF0\\\\x9F\\\\x98\\\\x80' for column 's' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "t_utf8_new",
+      "CREATE TABLE `t_utf8_new` (\n  `id` int NOT NULL,\n  `s` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "cs",
+     "cl",
+     "bl"
+    ],
+    "rows": [
+     [
+      1,
+      "utf8mb4",
+      1,
+      4
+     ],
+     [
+      2,
+      "utf8mb4",
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_collations_and_convert",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "t_u8_col",
+      "CREATE TABLE `t_u8_col` (\n  `id` int NOT NULL,\n  `c1` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,\n  `c2` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "col1",
+     "col2",
+     "eq_ci_bin",
+     "cl"
+    ],
+    "rows": [
+     [
+      1,
+      "utf8mb4_general_ci",
+      "utf8mb4_bin",
+      0,
+      3
+     ],
+     [
+      2,
+      "utf8mb4_general_ci",
+      "utf8mb4_bin",
+      0,
+      4
+     ],
+     [
+      3,
+      "utf8mb4_general_ci",
+      "utf8mb4_bin",
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "conv_cs",
+     "conv_len"
+    ],
+    "rows": [
+     [
+      "utf8mb4",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "utf8mb3_explicit_and_generated_col_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3763,
+    "kind": "OperationalError",
+    "message": "(3763, \"Expression of generated column 'h' contains a disallowed function: `MD5`.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'utf8mb3' is deprecated and will be removed in a future release. Please use utf8mb4 instead"
+     ],
+     [
+      "Error",
+      3763,
+      "Expression of generated column 'h' contains a disallowed function: `MD5`."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_b26c147646.mb3_hash' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_b26c147646.mb3_hash' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'utf8mb3' is deprecated and will be removed in a future release. Please use utf8mb4 instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "mb3_plain",
+      "CREATE TABLE `mb3_plain` (\n  `id` int NOT NULL,\n  `s` varchar(12) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1366,
+      "Incorrect string value: '\\xF0\\x9F\\x98\\x80b' for column 's' at row 2"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "s",
+     "cl"
+    ],
+    "rows": [
+     [
+      1,
+      "café",
+      4
+     ],
+     [
+      2,
+      "a?b",
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_zerofill_display_width_float_md",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1681,
+      "The ZEROFILL attribute is deprecated and will be removed in a future release. Use the LPAD function to zero-pad numbers, or store the formatted numbers in a CHAR column."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Specifying number of digits for floating point data types is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "UNSIGNED for decimal and floating point data types is deprecated and support for it will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Specifying number of digits for floating point data types is deprecated and will be removed in a future release."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "legacy_nums",
+      "CREATE TABLE `legacy_nums` (\n  `id` int(5) unsigned zerofill NOT NULL,\n  `flags` tinyint NOT NULL,\n  `price` float(7,2) unsigned DEFAULT NULL,\n  `rate` double(9,3) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1264,
+      "Out of range value for column 'price' at row 1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "flags",
+     "price",
+     "rate"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      {
+       "$float": 0.0
+      },
+      {
+       "$float": -1.25
+      }
+     ],
+     [
+      7,
+      1,
+      {
+       "$float": 12.5
+      },
+      {
+       "$float": 3.142
+      }
+     ],
+     [
+      8,
+      2,
+      {
+       "$float": 0.0
+      },
+      {
+       "$float": 2.5
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1063,
+    "kind": "OperationalError",
+    "message": "(1063, \"Incorrect column specifier for column 'seq'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1063,
+      "Incorrect column specifier for column 'seq'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "mixed_app_migration_smoke_three_way",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1681,
+      "The ZEROFILL attribute is deprecated and will be removed in a future release. Use the LPAD function to zero-pad numbers, or store the formatted numbers in a CHAR column."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Specifying number of digits for floating point data types is deprecated and will be removed in a future release."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "items_mix",
+      "CREATE TABLE `items_mix` (\n  `id` int(4) unsigned zerofill NOT NULL,\n  `cat_id` int DEFAULT NULL,\n  `price` float(6,2) NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `cat_id` (`cat_id`),\n  CONSTRAINT `items_mix_ibfk_1` FOREIGN KEY (`cat_id`) REFERENCES `cats` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_7a3cf566e7`.`items_mix`, CONSTRAINT `items_mix_ibfk_1` FOREIGN KEY (`cat_id`) REFERENCES `cats` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "price"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$float": 12.25
+      }
+     ],
+     [
+      2,
+      {
+       "$float": 20.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'|| as a synonym for OR' is deprecated and will be removed in a future release. Please use OR instead"
+     ],
+     [
+      "Warning",
+      1287,
+      "'&&' is deprecated and will be removed in a future release. Please use AND instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "cat_id",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$float": 12.25
+      }
+     ],
+     [
+      2,
+      {
+       "$float": 20.0
+      }
+     ],
+     [
+      null,
+      {
+       "$float": 32.25
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_7a3cf566e7.MD5 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ }
+]

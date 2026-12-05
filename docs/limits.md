@@ -3,6 +3,34 @@
 This is MySQL's behaviour reproduced on SQLite for the SQL that application code sends. It is not MySQL.
 
 
+## What the 0.3.0 held-out file found
+
+37 scenarios recorded on MySQL 8.0, 8.4 and 9.7, scored once with the engine frozen (b9f0f77). They agreed on 18 (8.0),
+20 (8.4) and 17 (9.7) of 37.
+
+**Warnings and errors**
+- Deprecation warnings that are missing: `VALUES()` in ON DUPLICATE KEY UPDATE, `SQL_CALC_FOUND_ROWS` and
+  `FOUND_ROWS()`, and 3719 for `utf8`.
+- `FOUND_ROWS()` after `SQL_CALC_FOUND_ROWS` with ROLLUP.
+- AUTO_INCREMENT on a FLOAT or DOUBLE column should be 1063.
+- `GROUPING()` without ROLLUP should be 1111.
+- A view that uses ROLLUP.
+
+**JSON**
+- `JSON_VALUE ... RETURNING SIGNED ... ERROR ON ERROR` should be 1690.
+- A JSON schema CHECK should fail with 3934.
+- `JSON_SCHEMA_VALIDATION_REPORT` with its other keys.
+- Invalid JSON passed to the schema functions should be 3141.
+
+**Character sets and positions**
+- Character positions after `ß` in `INSTR` and `LOCATE`.
+- `CHARSET()` and `COLLATION()` of a column.
+- utf8mb3 columns in SHOW CREATE TABLE, and `COLLATE` on a column.
+
+**Subqueries**
+- `LIMIT` in an IN subquery should be 1235.
+- `FROM DUAL` inside a subquery.
+
 ## Between versions (0.3.0)
 
 - REPLACE of a parent row on 9.7 keeps the child rows; here SQLite cascades through them.

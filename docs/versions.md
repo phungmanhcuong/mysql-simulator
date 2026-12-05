@@ -65,3 +65,15 @@ Each file was scored once before the fixes it led to (stored in the lab's `first
 | p4_my_r1b (38): functions, syntax, variables | 8.0 | 15 | 29 |
 | | 8.4 | 14 | 31 |
 | | 9.7 | 16 | 29 |
+
+## Held-out file
+
+37 scenarios that no fix had seen, recorded on all three servers and scored once with the engine frozen (b9f0f77):
+
+| Version | Scenarios that agree | Statements with the same outcome |
+|---|---|---|
+| 8.0 | 18 of 37 | 91.6% |
+| 8.4 | 20 of 37 | 93.8% |
+| 9.7 | 17 of 37 | 90.0% |
+
+The misses are listed in [limits](limits.md).

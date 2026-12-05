@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 - MySQL 8.0, 8.4 and 9.7: `connect(version="8.0" | "8.4" | "9.7")` (8.4 by default). Every difference was recorded on
   real 8.0.46, 8.4.13 and 9.7.4 servers, and each version is tested against its own recordings

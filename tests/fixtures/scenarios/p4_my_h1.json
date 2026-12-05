@@ -1,0 +1,1914 @@
+[
+ {
+  "name": "fk_partial_composite_parent_key",
+  "service": "mysql",
+  "expect": "8.0 allows FK referencing only the leftmost column of a composite PK and rejects @@restrict_fk_on_non_standard_key (1193); 8.4 and 9.7 return 1 for the variable and refuse both CREATE TABLE and ALTER TABLE FKs with 6125.",
+  "steps": [
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "CREATE TABLE tenant_items (tenant_id INT NOT NULL, item_id INT NOT NULL, name VARCHAR(20), PRIMARY KEY (tenant_id, item_id))"
+   },
+   {
+    "sql": "CREATE TABLE child_partial (id INT PRIMARY KEY, tenant_id INT, CONSTRAINT fk_part FOREIGN KEY (tenant_id) REFERENCES tenant_items (tenant_id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE child_alter (id INT PRIMARY KEY, tenant_id INT)"
+   },
+   {
+    "sql": "ALTER TABLE child_alter ADD CONSTRAINT fk_part_alt FOREIGN KEY (tenant_id) REFERENCES tenant_items (tenant_id)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE child_alter"
+   },
+   {
+    "sql": "INSERT INTO tenant_items VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     100,
+     "a",
+     1,
+     101,
+     "b"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO child_alter VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     1,
+     2,
+     999
+    ]
+   },
+   {
+    "sql": "SELECT id, tenant_id FROM child_alter ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_inline_references_explicit_col",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 silently ignore column-level inline REFERENCES (no FK in SHOW CREATE TABLE, orphan insert succeeds); 9.7 enforces it as a real FK, rejects the multi-row orphan insert with 1452, and skips only the orphan row under INSERT IGNORE.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE orgs (id INT PRIMARY KEY, title VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "CREATE TABLE members (id INT PRIMARY KEY, org_id INT NULL REFERENCES orgs (id), name VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE members"
+   },
+   {
+    "sql": "INSERT INTO orgs (id, title) VALUES (%s, %s)",
+    "params": [
+     10,
+     "core"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO members (id, org_id, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     10,
+     "ok",
+     2,
+     999,
+     "orphan"
+    ]
+   },
+   {
+    "sql": "SELECT id, org_id, name FROM members ORDER BY id"
+   },
+   {
+    "sql": "INSERT IGNORE INTO members (id, org_id, name) VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     3,
+     10,
+     "valid",
+     4,
+     888,
+     "bad",
+     5,
+     null,
+     "unassigned"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, org_id, name FROM members ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_inline_references_implicit_pk_cascade",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject inline REFERENCES without an explicit parent column list (syntax error 1064) or ignore it; 9.7 creates a real FK to parent's PK with ON UPDATE CASCADE and ON DELETE CASCADE.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE accounts (id INT PRIMARY KEY, label VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE tokens (id INT PRIMARY KEY, acct_id INT NOT NULL REFERENCES accounts ON UPDATE CASCADE ON DELETE CASCADE)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE tokens"
+   },
+   {
+    "sql": "INSERT INTO accounts VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "alpha",
+     2,
+     "beta"
+    ]
+   },
+   {
+    "sql": "INSERT INTO tokens VALUES (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     101,
+     1,
+     102,
+     1,
+     103,
+     2
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE accounts SET id = %s WHERE id = %s",
+    "params": [
+     10,
+     1
+    ]
+   },
+   {
+    "sql": "SELECT id, acct_id FROM tokens ORDER BY id"
+   },
+   {
+    "sql": "DELETE FROM accounts WHERE id = %s",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "SELECT id, acct_id FROM tokens ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_error_precedence_unique_check_notnull",
+  "service": "mysql",
+  "expect": "All three check NOT NULL (1048) and CHECK (3819) before FK, but when a row violates both UNIQUE and FK, 8.0 and 8.4 raise 1062 (InnoDB unique check first) whereas 9.7 raises 1452 (SQL-layer FK check first).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE vendors (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE skus (id INT PRIMARY KEY, vendor_id INT NOT NULL, code VARCHAR(10) NOT NULL, qty INT NOT NULL, UNIQUE KEY uk_code (code), CONSTRAINT chk_qty CHECK (qty > 0), CONSTRAINT fk_v FOREIGN KEY (vendor_id) REFERENCES vendors (id))"
+   },
+   {
+    "sql": "INSERT INTO vendors VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO skus VALUES (%s, %s, %s, %s)",
+    "params": [
+     1,
+     1,
+     "A1",
+     5
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO skus VALUES (%s, %s, %s, %s)",
+    "params": [
+     2,
+     999,
+     null,
+     5
+    ]
+   },
+   {
+    "sql": "INSERT INTO skus VALUES (%s, %s, %s, %s)",
+    "params": [
+     3,
+     999,
+     "A1",
+     -2
+    ]
+   },
+   {
+    "sql": "INSERT INTO skus VALUES (%s, %s, %s, %s)",
+    "params": [
+     4,
+     999,
+     "A1",
+     5
+    ]
+   },
+   {
+    "sql": "INSERT INTO skus VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     5,
+     1,
+     "B2",
+     3,
+     6,
+     999,
+     "A1",
+     4
+    ]
+   },
+   {
+    "sql": "SELECT id, vendor_id, code, qty FROM skus ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_auto_increment_gap_and_ignore",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject @@innodb_native_foreign_keys (1193) and consume AUTO_INCREMENT values on FK-rejected inserts (creating gaps); 9.7 returns 0 for the variable and validates FKs in the SQL layer without consuming AUTO_INCREMENT.",
+  "steps": [
+   {
+    "sql": "SELECT @@innodb_native_foreign_keys"
+   },
+   {
+    "sql": "CREATE TABLE teams (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE players (id INT AUTO_INCREMENT PRIMARY KEY, team_id INT NOT NULL, name VARCHAR(20), CONSTRAINT fk_team FOREIGN KEY (team_id) REFERENCES teams (id))"
+   },
+   {
+    "sql": "INSERT INTO teams VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO players (team_id, name) VALUES (%s, %s)",
+    "params": [
+     1,
+     "first"
+    ]
+   },
+   {
+    "sql": "INSERT INTO players (team_id, name) VALUES (%s, %s)",
+    "params": [
+     999,
+     "bad_fk"
+    ]
+   },
+   {
+    "sql": "INSERT INTO players (team_id, name) VALUES (%s, %s)",
+    "params": [
+     1,
+     "second"
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO players (team_id, name) VALUES (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "third",
+     888,
+     "skip_me",
+     1,
+     "fourth"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, team_id, name FROM players ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_odku_with_values_warning_and_bad_fk",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 hit duplicate PK first in InnoDB during ON DUPLICATE KEY UPDATE, updating only note with deprecated VALUES() warning 1287; 9.7 checks FK in the SQL layer before duplicate detection and may reject the bad parent_id with 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE buckets (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE entries (id INT PRIMARY KEY, bucket_id INT NOT NULL, note VARCHAR(20), CONSTRAINT fk_bkt FOREIGN KEY (bucket_id) REFERENCES buckets (id))"
+   },
+   {
+    "sql": "INSERT INTO buckets VALUES (%s)",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO entries VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     10,
+     "init"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO entries (id, bucket_id, note) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE note = VALUES(note)",
+    "params": [
+     1,
+     999,
+     "via_values"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, bucket_id, note FROM entries ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO entries (id, bucket_id, note) VALUES (%s, %s, %s) AS incoming ON DUPLICATE KEY UPDATE note = incoming.note",
+    "params": [
+     1,
+     10,
+     "via_alias"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, bucket_id, note FROM entries ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_self_ref_cascade_and_set_null",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject @@enable_cascade_triggers (1193) and ignore the inline REFERENCES cascade on node_tags; 9.7 returns 0 for the variable and enforces both the self-referencing SET NULL / UPDATE CASCADE and the inline DELETE CASCADE.",
+  "steps": [
+   {
+    "sql": "SELECT @@enable_cascade_triggers"
+   },
+   {
+    "sql": "CREATE TABLE nodes (id INT PRIMARY KEY, parent_id INT NULL, label VARCHAR(16), CONSTRAINT fk_self FOREIGN KEY (parent_id) REFERENCES nodes (id) ON DELETE SET NULL ON UPDATE CASCADE)"
+   },
+   {
+    "sql": "CREATE TABLE node_tags (id INT PRIMARY KEY, node_id INT NOT NULL REFERENCES nodes (id) ON DELETE CASCADE, tag VARCHAR(16))"
+   },
+   {
+    "sql": "SHOW CREATE TABLE node_tags"
+   },
+   {
+    "sql": "INSERT INTO nodes VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     null,
+     "root",
+     2,
+     1,
+     "child",
+     3,
+     2,
+     "leaf"
+    ]
+   },
+   {
+    "sql": "INSERT INTO node_tags VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     10,
+     2,
+     "t1",
+     11,
+     3,
+     "t2"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE nodes SET id = %s WHERE id = %s",
+    "params": [
+     20,
+     2
+    ]
+   },
+   {
+    "sql": "SELECT id, parent_id, label FROM nodes ORDER BY id"
+   },
+   {
+    "sql": "DELETE FROM nodes WHERE id = %s",
+    "params": [
+     20
+    ]
+   },
+   {
+    "sql": "SELECT id, parent_id, label FROM nodes ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, node_id, tag FROM node_tags ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "legacy_hash_md5_sha1_edge_inputs",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 evaluate MD5(), SHA1(), and SHA() on empty, NULL, multibyte, and numeric inputs; 9.7 removed all three native functions (error 1305) while keeping SHA2() working identically.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE secrets (id INT PRIMARY KEY, raw_val VARCHAR(30) NULL, digest CHAR(64) NULL)"
+   },
+   {
+    "sql": "INSERT INTO secrets (id, raw_val) VALUES (%s, %s), (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "",
+     2,
+     null,
+     3,
+     "café",
+     4,
+     "12345"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, MD5(raw_val) AS m FROM secrets ORDER BY id"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, SHA1(raw_val) AS s1, SHA(raw_val) AS s FROM secrets ORDER BY id"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT MD5(0) AS m_num, SHA1('') AS s_empty, SHA(NULL) AS s_null"
+   },
+   {
+    "sql": "UPDATE secrets SET digest = SHA2(COALESCE(raw_val, ''), 256)"
+   },
+   {
+    "sql": "SELECT id, raw_val, digest FROM secrets ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "sysvars_removed_84_temporal_and_new",
+  "service": "mysql",
+  "expect": "8.0 exposes @@have_openssl, @@new (with deprecation warning), @@avoid_temporal_upgrade, and @@show_old_temporals while rejecting @@restrict_fk_on_non_standard_key (1193); 8.4 and 9.7 flip every one of those outcomes.",
+  "steps": [
+   {
+    "sql": "SELECT @@have_openssl"
+   },
+   {
+    "sql": "SELECT @@new"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @@avoid_temporal_upgrade"
+   },
+   {
+    "sql": "SELECT @@show_old_temporals"
+   },
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_float_double_removal",
+  "service": "mysql",
+  "expect": "8.0 allows AUTO_INCREMENT on FLOAT and DOUBLE columns with deprecation warnings and inserts rows; 8.4 and 9.7 reject both CREATE TABLE statements with error 1063.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE ai_flt (id FLOAT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(20))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE ai_dbl (id DOUBLE AUTO_INCREMENT PRIMARY KEY, label VARCHAR(20))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO ai_flt (label) VALUES (%s), (%s)",
+    "params": [
+     "first",
+     "second"
+    ]
+   },
+   {
+    "sql": "INSERT INTO ai_flt (id, label) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     null,
+     "third",
+     10.5,
+     "custom"
+    ]
+   },
+   {
+    "sql": "INSERT INTO ai_flt (label) VALUES (%s)",
+    "params": [
+     "after_custom"
+    ]
+   },
+   {
+    "sql": "SELECT id, label FROM ai_flt ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "reserved_word_qualify_and_tablesample",
+  "service": "mysql",
+  "expect": "8.0 allows unquoted qualify and tablesample as table, column, and alias names; 8.4 and 9.7 reserve both words (syntax error 1064 unquoted) and require backtick quoting.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE qualify (id INT PRIMARY KEY, tablesample VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE `qualify` (id INT PRIMARY KEY, `tablesample` VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO `qualify` (id, `tablesample`) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "s1",
+     2,
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id AS qualify, `tablesample` AS tablesample FROM `qualify` ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, `tablesample` FROM `qualify` ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO `qualify` (id, `tablesample`) VALUES (%s, %s) AS r ON DUPLICATE KEY UPDATE `tablesample` = r.`tablesample`",
+    "params": [
+     2,
+     "updated"
+    ]
+   },
+   {
+    "sql": "SELECT id, `tablesample` FROM `qualify` ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "nonreserved_manual_parallel_vs_qualify",
+  "service": "mysql",
+  "expect": "Trap for stale 8.4.0 keyword lists: unquoted manual and parallel work in 8.0.46, 8.4.13, and 9.7.4 (unreserved again in 8.4.11/9.7.2), while unquoted qualify as an alias works only in 8.0 and fails with 1064 in 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE manual (id INT PRIMARY KEY, parallel INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO manual (id, parallel) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     4,
+     2,
+     8
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, parallel FROM manual ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, parallel AS manual FROM manual ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, parallel AS qualify FROM manual ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "unreserved_master_bind_from_84",
+  "service": "mysql",
+  "expect": "8.0 rejects unquoted master_bind and master_ssl_verify_server_cert as reserved words (syntax error 1064); 8.4 and 9.7 no longer reserve them so unquoted DDL and DML succeed.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE net_cfg (id INT PRIMARY KEY, master_bind VARCHAR(20) NULL, master_ssl_verify_server_cert INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO net_cfg (id, master_bind, master_ssl_verify_server_cert) VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "",
+     0,
+     2,
+     null,
+     1,
+     3,
+     "eth0",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, master_bind, master_ssl_verify_server_cert FROM net_cfg ORDER BY id"
+   },
+   {
+    "sql": "SELECT id AS master_bind FROM net_cfg ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_parens_vs_with_rollup",
+  "service": "mysql",
+  "expect": "8.0 runs WITH ROLLUP but rejects GROUP BY ROLLUP (cat, reg) with syntax error 1064; 8.4 (8.4.3+) and 9.7 accept both spellings and return identical results including distinction between real NULLs and super-aggregate NULLs.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE sales_r (id INT PRIMARY KEY, cat VARCHAR(10) NULL, reg VARCHAR(10) NULL, amt INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO sales_r VALUES (%s, %s, %s, %s), (%s, %s, %s, %s), (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     1,
+     "books",
+     "east",
+     10,
+     2,
+     "books",
+     null,
+     20,
+     3,
+     null,
+     "west",
+     30,
+     4,
+     "books",
+     "east",
+     5
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT cat, reg, GROUPING(cat) AS g_cat, GROUPING(reg) AS g_reg, SUM(amt) AS total FROM sales_r GROUP BY cat, reg WITH ROLLUP ORDER BY GROUPING(cat), cat IS NULL, cat, GROUPING(reg), reg IS NULL, reg"
+   },
+   {
+    "sql": "SELECT cat, reg, GROUPING(cat) AS g_cat, GROUPING(reg) AS g_reg, SUM(amt) AS total FROM sales_r GROUP BY ROLLUP (cat, reg) ORDER BY GROUPING(cat), cat IS NULL, cat, GROUPING(reg), reg IS NULL, reg"
+   },
+   {
+    "sql": "SELECT IF(GROUPING(cat), 'ALL_CAT', COALESCE(cat, 'NULL_CAT')) AS c_lbl, SUM(amt) AS total FROM sales_r GROUP BY ROLLUP (cat) ORDER BY GROUPING(cat), cat IS NULL, cat"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "grouping_without_rollup_and_rollup_parens",
+  "service": "mysql",
+  "expect": "Three-way split: 8.0 fails both GROUPING() without ROLLUP (3580) and GROUP BY ROLLUP(dept) (1064); 8.4 fails GROUPING() without ROLLUP (3580) but runs GROUP BY ROLLUP(dept); 9.7 runs both (GROUPING() without ROLLUP returns 0).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE staff_g (id INT PRIMARY KEY, dept VARCHAR(10) NULL, sal INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO staff_g VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "eng",
+     100,
+     2,
+     "eng",
+     150,
+     3,
+     null,
+     80
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT dept, COUNT(*) AS cnt, GROUPING(dept) AS g FROM staff_g GROUP BY dept ORDER BY dept IS NULL, dept"
+   },
+   {
+    "sql": "SELECT dept, SUM(sal) AS total, GROUPING(dept) AS g FROM staff_g GROUP BY ROLLUP (dept) ORDER BY g, dept IS NULL, dept"
+   },
+   {
+    "sql": "SELECT dept, SUM(sal) AS total, GROUPING(dept) AS g FROM staff_g GROUP BY dept WITH ROLLUP ORDER BY g, dept IS NULL, dept"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "rollup_with_sql_calc_found_rows_warning",
+  "service": "mysql",
+  "expect": "All three emit deprecation warning 1287 on SQL_CALC_FOUND_ROWS and FOUND_ROWS(), while GROUP BY ROLLUP (grp, sub) fails with 1064 in 8.0 and succeeds with FOUND_ROWS() matching the pre-LIMIT rollup row count in 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE metrics (id INT PRIMARY KEY, grp VARCHAR(10), sub VARCHAR(10), val INT)"
+   },
+   {
+    "sql": "INSERT INTO metrics VALUES (%s, %s, %s, %s), (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     1,
+     "a",
+     "x",
+     5,
+     2,
+     "a",
+     "y",
+     7,
+     3,
+     "b",
+     "x",
+     9
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS grp, sub, SUM(val) AS s FROM metrics GROUP BY grp, sub WITH ROLLUP ORDER BY GROUPING(grp), grp, GROUPING(sub), sub LIMIT 2"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS() AS total_rows"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS grp, sub, SUM(val) AS s FROM metrics GROUP BY ROLLUP (grp, sub) ORDER BY GROUPING(grp), grp, GROUPING(sub), sub LIMIT 3"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS() AS total_rows_rollup"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_idempotent",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject CREATE VIEW IF NOT EXISTS with syntax error 1064; 9.7 creates the view cleanly on the first call, emits warning 1050 without altering the view on the second call, and serves the original definition.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE tasks (id INT PRIMARY KEY, done TINYINT NOT NULL, title VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO tasks VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     1,
+     "ship",
+     2,
+     0,
+     "draft",
+     3,
+     1,
+     "verify"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_done AS SELECT id, title FROM tasks WHERE done = 1"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, title FROM v_done ORDER BY id"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_done AS SELECT id, title FROM tasks WHERE done = 0"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, title FROM v_done ORDER BY id"
+   },
+   {
+    "sql": "DROP VIEW IF EXISTS v_done"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_conflicts",
+  "service": "mysql",
+  "expect": "All three reject combining OR REPLACE with IF NOT EXISTS (1064); for CREATE VIEW IF NOT EXISTS matching an existing base table name, 8.0 and 8.4 fail with 1064 whereas 9.7 succeeds with warning 1050 and preserves the base table.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE shared_name (id INT PRIMARY KEY, note VARCHAR(10))"
+   },
+   {
+    "sql": "INSERT INTO shared_name VALUES (%s, %s)",
+    "params": [
+     1,
+     "table_row"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE OR REPLACE VIEW IF NOT EXISTS v_bad AS SELECT 1 AS x"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS shared_name AS SELECT 99 AS id, 'view_row' AS note"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, note FROM shared_name ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "view_with_rollup_and_if_not_exists",
+  "service": "mysql",
+  "expect": "Three-way split: 8.0 fails creating v_roll using GROUP BY ROLLUP(grp) (1064); 8.4 creates v_roll and queries it but fails on CREATE VIEW IF NOT EXISTS (1064); 9.7 succeeds on both and emits warning 1050 on the duplicate view.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE ledger (id INT PRIMARY KEY, grp VARCHAR(10) NULL, amt INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO ledger VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "ops",
+     40,
+     2,
+     "ops",
+     60,
+     3,
+     null,
+     25
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE VIEW v_roll AS SELECT grp, GROUPING(grp) AS is_total, SUM(amt) AS s FROM ledger GROUP BY ROLLUP (grp)"
+   },
+   {
+    "sql": "SELECT grp, is_total, s FROM v_roll ORDER BY is_total, grp IS NULL, grp"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_roll AS SELECT 'other' AS grp, 0 AS is_total, 0 AS s"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT grp, is_total, s FROM v_roll ORDER BY is_total, grp IS NULL, grp"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "vector_column_crud_and_functions",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject VECTOR(3) DDL (1064) and vector functions (1305); 9.7 stores vectors, trims whitespace in TO_VECTOR(), returns dimensions and formatted strings, and supports vector equality.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE embeddings (id INT PRIMARY KEY, vec VECTOR(3) NULL, tag VARCHAR(16))"
+   },
+   {
+    "sql": "SHOW CREATE TABLE embeddings"
+   },
+   {
+    "sql": "INSERT INTO embeddings (id, vec, tag) VALUES (%s, STRING_TO_VECTOR(%s), %s), (%s, TO_VECTOR(%s), %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "[1.5, -2.25, 0]",
+     "a",
+     2,
+     "  [ 3, 4.5, -1 ]  ",
+     "b",
+     3,
+     null,
+     "empty"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, VECTOR_DIM(vec) AS dims, VECTOR_TO_STRING(vec) AS s1, FROM_VECTOR(vec) AS s2 FROM embeddings ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, vec = STRING_TO_VECTOR('[1.5, -2.25, 0]') AS eq_v1 FROM embeddings ORDER BY id"
+   },
+   {
+    "sql": "SELECT VECTOR_DIM(NULL) AS d_null, VECTOR_TO_STRING(NULL) AS s_null, STRING_TO_VECTOR(NULL) AS v_null"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "vector_boundary_errors_and_multi_row",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail at DDL (1064) and function calls (1305); 9.7 rolls back a multi-row insert when a later row has a dimension mismatch, handles invalid vector strings under INSERT IGNORE, and updates vectors via ON DUPLICATE KEY UPDATE with VALUES() warning.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE vec_edge (id INT PRIMARY KEY, v VECTOR(2) NULL)"
+   },
+   {
+    "sql": "INSERT INTO vec_edge VALUES (%s, STRING_TO_VECTOR(%s))",
+    "params": [
+     1,
+     "[1e2, -0.5]"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO vec_edge VALUES (%s, STRING_TO_VECTOR(%s)), (%s, STRING_TO_VECTOR(%s))",
+    "params": [
+     2,
+     "[1, 2]",
+     3,
+     "[1, 2, 3]"
+    ]
+   },
+   {
+    "sql": "SELECT id, VECTOR_TO_STRING(v) AS txt FROM vec_edge ORDER BY id"
+   },
+   {
+    "sql": "SELECT STRING_TO_VECTOR('[]')"
+   },
+   {
+    "sql": "SELECT STRING_TO_VECTOR('not_a_vector')"
+   },
+   {
+    "sql": "INSERT IGNORE INTO vec_edge VALUES (%s, STRING_TO_VECTOR(%s)), (%s, STRING_TO_VECTOR(%s))",
+    "params": [
+     4,
+     "[5, 6]",
+     5,
+     "[7, 8, 9]"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO vec_edge (id, v) VALUES (%s, STRING_TO_VECTOR(%s)) ON DUPLICATE KEY UPDATE v = VALUES(v)",
+    "params": [
+     1,
+     "[9, 10]"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, VECTOR_DIM(v) AS dims, VECTOR_TO_STRING(v) AS txt FROM vec_edge ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "vector_restrictions_index_and_ordering",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail with syntax error 1064 on VECTOR columns and 1305 on VECTOR_DIM; 9.7 rejects indexing a VECTOR column with a dedicated key-restriction error, rejects < comparison on VECTOR values, and rejects non-4-byte-aligned binary in VECTOR_DIM.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE vec_pk (v VECTOR(2) PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE vec_cmp (id INT PRIMARY KEY, v VECTOR(2) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO vec_cmp VALUES (%s, STRING_TO_VECTOR(%s)), (%s, STRING_TO_VECTOR(%s))",
+    "params": [
+     1,
+     "[1, 2]",
+     2,
+     "[2, 3]"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id FROM vec_cmp WHERE v = STRING_TO_VECTOR('[1, 2]') ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM vec_cmp WHERE v < STRING_TO_VECTOR('[2, 3]') ORDER BY id"
+   },
+   {
+    "sql": "SELECT VECTOR_DIM(0x000102)"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "vector_generated_column_and_view",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail on VECTOR DDL (1064) and CREATE VIEW IF NOT EXISTS (1064); 9.7 combines VECTOR(3), a generated column using VECTOR_DIM(), and CREATE VIEW IF NOT EXISTS in one schema.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE vec_docs (id INT PRIMARY KEY, v VECTOR(3) NULL, dims INT GENERATED ALWAYS AS (VECTOR_DIM(v)) VIRTUAL)"
+   },
+   {
+    "sql": "SHOW CREATE TABLE vec_docs"
+   },
+   {
+    "sql": "INSERT INTO vec_docs (id, v) VALUES (%s, STRING_TO_VECTOR(%s)), (%s, %s)",
+    "params": [
+     1,
+     "[0.25, 0.5, 0.75]",
+     2,
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_vec_docs AS SELECT id, dims, VECTOR_TO_STRING(v) AS vec_txt FROM vec_docs"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, dims, vec_txt FROM v_vec_docs ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "json_value_returning_datetime_date_context",
+  "service": "mysql",
+  "expect": "Exercises JSON_VALUE RETURNING DATETIME with DEFAULT ON EMPTY / ON ERROR in a DATE comparison context (Bug #120788 fixed in 9.7.2, differing from 8.0 and 8.4 on invalid-date narrowing), plus ERROR ON EMPTY/ERROR and illegal ON ERROR before ON EMPTY ordering.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE events_j (id INT PRIMARY KEY, payload JSON NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO events_j VALUES (%s, %s), (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "{\"ts\":\"2025-06-15 00:00:00\"}",
+     2,
+     "{}",
+     3,
+     "{\"ts\":\"not-a-date\"}",
+     4,
+     "{\"ts\":\"2025-06-15 14:30:00\"}"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, JSON_VALUE(payload, '$.ts' RETURNING DATETIME DEFAULT '2025-06-15 00:00:00' ON EMPTY DEFAULT '2025-01-01 00:00:00' ON ERROR) AS dt FROM events_j ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM events_j WHERE JSON_VALUE(payload, '$.ts' RETURNING DATETIME DEFAULT '2025-06-15 00:00:00' ON EMPTY DEFAULT '2025-01-01 00:00:00' ON ERROR) = DATE '2025-06-15' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM events_j WHERE CAST(JSON_VALUE(payload, '$.ts' RETURNING DATETIME DEFAULT '2025-06-15 00:00:00' ON EMPTY DEFAULT '2025-01-01 00:00:00' ON ERROR) AS DATE) = DATE '2025-06-15' ORDER BY id"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{}', '$.ts' RETURNING SIGNED ERROR ON EMPTY)"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{\"n\":\"abc\"}', '$.n' RETURNING SIGNED NULL ON EMPTY ERROR ON ERROR)"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{}', '$.ts' RETURNING CHAR(10) NULL ON ERROR NULL ON EMPTY)"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "json_value_generated_col_and_fk_precedence",
+  "service": "mysql",
+  "expect": "Generated STORED column via JSON_VALUE feeds CHECK and FK constraints: all three raise 3819 on missing/invalid JSON pid, while duplicate code plus bad JSON pid raises 1062 in 8.0/8.4 vs 1452 in 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE owners (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE assets (id INT PRIMARY KEY, code VARCHAR(10) NOT NULL, doc JSON NOT NULL, owner_id INT GENERATED ALWAYS AS (JSON_VALUE(doc, '$.owner' RETURNING SIGNED DEFAULT 0 ON EMPTY DEFAULT -1 ON ERROR)) STORED, UNIQUE KEY uk_code (code), CONSTRAINT chk_owner CHECK (owner_id > 0), CONSTRAINT fk_owner FOREIGN KEY (owner_id) REFERENCES owners (id))"
+   },
+   {
+    "sql": "INSERT INTO owners VALUES (%s)",
+    "params": [
+     7
+    ]
+   },
+   {
+    "sql": "INSERT INTO assets (id, code, doc) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     "K1",
+     "{\"owner\":7}"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO assets (id, code, doc) VALUES (%s, %s, %s)",
+    "params": [
+     2,
+     "K2",
+     "{}"
+    ]
+   },
+   {
+    "sql": "INSERT INTO assets (id, code, doc) VALUES (%s, %s, %s)",
+    "params": [
+     3,
+     "K3",
+     "{\"owner\":\"bad\"}"
+    ]
+   },
+   {
+    "sql": "INSERT INTO assets (id, code, doc) VALUES (%s, %s, %s)",
+    "params": [
+     4,
+     "K1",
+     "{\"owner\":999}"
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO assets (id, code, doc) VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     5,
+     "K5",
+     "{\"owner\":7}",
+     6,
+     "K6",
+     "{\"owner\":999}",
+     7,
+     "K7",
+     "{}"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, code, owner_id FROM assets ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "json_schema_valid_check_and_fk_mix",
+  "service": "mysql",
+  "expect": "Combines JSON_SCHEMA_VALID CHECK with UNIQUE and FK: schema violation beats FK (3819) in all three, but valid doc with duplicate code and bad FK gives 1062 in 8.0/8.4 vs 1452 in 9.7; also verifies JSON_SCHEMA_VALIDATION_REPORT fields across failure modes.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE channels (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE orders_j (id INT PRIMARY KEY, ch_id INT NOT NULL, ref VARCHAR(10) NOT NULL, body JSON NOT NULL, UNIQUE KEY uk_ref (ref), CONSTRAINT chk_schema CHECK (JSON_SCHEMA_VALID('{\"type\":\"object\",\"required\":[\"sku\",\"qty\"],\"properties\":{\"sku\":{\"type\":\"string\",\"minLength\":2},\"qty\":{\"type\":\"integer\",\"minimum\":1}},\"additionalProperties\":false}', body)), CONSTRAINT fk_ch FOREIGN KEY (ch_id) REFERENCES channels (id))"
+   },
+   {
+    "sql": "INSERT INTO channels VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO orders_j VALUES (%s, %s, %s, %s)",
+    "params": [
+     1,
+     1,
+     "R1",
+     "{\"sku\":\"AB\",\"qty\":2}"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO orders_j VALUES (%s, %s, %s, %s)",
+    "params": [
+     2,
+     999,
+     "R1",
+     "{\"sku\":\"A\",\"qty\":0}"
+    ]
+   },
+   {
+    "sql": "INSERT INTO orders_j VALUES (%s, %s, %s, %s)",
+    "params": [
+     3,
+     999,
+     "R1",
+     "{\"sku\":\"CD\",\"qty\":3}"
+    ]
+   },
+   {
+    "sql": "INSERT INTO orders_j VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     4,
+     1,
+     "R4",
+     "{\"sku\":\"EF\",\"qty\":1}",
+     5,
+     1,
+     "R5",
+     "{\"sku\":\"EF\",\"qty\":1,\"extra\":true}"
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO orders_j VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     6,
+     1,
+     "R6",
+     "{\"sku\":\"GH\",\"qty\":4}",
+     7,
+     1,
+     "R7",
+     "{\"qty\":4}"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALIDATION_REPORT('{\"type\":\"object\",\"required\":[\"sku\",\"qty\"],\"properties\":{\"sku\":{\"type\":\"string\",\"minLength\":2},\"qty\":{\"type\":\"integer\",\"minimum\":1}},\"additionalProperties\":false}', '{\"sku\":\"AB\",\"qty\":2}') AS rep_ok"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALIDATION_REPORT('{\"type\":\"object\",\"required\":[\"sku\",\"qty\"],\"properties\":{\"sku\":{\"type\":\"string\",\"minLength\":2},\"qty\":{\"type\":\"integer\",\"minimum\":1}},\"additionalProperties\":false}', '{\"sku\":\"AB\",\"qty\":0,\"extra\":1}') AS rep_fail"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID(NULL, '{}') AS v_null_s, JSON_SCHEMA_VALID('{}', NULL) AS v_null_d, JSON_SCHEMA_VALIDATION_REPORT(NULL, '{}') AS r_null"
+   },
+   {
+    "sql": "SELECT id, ch_id, ref FROM orders_j ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "json_schema_report_edge_cases_and_rollup",
+  "service": "mysql",
+  "expect": "Tests JSON_SCHEMA_VALID / REPORT on nested arrays, uniqueItems, multipleOf, multibyte minLength, and invalid schema errors, aggregated with GROUP BY ROLLUP(grp) which fails (1064) in 8.0 and succeeds in 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE payloads (id INT PRIMARY KEY, grp VARCHAR(10), doc JSON NULL)"
+   },
+   {
+    "sql": "INSERT INTO payloads VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "ok",
+     "{\"tag\":\"é😀\",\"nums\":[2,4]}",
+     2,
+     "dup",
+     "{\"tag\":\"é😀\",\"nums\":[2,2]}",
+     3,
+     "short",
+     "{\"tag\":\"😀\",\"nums\":[3]}",
+     4,
+     "nil",
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, JSON_SCHEMA_VALID('{\"type\":\"object\",\"properties\":{\"tag\":{\"type\":\"string\",\"minLength\":2},\"nums\":{\"type\":\"array\",\"uniqueItems\":true,\"items\":{\"type\":\"integer\",\"multipleOf\":2}}}}', doc) AS valid_flag FROM payloads ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, JSON_EXTRACT(JSON_SCHEMA_VALIDATION_REPORT('{\"type\":\"object\",\"properties\":{\"tag\":{\"type\":\"string\",\"minLength\":2},\"nums\":{\"type\":\"array\",\"uniqueItems\":true,\"items\":{\"type\":\"integer\",\"multipleOf\":2}}}}', doc), '$.valid', '$.\"schema-failed-keyword\"') AS summary FROM payloads ORDER BY id"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID('not_json', '{}')"
+   },
+   {
+    "sql": "SELECT grp, SUM(COALESCE(JSON_SCHEMA_VALID('{\"type\":\"object\",\"properties\":{\"tag\":{\"type\":\"string\",\"minLength\":2}}}', doc), 0)) AS valid_cnt FROM payloads GROUP BY ROLLUP (grp) ORDER BY GROUPING(grp), grp"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "lpad_rpad_empty_pad_and_boundaries",
+  "service": "mysql",
+  "expect": "Targets Bug #117227 (fixed in 9.3.0): LPAD/RPAD with empty pad string '' or \"\" across shorter, equal, longer, empty, multibyte, and NULL strings plus zero/negative target lengths behaves differently in 9.7 compared to 8.0 and 8.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE pad_cases (id INT PRIMARY KEY, s VARCHAR(10) NULL)"
+   },
+   {
+    "sql": "INSERT INTO pad_cases VALUES (%s, %s), (%s, %s), (%s, %s), (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "",
+     2,
+     "a",
+     3,
+     "abc",
+     4,
+     "abcde",
+     5,
+     "café",
+     6,
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, LPAD(s, 3, '') AS l_sq, RPAD(s, 3, '') AS r_sq FROM pad_cases ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, LPAD(s, 3, \"\") AS l_dq, RPAD(s, 3, \"\") AS r_dq FROM pad_cases ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, LPAD(s, 0, '') AS l_z, RPAD(s, 0, '') AS r_z, LPAD(s, -1, '0') AS l_neg, RPAD(s, -1, '0') AS r_neg FROM pad_cases ORDER BY id"
+   },
+   {
+    "sql": "SELECT LPAD('abc', 5, NULL) AS l_np, RPAD('abc', NULL, 'x') AS r_nl"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "insert_str_func_multibyte_pos_overflow",
+  "service": "mysql",
+  "expect": "Targets Bug #113962 (fixed in 9.7.2): INSERT(str, pos, len, newstr) on multibyte strings when pos is greater than CHAR_LENGTH(str) but within byte LENGTH(str) erroneously inserts text in 8.0 and 8.4, while 9.7 returns the string unchanged.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE mb_strs (id INT PRIMARY KEY, s VARCHAR(16) NULL, g_ins VARCHAR(32) GENERATED ALWAYS AS (INSERT(s, 5, 1, 'X')) VIRTUAL)"
+   },
+   {
+    "sql": "INSERT INTO mb_strs (id, s) VALUES (%s, %s), (%s, %s), (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "café",
+     2,
+     "😀a",
+     3,
+     "日本語",
+     4,
+     "",
+     5,
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, CHAR_LENGTH(s) AS clen, LENGTH(s) AS blen, g_ins FROM mb_strs ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, INSERT(s, 4, 1, 'Z') AS ins4, INSERT(s, 0, 1, 'Z') AS ins0, INSERT(s, 1, 0, 'Z') AS ins10 FROM mb_strs ORDER BY id"
+   },
+   {
+    "sql": "SELECT INSERT('😀a', 3, 2, 'Q') AS emoji_p3, INSERT('😀a', 4, 2, 'Q') AS emoji_p4, INSERT('日本語', 4, 1, 'Q') AS cjk_p4"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_position_accents_and_collations",
+  "service": "mysql",
+  "expect": "Tests INSTR, LOCATE (2-arg and 3-arg), and POSITION on accented strings and 'ß' vs 'ss' across default utf8mb4_0900_ai_ci, utf8mb4_0900_as_cs, and utf8 under INTERPRET_UTF8_AS_UTF8MB4 (fails 1231 in 8.0/8.4, maps utf8 to utf8mb4_0900_ai_ci in 9.7).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE words_ci (id INT PRIMARY KEY, w VARCHAR(20) NULL)"
+   },
+   {
+    "sql": "INSERT INTO words_ci VALUES (%s, %s), (%s, %s), (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "café",
+     2,
+     "résumé",
+     3,
+     "straße",
+     4,
+     "",
+     5,
+     null
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, INSTR(w, 'e') AS i_e, LOCATE('e', w) AS l_e, LOCATE('e', w, 3) AS l_e3, POSITION('ss' IN w) AS p_ss FROM words_ci ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, INSTR(w COLLATE utf8mb4_0900_as_cs, 'e' COLLATE utf8mb4_0900_as_cs) AS i_as, LOCATE('e' COLLATE utf8mb4_0900_as_cs, w COLLATE utf8mb4_0900_as_cs) AS l_as FROM words_ci ORDER BY id"
+   },
+   {
+    "sql": "SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@sql_mode, ''), 'INTERPRET_UTF8_AS_UTF8MB4')"
+   },
+   {
+    "sql": "CREATE TABLE words_u8 (id INT PRIMARY KEY, w VARCHAR(20) CHARACTER SET utf8)"
+   },
+   {
+    "sql": "INSERT INTO words_u8 VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "café",
+     2,
+     "straße"
+    ]
+   },
+   {
+    "sql": "SELECT id, COLLATION(w) AS col, INSTR(w, 'e') AS i_e, POSITION('ss' IN w) AS p_ss FROM words_u8 ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_limit_offset",
+  "service": "mysql",
+  "expect": "Targets Bug #37293822 (fixed in 9.2.0): table-less scalar subqueries with LIMIT 1 OFFSET N (N >= 1) wrongly return the constant row in 8.0 and 8.4, whereas 9.7 returns NULL (and EXISTS / IN return 0).",
+  "steps": [
+   {
+    "sql": "SELECT (SELECT 1 LIMIT 1 OFFSET 10) AS s_off10, (SELECT 1 LIMIT 1 OFFSET 1) AS s_off1, (SELECT 1 LIMIT 0) AS s_lim0"
+   },
+   {
+    "sql": "SELECT EXISTS (SELECT 1 LIMIT 1 OFFSET 1) AS ex_off1, (1 IN (SELECT 1 LIMIT 1 OFFSET 1)) AS in_off1"
+   },
+   {
+    "sql": "SELECT COALESCE((SELECT 'hit' LIMIT 1 OFFSET 5), 'miss') AS coal_off5"
+   },
+   {
+    "sql": "CREATE TABLE probe (id INT PRIMARY KEY, val INT NULL)"
+   },
+   {
+    "sql": "INSERT INTO probe SELECT 1, (SELECT 42 LIMIT 1 OFFSET 2)"
+   },
+   {
+    "sql": "INSERT INTO probe SELECT 2, (SELECT 42 LIMIT 1 OFFSET 0)"
+   },
+   {
+    "sql": "SELECT id, val FROM probe ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_from_dual_and_derived",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 mishandle table-less FROM DUAL and correlated table-less subqueries with LIMIT 1 OFFSET 1 (Bug #37293822 fixed in 9.2.0, returning NULL in 9.7), mixed with deprecated && and || operator warnings across all versions.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nums_d (id INT PRIMARY KEY, v INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO nums_d VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     10,
+     2,
+     20
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT (SELECT 'a' FROM DUAL LIMIT 1 OFFSET 1) AS dual_off1"
+   },
+   {
+    "sql": "SELECT COUNT(*) AS dt_off1 FROM (SELECT 10 AS x LIMIT 1 OFFSET 1) dt"
+   },
+   {
+    "sql": "SELECT COUNT(*) AS dt_off0 FROM (SELECT 10 AS x LIMIT 1 OFFSET 0) dt"
+   },
+   {
+    "sql": "SELECT id, (SELECT v LIMIT 1 OFFSET 1) AS sub_v FROM nums_d WHERE (id = 1 || id = 2) && v > 0 ORDER BY id"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "utf8_default_vs_interpret_utf8_as_utf8mb4",
+  "service": "mysql",
+  "expect": "All three map CHARACTER SET utf8 to utf8mb3 by default (rejecting 4-byte emoji with 1366), but enabling INTERPRET_UTF8_AS_UTF8MB4 fails with 1231 in 8.0 and 8.4 while succeeding in 9.7 so utf8 columns become utf8mb4 and store emoji.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_utf8_def (id INT PRIMARY KEY, s VARCHAR(10) CHARACTER SET utf8)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE t_utf8_def"
+   },
+   {
+    "sql": "INSERT INTO t_utf8_def VALUES (%s, %s)",
+    "params": [
+     1,
+     "😀"
+    ]
+   },
+   {
+    "sql": "SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@sql_mode, ''), 'INTERPRET_UTF8_AS_UTF8MB4')"
+   },
+   {
+    "sql": "CREATE TABLE t_utf8_new (id INT PRIMARY KEY, s VARCHAR(10) CHARACTER SET utf8)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE t_utf8_new"
+   },
+   {
+    "sql": "INSERT INTO t_utf8_new VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "😀",
+     2,
+     "ok"
+    ]
+   },
+   {
+    "sql": "SELECT id, CHARSET(s) AS cs, CHAR_LENGTH(s) AS cl, LENGTH(s) AS bl FROM t_utf8_new ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_collations_and_convert",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 reject INTERPRET_UTF8_AS_UTF8MB4 (1231) and keep utf8_general_ci / utf8_bin as utf8mb3 (dropping emoji under INSERT IGNORE with warning 1366); 9.7 remaps those collations to utf8mb4_* and preserves emoji cleanly.",
+  "steps": [
+   {
+    "sql": "SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@sql_mode, ''), 'INTERPRET_UTF8_AS_UTF8MB4')"
+   },
+   {
+    "sql": "CREATE TABLE t_u8_col (id INT PRIMARY KEY, c1 VARCHAR(10) CHARACTER SET utf8 COLLATE utf8_general_ci, c2 VARCHAR(10) CHARACTER SET utf8 COLLATE utf8_bin)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE t_u8_col"
+   },
+   {
+    "sql": "INSERT IGNORE INTO t_u8_col VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "abc",
+     "ABC",
+     2,
+     "café",
+     "CAFÉ",
+     3,
+     "😀",
+     "😀"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, COLLATION(c1) AS col1, COLLATION(c2) AS col2, c1 = c2 AS eq_ci_bin, CHAR_LENGTH(c1) AS cl FROM t_u8_col ORDER BY id"
+   },
+   {
+    "sql": "SELECT CHARSET(CONVERT('😀' USING utf8)) AS conv_cs, CHAR_LENGTH(CONVERT('😀' USING utf8)) AS conv_len"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "utf8mb3_explicit_and_generated_col_warnings",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 create the utf8mb3 table with a STORED MD5() generated column (emitting utf8mb3 deprecation warnings); 9.7 rejects the first table with 1305 (MD5 removed), while all three create the second utf8mb3 table and warn 1366 on INSERT IGNORE of 4-byte emoji.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE mb3_hash (id INT PRIMARY KEY, s VARCHAR(12) CHARACTER SET utf8mb3 NOT NULL, h CHAR(32) GENERATED ALWAYS AS (MD5(s)) STORED)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO mb3_hash (id, s) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "hello",
+     2,
+     ""
+    ]
+   },
+   {
+    "sql": "SELECT id, s, h FROM mb3_hash ORDER BY id"
+   },
+   {
+    "sql": "CREATE TABLE mb3_plain (id INT PRIMARY KEY, s VARCHAR(12) CHARACTER SET utf8mb3 NOT NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE mb3_plain"
+   },
+   {
+    "sql": "INSERT IGNORE INTO mb3_plain VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "café",
+     2,
+     "a😀b"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, s, CHAR_LENGTH(s) AS cl FROM mb3_plain ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "deprecated_zerofill_display_width_float_md",
+  "service": "mysql",
+  "expect": "All three emit deprecation warnings (1681) for INT(5) ZEROFILL, TINYINT(3), FLOAT(7,2) UNSIGNED, and DOUBLE(9,3) and strip non-ZEROFILL widths in SHOW CREATE TABLE; then ALTER TABLE adding FLOAT AUTO_INCREMENT succeeds with warning in 8.0 but fails with 1063 in 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE legacy_nums (id INT(5) ZEROFILL PRIMARY KEY, flags TINYINT(3) NOT NULL, price FLOAT(7,2) UNSIGNED, rate DOUBLE(9,3))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE legacy_nums"
+   },
+   {
+    "sql": "INSERT INTO legacy_nums VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     7,
+     1,
+     12.5,
+     3.1415,
+     0,
+     0,
+     0.0,
+     -1.25
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO legacy_nums VALUES (%s, %s, %s, %s)",
+    "params": [
+     8,
+     2,
+     -5.0,
+     2.5
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, flags, price, rate FROM legacy_nums ORDER BY id"
+   },
+   {
+    "sql": "ALTER TABLE legacy_nums ADD COLUMN seq FLOAT AUTO_INCREMENT UNIQUE"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "mixed_app_migration_smoke_three_way",
+  "service": "mysql",
+  "expect": "Three-way app workflow: 8.0 fails on GROUP BY ROLLUP(cat_id) (1064) and CREATE VIEW IF NOT EXISTS (1064) while ignoring inline REFERENCES and running MD5(); 8.4 runs ROLLUP(cat_id) and MD5() but ignores inline REFERENCES and fails on CREATE VIEW IF NOT EXISTS; 9.7 enforces inline REFERENCES (1452), runs ROLLUP and CREATE VIEW IF NOT EXISTS, and rejects MD5() (1305).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE cats (id INT PRIMARY KEY, code VARCHAR(16) NOT NULL)"
+   },
+   {
+    "sql": "CREATE TABLE items_mix (id INT(4) ZEROFILL PRIMARY KEY, cat_id INT NULL REFERENCES cats (id), price FLOAT(6,2) NOT NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE items_mix"
+   },
+   {
+    "sql": "INSERT INTO cats VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "book",
+     2,
+     "toy"
+    ]
+   },
+   {
+    "sql": "INSERT INTO items_mix VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     1,
+     10.5,
+     2,
+     2,
+     20.0
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO items_mix VALUES (%s, %s, %s)",
+    "params": [
+     3,
+     999,
+     5.0
+    ]
+   },
+   {
+    "sql": "INSERT INTO items_mix (id, cat_id, price) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE price = VALUES(price)",
+    "params": [
+     1,
+     1,
+     12.25
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, price FROM items_mix WHERE (cat_id = 1 || cat_id = 2) && price >= 10 ORDER BY id"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT cat_id, SUM(price) AS s FROM items_mix GROUP BY ROLLUP (cat_id) ORDER BY GROUPING(cat_id), cat_id IS NULL, cat_id"
+   },
+   {
+    "sql": "SELECT id, MD5(code) AS h FROM cats ORDER BY id"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_items_mix AS SELECT id, cat_id, price FROM items_mix"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ }
+]
