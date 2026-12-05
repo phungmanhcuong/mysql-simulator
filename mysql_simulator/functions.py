@@ -331,9 +331,25 @@ def install(db, state):
     fn("my_as_stamp", 1, lambda v: v + " 00:00:00" if isinstance(v, str) and len(v) == 10 else v)
 
     def valid_date(v):
+        if state.get("lenient") and isinstance(v, str) and v.startswith("0000-00-00"):
+            return 1                                            # INSERT IGNORE stores the zero date
         return 1 if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) and to_date(v) is not None else 0
 
+    def dec_in(v, column, row):
+        if isinstance(v, str):
+            text = v.strip()
+            if re.fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", text):
+                return float(text) if ("." in text or "e" in text.lower()) else int(text)
+            if re.match(r"[+-]?\d", text):
+                fail(1265, f"Data truncated for column '{column}' at row {row}")
+            fail(1366, f"Incorrect decimal value: '{v}' for column '{column}' at row {row}")
+        return v
+
+    fn("my_dec_in", 3, dec_in)
+
     def valid_stamp(v):
+        if state.get("lenient") and isinstance(v, str) and v.startswith("0000-00-00"):
+            return 1
         return 1 if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2}(\.\d+)?)?)?", v) \
             and to_stamp(v) is not None else 0
 
@@ -347,7 +363,14 @@ def install(db, state):
     fn("my_div", 2, div)
     fn("my_intdiv", 2, intdiv)
     fn("my_mod", 2, mod)
-    fn("my_num", 1, num)
+    def num_warn(v):
+        if isinstance(v, str) and not NUMBER.fullmatch(v.rstrip()):          # a string that is not wholly a number
+            note = ("Warning", 1292, f"Truncated incorrect DOUBLE value: '{v}'")
+            if note not in state.setdefault("warnings", []):
+                state["warnings"].append(note)
+        return num(v)
+
+    fn("my_num", 1, num_warn)
     fn("my_signed", 1, signed)
     fn("my_round", 1, round_)
     fn("my_round", 2, round_)
@@ -421,6 +444,10 @@ def install(db, state):
         if v is None:
             return None
         names = json.loads(labels)
+        if isinstance(v, str):
+            v = v.rstrip(" ")
+            if v == "" and state.get("lenient"):
+                return ""
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             if 1 <= int(v) <= len(names):
                 return names[int(v) - 1]

@@ -529,9 +529,9 @@ class Database:
                 return self._update_joined(tree)
             return self._update(tree, update_ignore)
         if isinstance(tree, exp.Delete):
-            self._check_tables(tree)
             if tree.args.get("tables") or tree.args.get("using"):
                 return self._delete_joined(tree)
+            self._check_tables(tree)
             self._same_table(tree, tree.this.name)
             self._limit_to_rowids(tree)
             cur = self._sqlite(self._to_sqlite(tree), tree)
@@ -567,7 +567,8 @@ class Database:
             return ["Database" + (f" ({m.group(2)})" if m.group(2) else "")], [(n,) for n in names], len(names)
         m = re.fullmatch(r"(?is)(?:SHOW\s+(?:FULL\s+)?(?:COLUMNS|FIELDS)\s+(?:FROM|IN)|DESCRIBE|DESC|EXPLAIN)\s+`?(\w+)`?(\s+LIKE\s+'([^']*)')?", text)
         if m:
-            self._need(m.group(1))
+            if m.group(1) not in self.views:
+                self._need(m.group(1))
             pattern = re.compile("^" + re.escape(m.group(3) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
             rows = [r for r in self._describe(m.group(1)) if pattern.match(r[0])]
             return ["Field", "Type", "Null", "Key", "Default", "Extra"], rows, len(rows)
@@ -637,6 +638,19 @@ class Database:
         return "".join(out)
 
     def _describe(self, table: str) -> list:
+        if table in self.views and table not in self.schema:
+            query = self.views[table]
+            typer = Typer(self.schema, self._sources(query))
+            first = query
+            while isinstance(first, (exp.Union, exp.Subquery)):
+                first = first.this
+            rows = []
+            for s in first.selects:
+                inner = s.unalias()
+                col = typer.column(inner) if isinstance(inner, exp.Column) else None
+                rows.append((s.alias_or_name, col.sqltype if col else "varchar(255)" if typer.of(inner)[0] == TEXT else "bigint",
+                             "NO" if col is not None and col.notnull else "YES", "", None if col is None else col.default, ""))
+            return rows
         meta, rows = self.meta[table], []
         for name, col in self.schema[table].items():
             key = "PRI" if name in meta["pk"] else "UNI" if (name,) in meta["unique"] else \
@@ -720,6 +734,10 @@ class Database:
                     if "UNIQUE constraint failed" in msg:
                         raise errors.make(1062, "Duplicate entry for key") from None
                     column = (re.search(r"(?:long|range|type:\w+):(\w+)|\.(\w+)$", msg) or [None, "", ""])
+                    if "NOT NULL constraint failed" in msg and not renamed:
+                        raise errors.make(1138, "Invalid use of NULL value") from None
+                    if "CHECK constraint failed: range:" in msg:
+                        raise errors.make(1264, f"Out of range value for column '{column[1]}' at row 1") from None
                     raise errors.make(1265, f"Data truncated for column '{column[1] or column[2]}' at row 1") from None
                 self.db.execute(f'DROP TABLE "{tmp}"')
                 for sql in indexes:
@@ -751,11 +769,29 @@ class Database:
                 return
             for t in hits:
                 query = self.views[t.name]
+                broken = errors.make(1356, f"View '{self.name}.{t.name}' references invalid table(s) or column(s) or "
+                                           "function(s) or definer/invoker of view lack rights to use them")
                 if any(x.name not in self.schema and x.name not in self.views for x in query.find_all(exp.Table)):
-                    raise errors.make(1356, f"View '{self.name}.{t.name}' references invalid table(s) or column(s) or "
-                                            "function(s) or definer/invoker of view lack rights to use them")
+                    raise broken
+                if not any(x.name in self.views for x in query.find_all(exp.Table)):
+                    try:
+                        self.db.execute("SELECT * FROM (" + self._to_sqlite(query.copy()) + ") LIMIT 0")
+                    except (sqlite3.Error, errors.Error):
+                        raise broken from None
                 if isinstance(t.parent, (exp.Insert, exp.Update, exp.Delete, exp.Schema)):
-                    raise errors.NotSimulated("writing through a view is not simulated")
+                    # a view of one table with plain columns can be written through
+                    base = query.args.get("from_").this if isinstance(query, exp.Select) and query.args.get("from_") is not None else None
+                    plain = isinstance(query, exp.Select) and isinstance(base, exp.Table) and not query.args.get("joins") \
+                        and not query.args.get("group") and all(isinstance(s, (exp.Column, exp.Star)) for s in query.selects)
+                    if not plain:
+                        raise errors.NotSimulated("writing through this view is not simulated")
+                    statement = t.find_ancestor(exp.Update, exp.Delete)
+                    if statement is not None and query.args.get("where") is not None:
+                        old = statement.args.get("where")
+                        cond = query.args["where"].this.copy()
+                        statement.set("where", exp.Where(this=exp.And(this=exp.paren(cond), expression=exp.paren(old.this)) if old is not None else cond))
+                    t.set("this", exp.to_identifier(base.name))
+                    continue
                 t.replace(exp.Subquery(this=query.copy(), alias=exp.TableAlias(this=exp.to_identifier(t.alias or t.name))))
 
     def _same_table(self, tree, table: str):
@@ -778,99 +814,94 @@ class Database:
         tree.set("where", exp.Where(this=exp.In(this=exp.column("rowid"), query=exp.Subquery(
             this=exp.select("*").from_(exp.Subquery(this=pick, alias=exp.TableAlias(this=exp.to_identifier("my_pick"))))))))
 
-    def _tables_of(self, table: exp.Table) -> list:
-        """(alias, table name, join) of a table reference with its joins."""
-        out = [(table.alias_or_name, table.name, None)]
-        for j in table.args.get("joins") or []:
-            if j.args.get("using") or (j.side or "").upper() in ("LEFT", "RIGHT"):
-                raise errors.NotSimulated("this kind of join in a multi-table UPDATE or DELETE is not simulated")
-            if isinstance(j.this, exp.Subquery) and j.this.alias:      # a derived table: kept as a temporary table
-                name = f"my_derived:{j.this.alias}"
-                self.db.execute(f'DROP TABLE IF EXISTS "{name}"')
-                self.db.execute(f'CREATE TEMP TABLE "{name}" AS ' + self._to_sqlite(j.this.this))
-                self.schema[name] = {r[1]: Column(None) for r in self.db.execute(f'PRAGMA table_info("{name}")').fetchall()}
-                out.append((j.this.alias, name, j))
-            elif isinstance(j.this, exp.Table):
-                out.append((j.this.alias_or_name, j.this.name, j))
-            else:
-                raise errors.NotSimulated("this kind of join in a multi-table UPDATE or DELETE is not simulated")
+    def _joined_select(self, source: exp.Table, where, picks: list) -> exp.Select:
+        """SELECT picks FROM the table reference with its joins, as the statement wrote them."""
+        first = source.copy()
+        joins = first.args.get("joins") or []
+        first.set("joins", None)
+        select = exp.Select(expressions=picks, from_=exp.From(this=first))
+        select.set("joins", [j.copy() for j in joins])
+        if where is not None:
+            select.set("where", where.copy())
+        return select
+
+    @staticmethod
+    def _aliases_of(source: exp.Table) -> dict:
+        """alias -> table name (None for a derived table) of a table reference with its joins."""
+        out = {source.alias_or_name: source.name}
+        for j in source.args.get("joins") or []:
+            out[j.this.alias_or_name] = j.this.name if isinstance(j.this, exp.Table) else None
         return out
 
-    def _joined_condition(self, refs: list, where):
-        cond = where.this.copy() if where is not None else None
-        for _, _, j in refs:
-            if j is not None and j.args.get("on") is not None:
-                cond = j.args["on"].copy() if cond is None else exp.And(this=exp.paren(j.args["on"].copy()), expression=exp.paren(cond))
-        return cond
-
     def _update_joined(self, tree: exp.Update) -> tuple:
-        """UPDATE a JOIN b ... SET a.x = ..., b.y = ...: one UPDATE ... FROM per changed table, the other tables read
-        as they were before the statement."""
+        """UPDATE a JOIN b ... SET a.x = ..., b.y = ...: the new values are read with one SELECT over the join, as the
+        rows were before the statement, and then written row by row. A row matched twice is changed once."""
+        names = self._aliases_of(tree.this)
+        for table in names.values():
+            if table is not None:
+                self._need(table)
         self._check_tables(tree)
-        refs = self._tables_of(tree.this)
-        names = {alias: table for alias, table, _ in refs}
-        cond = self._joined_condition(refs, tree.args.get("where"))
         sets: dict = {}
         for s in tree.expressions:
-            alias = s.this.table or next((a for a, tb in names.items() if s.this.name in self.schema[tb]), None)
-            if alias not in names or s.this.name not in self.schema[names[alias]]:
+            alias = s.this.table or next((a for a, tb in names.items() if tb and s.this.name in self.schema[tb]), None)
+            if names.get(alias) is None or s.this.name not in self.schema[names[alias]]:
                 raise errors.make(1054, f"Unknown column '{s.this.name}' in 'field list'")
             sets.setdefault(alias, []).append(s)
-        made, total = [], 0
+        picks, layout = [], []
+        for alias, assignments in sets.items():
+            picks.append(exp.column("rowid", table=alias))
+            for s in assignments:
+                picks += [self._fit(names[alias], s.this.name, s.expression).copy(), exp.column(s.this.name, table=alias)]
+            layout.append((alias, [s.this.name for s in assignments]))
+        select = self._joined_select(tree.this, tree.args.get("where"), picks)
+        sources = {a: tb for a, tb in names.items() if tb}
         try:
-            if len(sets) > 1:
-                for alias in sets:
-                    old = f"my_old:{alias}"
-                    self.db.execute(f'CREATE TEMP TABLE "{old}" AS SELECT * FROM "{names[alias]}"')
-                    self.schema[old] = self.schema[names[alias]]
-                    made.append(old)
-            for alias, assignments in sets.items():
-                others = [(a, (f"my_old:{a}" if f"my_old:{a}" in self.schema else tb)) for a, tb in names.items() if a != alias]
-                sources = {alias: names[alias], **dict(others)}
-                target = exp.Table(this=exp.to_identifier(names[alias]), alias=exp.TableAlias(this=exp.to_identifier(alias)))
-                tables = [exp.Table(this=exp.to_identifier(tb, quoted=True), alias=exp.TableAlias(this=exp.to_identifier(a)))
-                          for a, tb in others]
-                same = " AND ".join(f"({self._expr(s.this, sources)}) IS ({self._expr(s.expression, sources)})" for s in assignments)
-                froms = ", ".join([f'"{names[alias]}" AS "{alias}"'] + [f'"{tb}" AS "{a}"' for a, tb in others])
-                where = f"({self._expr(cond, sources)}) AND " if cond is not None else ""
+            rows = self.db.execute(self._to_sqlite(select, sources, strict=True)).fetchall()
+        except sqlite3.Error as e:
+            raise self._translate(e, tree) from None
+        total, at = 0, 0
+        for alias, cols in layout:
+            seen = set()
+            for row in rows:
+                rid = row[at]
+                if rid is None or rid in seen:
+                    continue
+                seen.add(rid)
+                new = [row[at + 1 + 2 * i] for i in range(len(cols))]
+                old = [row[at + 2 + 2 * i] for i in range(len(cols))]
+                if new == old:
+                    continue
                 try:
-                    total += self.db.execute(f'SELECT count(DISTINCT "{alias}".rowid) FROM {froms} WHERE {where}NOT ({same})').fetchone()[0]
+                    self.db.execute(f'UPDATE "{names[alias]}" SET ' + ", ".join(f'"{c}" = ?' for c in cols) + " WHERE rowid = ?",
+                                    new + [rid])
                 except sqlite3.Error as e:
                     raise self._translate(e, tree) from None
-                one = exp.Update(this=target, expressions=[exp.EQ(this=exp.column(s.this.name), expression=s.expression.copy())
-                                                             for s in assignments])
-                if tables:
-                    one.set("from_", exp.From(this=tables[0]))
-                    one.set("joins", [exp.Join(this=x, kind="CROSS") for x in tables[1:]])
-                if cond is not None:
-                    one.set("where", exp.Where(this=cond.copy()))
-                self._sqlite(self._to_sqlite(one, sources, strict=True), tree)
-        finally:
-            for old in made:
-                self.db.execute(f'DROP TABLE IF EXISTS "{old}"')
-                self.schema.pop(old, None)
+                total += 1
+            at += 1 + 2 * len(cols)
         return None, [], total
 
     def _delete_joined(self, tree: exp.Delete) -> tuple:
         """DELETE a, b FROM a JOIN b ... and DELETE FROM a USING a JOIN b ...: the rows are found first, then removed."""
-        source = (tree.args.get("using") or [tree.this])[0]
-        targets = tree.args.get("tables") or [tree.this]
-        refs = self._tables_of(source)
-        names = {alias: table for alias, table, _ in refs}
+        if tree.args.get("using"):
+            source = tree.args["using"][0]
+            targets = [tree.this] + [j.this for j in tree.this.args.get("joins") or []]
+        else:
+            source, targets = tree.this, tree.args["tables"]
+        names = self._aliases_of(source)
+        for table in names.values():
+            if table is not None:
+                self._need(table)
         for x in targets:
-            if x.name not in names:
+            if names.get(x.name) is None:
                 raise errors.make(1109, f"Unknown table '{x.name}' in MULTI DELETE")
-        cond = self._joined_condition(refs, tree.args.get("where"))
-        froms = ", ".join(f'"{tb}" AS "{a}"' for a, tb in names.items())
-        where = f" WHERE {self._expr(cond, dict(names))}" if cond is not None else ""
-        picks = ", ".join(f'"{x.name}".rowid' for x in targets)
+        select = self._joined_select(source, tree.args.get("where"), [exp.column("rowid", table=x.name) for x in targets])
         try:
-            rows = self.db.execute(f"SELECT {picks} FROM {froms}{where}").fetchall()
+            rows = self.db.execute(self._to_sqlite(select, {a: tb for a, tb in names.items() if tb})).fetchall()
         except sqlite3.Error as e:
             raise self._translate(e, tree) from None
         total = 0
         for i, x in enumerate(targets):
-            ids = sorted({r[i] for r in rows})
+            ids = sorted({r[i] for r in rows if r[i] is not None})
             for at in range(0, len(ids), 500):
                 chunk = ids[at:at + 500]
                 total += self._sqlite(f'DELETE FROM "{names[x.name]}" WHERE rowid IN (' + ", ".join(map(str, chunk)) + ")", tree).rowcount
@@ -909,11 +940,18 @@ class Database:
             name = tree.this.name
             if name in self.schema or (name in self.views and not tree.args.get("replace")):
                 raise errors.make(1050, f"Table '{name}' already exists")
-            query = tree.args["expression"]
+            query = tree.args["expression"].copy()
             probe = query.copy()
             self._expand_views(probe)
-            self._select(probe, query.sql(dialect="mysql"))       # the query must be valid now
-            self.views[name] = query.copy()
+            names, _, _ = self._select(probe, query.sql(dialect="mysql"))       # the query must be valid now
+            first = query
+            while isinstance(first, (exp.Union, exp.Subquery)):
+                first = first.this
+            if isinstance(first, exp.Select) and any(isinstance(s, exp.Star) for s in first.selects):
+                scope = self._scope(first)                        # SELECT * means the columns of today
+                if len(scope) == 1 and len(first.selects) == 1:
+                    first.set("expressions", [exp.column(n) for n in names])
+            self.views[name] = query
             return
         if kind != "TABLE" or not isinstance(tree.this, exp.Schema):
             raise errors.NotSimulated(f"CREATE {kind or 'statement'} of this form is not simulated")
@@ -1227,6 +1265,11 @@ class Database:
                 else:
                     self.schema[table][action.name] = col
                 col.notnull = not_null
+                for c in action.args.get("constraints") or []:
+                    if isinstance(c.kind, exp.DefaultColumnConstraint) and not isinstance(c.kind.this, exp.Null):
+                        inner = c.kind.this.this if isinstance(c.kind.this, exp.Paren) else c.kind.this
+                        col.default = ("1" if inner.this else "0") if isinstance(inner, exp.Boolean) else \
+                            inner.name if isinstance(inner, exp.Literal) else inner.sql(dialect="mysql")
                 plain = action.copy()
                 plain.set("position", None)
                 order = [n for n in self.schema[table]]
@@ -1869,6 +1912,11 @@ class Database:
                 if c.name not in self.schema[table]:
                     raise errors.make(1054, f"Unknown column '{c.name}' in 'field list'")
         values = tree.args.get("expression")
+        if not isinstance(tree.this, exp.Schema) and isinstance(values, exp.Values) and all(
+                isinstance(r, exp.Tuple) and len(r.expressions) == len(self.schema[table]) for r in values.expressions):
+            tree = tree.copy()                              # INSERT INTO t VALUES (...): every column, in order
+            tree.set("this", exp.Schema(this=tree.this, expressions=[exp.to_identifier(c) for c in self.schema[table]]))
+            values = tree.args["expression"]
         given = len(values.expressions) if isinstance(values, exp.Values) else None
         conflict = tree.args.get("conflict")
         meta = self.meta[table]
@@ -1884,6 +1932,18 @@ class Database:
                         c.replace(exp.Anonymous(this="VALUES", expressions=[exp.column(back.get(c.name, c.name))]))
         if tree.args.get("ignore") and isinstance(values, exp.Values) and not replace and conflict is None:
             return self._insert_ignore(tree, table, named)
+        if conflict is not None and conflict.args.get("duplicate") and given and given > 1 and not tree.args.get("ignore"):
+            total, first_id = 0, None                           # each row on its own: a key hit twice counts twice
+            for row in values.expressions:
+                one = tree.copy()
+                one.args["expression"].set("expressions", [row.copy()])
+                before_id = self.state["last_insert_id"]
+                total += self._insert(one, replace)[2]
+                if first_id is None and self.state["last_insert_id"] != before_id:
+                    first_id = self.state["last_insert_id"]
+                elif first_id is not None:
+                    self.state["last_insert_id"] = first_id
+            return None, [], total
         if tree.args.get("ignore") and isinstance(values, exp.Values) and conflict is not None:
             one = tree.copy()                               # INSERT IGNORE ... ON DUPLICATE KEY UPDATE: adjusted, or nothing
             one.set("ignore", False)
@@ -1936,8 +1996,9 @@ class Database:
                 tree.set("this", exp.Schema(this=tree.this, expressions=[exp.to_identifier(c) for c in named]))
             for row in tree.args["expression"].expressions:
                 cells = row.expressions if isinstance(row, exp.Tuple) else []
+                at = tree.args["expression"].expressions.index(row) + 1
                 for cname, cell in zip(named, list(cells)):
-                    fitted = self._fit(table, cname, cell)
+                    fitted = self._fit(table, cname, cell, at)
                     if fitted is not cell:
                         cell.replace(fitted)
         sql = self._to_sqlite(tree, {table: table}, strict=not getattr(self, "lenient", False))
@@ -1975,7 +2036,7 @@ class Database:
         del rowid_before
         return None, [], count
 
-    def _fit(self, table: str, name: str, value):
+    def _fit(self, table: str, name: str, value, row: int = 1):
         """The value as MySQL stores it in the column in strict mode: a decimal rounds into an integer column, '7' is 7,
         20240229 is a date, an ENUM value is one of its labels, JSON text is checked."""
         import json as _json
@@ -1999,7 +2060,15 @@ class Database:
             return call("my_json_in", value)
         if col.kind == TEXT and col.length is not None and isinstance(value, exp.Literal) and value.is_string \
                 and len(value.name) > col.length >= len(value.name.rstrip(" ")):
-            return exp.Literal.string(value.name[:col.length])      # spaces beyond the length are cut off silently
+            self.warnings.append(("Note", 1265, f"Data truncated for column '{name}' at row {row}"))
+            return exp.Literal.string(value.name[:col.length])      # spaces beyond the length are cut off, with a note
+        if col.kind == NUM and col.scale is not None:
+            lit = value.this if isinstance(value, exp.Neg) else value
+            if isinstance(lit, exp.Literal) and not lit.is_string and "." in lit.name \
+                    and len(lit.name.split(".")[1].rstrip("0")) > col.scale:
+                self.warnings.append(("Note", 1265, f"Data truncated for column '{name}' at row {row}"))
+            if isinstance(lit, exp.Literal) and lit.is_string:
+                return call("my_dec_in", value, exp.Literal.string(name), exp.Literal.number(row))
         return value
 
     def _insert_ignore(self, tree: exp.Insert, table: str, named: list) -> tuple:
@@ -2013,7 +2082,7 @@ class Database:
             cells = one.args["expression"].expressions[0].expressions
             for name, cell in zip(named, cells):
                 self._lenient(table, name, cell, n)
-            self.lenient = True
+            self.lenient = self.state["lenient"] = True
             try:
                 total += self._insert(one, False)[2]
             except errors.Error as e:
@@ -2037,7 +2106,7 @@ class Database:
                 else:
                     raise
             finally:
-                self.lenient = False
+                self.lenient = self.state["lenient"] = False
         return None, [], total
 
     def _lenient(self, table: str, name: str, cell, row: int):
@@ -2053,6 +2122,16 @@ class Database:
         negative = isinstance(cell, exp.Neg) and isinstance(cell.this, exp.Literal)
         lit = cell.this if negative else cell
         if not isinstance(lit, exp.Literal):
+            return
+        if col.labels and lit.is_string and lit.name.rstrip(" ").lower() not in [x.lower() for x in col.labels]:
+            cell.replace(exp.Literal.string(""))
+            self.warnings.append(("Warning", 1265, f"Data truncated for column '{name}' at row {row}"))
+            return
+        if col.kind in (DATE, TS) and lit.is_string:
+            good = functions.to_stamp(lit.name) if col.kind == TS else functions.to_date(lit.name)
+            if good is None or lit.name.startswith("0000"):
+                cell.replace(exp.Literal.string("0000-00-00" if col.kind == DATE else "0000-00-00 00:00:00"))
+                self.warnings.append(("Warning", 1264, f"Out of range value for column '{name}' at row {row}"))
             return
         if col.kind == TEXT and col.length is not None and lit.is_string and len(lit.name.rstrip(" ")) > col.length:
             cell.replace(exp.Literal.string(lit.name[:col.length]))
@@ -2092,6 +2171,9 @@ class Database:
             changed = self.db.execute(f'SELECT count(*) FROM "{table}" WHERE {cond}NOT ({same})').fetchone()[0]
         except sqlite3.Error as e:
             raise self._translate(e, tree) from None
+        if ignore:
+            for s in tree.expressions:
+                self._lenient(table, s.this.name, s.expression, 1)
         for s in tree.expressions:
             fitted = self._fit(table, s.this.name, s.expression)
             if fitted is not s.expression:
@@ -2103,8 +2185,22 @@ class Database:
             sql = sql.replace(" SET ", f" SET {extra}, ", 1)
         if ignore:                                            # UPDATE IGNORE leaves out the rows that would break a key
             before = self.db.execute(f'SELECT * FROM "{table}"').fetchall()
+            keys = [(cols[0], label) for cols, label in list(self.meta[table]["unique"].items()) +
+                    ([(tuple(self.meta[table]["pk"]), "PRIMARY")] if self.meta[table]["pk"] else [])
+                    if len(cols) == 1 and cols[0] in [s.this.name for s in sets]]
+            wanted = []
+            if keys:
+                value = next(self._expr(s.expression, sources) for s in sets if s.this.name == keys[0][0])
+                try:
+                    wanted = self.db.execute(f'SELECT rowid, {value} FROM "{table}" WHERE {cond}NOT ({same})').fetchall()
+                except sqlite3.Error:
+                    wanted = []
             self._sqlite(re.sub(r"^UPDATE ", "UPDATE OR IGNORE ", sql), tree)
             after = self.db.execute(f'SELECT * FROM "{table}"').fetchall()
+            for rid, new in wanted:
+                now = self.db.execute(f'SELECT "{keys[0][0]}" FROM "{table}" WHERE rowid = ?', (rid,)).fetchone()
+                if now is not None and now[0] != new:
+                    self.warnings.append(("Warning", 1062, f"Duplicate entry '{new}' for key '{table}.{keys[0][1]}'"))
             return None, [], len(set(after) - set(before))
         self._sqlite(sql, tree)
         return None, [], changed
@@ -2122,6 +2218,8 @@ def convert(v, kind, scale):
         return float(v)
     if kind == TEXT and isinstance(v, (int, float)) and not isinstance(v, bool):
         return str(int(v)) if float(v) == int(v) and isinstance(v, int) else str(v)
+    if kind in (DATE, TS) and str(v).startswith("0000-00-00"):
+        return None                                     # a zero date, as PyMySQL gives it
     if kind == DATE:
         return datetime.date.fromisoformat(str(v)[:10])
     if kind == TIME:
