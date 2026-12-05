@@ -1,0 +1,3993 @@
+[
+ {
+  "name": "division_exact_int_and_zero",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "exact_div",
+     "int_div",
+     "rem"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "0.5000"
+      },
+      0,
+      1
+     ],
+     [
+      2,
+      {
+       "$dec": "0.3333"
+      },
+      0,
+      1
+     ],
+     [
+      3,
+      {
+       "$dec": "-2.5000"
+      },
+      -2,
+      -1
+     ],
+     [
+      4,
+      {
+       "$dec": "-2.5000"
+      },
+      -2,
+      1
+     ],
+     [
+      5,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "half",
+     "dec_div",
+     "neg_div",
+     "div_zero",
+     "idiv_zero",
+     "mod_zero"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "0.5000"
+      },
+      {
+       "$dec": "2.50000"
+      },
+      -3,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1365,
+    "kind": "OperationalError",
+    "message": "(1365, 'Division by 0')"
+   },
+   {
+    "ok": false,
+    "code": 1365,
+    "kind": "OperationalError",
+    "message": "(1365, 'Division by 0')"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "q"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      null
+     ],
+     [
+      3,
+      null
+     ],
+     [
+      4,
+      null
+     ],
+     [
+      5,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "decimal_arithmetic_and_agg_scale",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "add_res",
+     "mul_res",
+     "div_res"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "11.50"
+      },
+      {
+       "$dec": "110.2500"
+      },
+      {
+       "$dec": "3.500000"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "21.25"
+      },
+      {
+       "$dec": "410.0625"
+      },
+      {
+       "$dec": "6.750000"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "1.10"
+      },
+      {
+       "$dec": "0.0100"
+      },
+      {
+       "$dec": "0.033333"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "sum_int",
+     "avg_int",
+     "sum_dec",
+     "avg_dec"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10"
+      },
+      {
+       "$dec": "3.3333"
+      },
+      {
+       "$dec": "30.85"
+      },
+      {
+       "$dec": "10.283333"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "sum_prod",
+     "avg_prod"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "82.25"
+      },
+      {
+       "$dec": "27.416667"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "rounding_exact_vs_float_and_truncate",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "rd0",
+     "rf0",
+     "rd1",
+     "td0",
+     "td1"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "3"
+      },
+      {
+       "$float": 2.0
+      },
+      {
+       "$dec": "2.5"
+      },
+      {
+       "$dec": "2"
+      },
+      {
+       "$dec": "2.5"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "4"
+      },
+      {
+       "$float": 4.0
+      },
+      {
+       "$dec": "3.5"
+      },
+      {
+       "$dec": "3"
+      },
+      {
+       "$dec": "3.5"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "-3"
+      },
+      {
+       "$float": -2.0
+      },
+      {
+       "$dec": "-2.5"
+      },
+      {
+       "$dec": "-2"
+      },
+      {
+       "$dec": "-2.5"
+      }
+     ],
+     [
+      4,
+      {
+       "$dec": "-4"
+      },
+      {
+       "$float": -4.0
+      },
+      {
+       "$dec": "-3.5"
+      },
+      {
+       "$dec": "-3"
+      },
+      {
+       "$dec": "-3.5"
+      }
+     ],
+     [
+      5,
+      {
+       "$dec": "1"
+      },
+      {
+       "$float": 1.0
+      },
+      {
+       "$dec": "1.3"
+      },
+      {
+       "$dec": "1"
+      },
+      {
+       "$dec": "1.2"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "r_neg1",
+     "r_nneg1",
+     "t_neg1",
+     "t_nneg1"
+    ],
+    "rows": [
+     [
+      130,
+      -130,
+      120,
+      -120
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "f25",
+     "f35",
+     "fn25",
+     "d25",
+     "dn25"
+    ],
+    "rows": [
+     [
+      {
+       "$float": 2.0
+      },
+      {
+       "$float": 4.0
+      },
+      {
+       "$float": -2.0
+      },
+      {
+       "$dec": "3"
+      },
+      {
+       "$dec": "-3"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "null_comparison_and_concat_ops",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "eq",
+     "neq",
+     "nseq"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      2,
+      null,
+      null,
+      0
+     ],
+     [
+      3,
+      null,
+      null,
+      1
+     ],
+     [
+      4,
+      0,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "c_all",
+     "c_ws",
+     "c_ws_null"
+    ],
+    "rows": [
+     [
+      1,
+      "foo-bar",
+      "foo-bar",
+      null
+     ],
+     [
+      2,
+      null,
+      "foo",
+      null
+     ],
+     [
+      3,
+      null,
+      "",
+      null
+     ],
+     [
+      4,
+      "-x",
+      "-x",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "or_10",
+     "or_00",
+     "or_1n",
+     "or_0n",
+     "str_or"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      1,
+      null,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "boolean_tinyint_and_three_valued_logic",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "flag",
+     "eq_t",
+     "is_t",
+     "is_f",
+     "is_u",
+     "is_nt"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      3,
+      5,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      -1,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      5,
+      null,
+      null,
+      0,
+      0,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "t",
+     "f",
+     "not_n",
+     "and_1n",
+     "and_0n",
+     "or_1n",
+     "or_0n"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      null,
+      null,
+      0,
+      1,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "implicit_string_number_conversion",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "eq_num",
+     "add_one",
+     "eq_str0"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      {
+       "$float": 13.0
+      },
+      0
+     ],
+     [
+      2,
+      1,
+      {
+       "$float": 1.0
+      },
+      0
+     ],
+     [
+      3,
+      1,
+      {
+       "$float": 1.0
+      },
+      0
+     ],
+     [
+      4,
+      1,
+      {
+       "$float": 1.0
+      },
+      0
+     ],
+     [
+      5,
+      1,
+      {
+       "$float": -4.0
+      },
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "abc_eq_0",
+     "str_eq",
+     "z2_eq",
+     "prefix_num",
+     "sci_num"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      0,
+      {
+       "$float": 12.0
+      },
+      {
+       "$float": 100.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1265,
+    "kind": "DataError",
+    "message": "(1265, \"Data truncated for column 'n' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "n"
+    ],
+    "rows": [
+     [
+      1,
+      12
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      -5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "cast_types_and_strict_failures",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "num_s",
+     "nnum_s",
+     "str_s",
+     "bad_s"
+    ],
+    "rows": [
+     [
+      13,
+      -13,
+      12,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "trunc_c",
+     "round_d",
+     "leap_d",
+     "bad_d"
+    ],
+    "rows": [
+     [
+      "123",
+      {
+       "$dec": "12.35"
+      },
+      {
+       "$date": "2024-02-29"
+      },
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_val",
+     "d_from_dt"
+    ],
+    "rows": [
+     [
+      {
+       "$ts": "2024-06-15T13:45:30"
+      },
+      {
+       "$date": "2024-06-15"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Truncated incorrect INTEGER value: '12abc'\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column '(null)' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect datetime value: '2023-02-29'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "i",
+     "d",
+     "dt"
+    ],
+    "rows": [
+     [
+      1,
+      42,
+      {
+       "$dec": "100.00"
+      },
+      {
+       "$date": "2024-02-29"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "collation_case_and_accent_insensitivity",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'CAFÉ' for key 'words.w'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "eq_ai",
+     "eq_ci",
+     "cmp_ai",
+     "cmp_ab"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      0,
+      -1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "min_tag",
+     "cnt"
+    ],
+    "rows": [
+     [
+      "cafe",
+      3
+     ],
+     [
+      "tea",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "w"
+    ],
+    "rows": [
+     [
+      2,
+      "resume"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "collation_no_pad_trailing_spaces",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "eq_sp",
+     "cmp_sp",
+     "lt_sp"
+    ],
+    "rows": [
+     [
+      0,
+      -1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "s",
+     "clen",
+     "rlen"
+    ],
+    "rows": [
+     [
+      1,
+      "abc",
+      3,
+      3
+     ],
+     [
+      2,
+      "abc ",
+      4,
+      3
+     ],
+     [
+      3,
+      "abc  ",
+      5,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "like_escapes_and_collation",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      "a_b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      3,
+      "a%b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      4,
+      "a\\b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      5,
+      "CAFÉ"
+     ],
+     [
+      6,
+      "cafe_1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      "a_b"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "padding_substring_and_position_edges",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "l_trunc",
+     "r_trunc",
+     "l_pad",
+     "l_neg",
+     "l_empty"
+    ],
+    "rows": [
+     [
+      "hel",
+      "hel",
+      "xyxhi",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pos0",
+     "len0",
+     "neg_pos",
+     "neg_oob"
+    ],
+    "rows": [
+     [
+      "",
+      "",
+      "de",
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "l0",
+     "lneg",
+     "r0",
+     "loc_ci",
+     "loc_miss",
+     "instr_ai"
+    ],
+    "rows": [
+     [
+      "",
+      "",
+      "",
+      2,
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "multibyte_utf8_length_and_varchar",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 's' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "s",
+     "s_bytes",
+     "s_chars",
+     "b_bytes",
+     "b_chars"
+    ],
+    "rows": [
+     [
+      1,
+      "abc",
+      3,
+      3,
+      5,
+      4
+     ],
+     [
+      2,
+      "日本語",
+      9,
+      3,
+      9,
+      3
+     ],
+     [
+      3,
+      "😀😀😀",
+      12,
+      3,
+      7,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "sub2",
+     "sub_chars"
+    ],
+    "rows": [
+     [
+      "ca",
+      2
+     ],
+     [
+      "日本",
+      2
+     ],
+     [
+      "😀a",
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "date_arithmetic_month_ends_and_leap_years",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "plus_1m",
+     "plus_1y",
+     "ld"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$date": "2024-02-29"
+      },
+      {
+       "$date": "2025-01-31"
+      },
+      {
+       "$date": "2024-01-31"
+      }
+     ],
+     [
+      2,
+      {
+       "$date": "2023-02-28"
+      },
+      {
+       "$date": "2024-01-31"
+      },
+      {
+       "$date": "2023-01-31"
+      }
+     ],
+     [
+      3,
+      {
+       "$date": "2024-03-29"
+      },
+      {
+       "$date": "2025-02-28"
+      },
+      {
+       "$date": "2024-02-29"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "leap_sub",
+     "nonleap_sub",
+     "y2100"
+    ],
+    "rows": [
+     [
+      "2024-02-29",
+      "2023-02-28",
+      "2100-02-28"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dd_leap",
+     "dd_nonleap"
+    ],
+    "rows": [
+     [
+      2,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "date_extraction_and_timestampdiff",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "yr",
+     "mo",
+     "dy",
+     "hr"
+    ],
+    "rows": [
+     [
+      1,
+      2024,
+      2,
+      29,
+      23
+     ],
+     [
+      2,
+      2024,
+      3,
+      3,
+      0
+     ],
+     [
+      3,
+      2023,
+      12,
+      31,
+      12
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "dow",
+     "wd",
+     "doy",
+     "qtr"
+    ],
+    "rows": [
+     [
+      1,
+      5,
+      3,
+      60,
+      1
+     ],
+     [
+      2,
+      1,
+      6,
+      63,
+      1
+     ],
+     [
+      3,
+      1,
+      6,
+      365,
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "m_diff1",
+     "m_diff2",
+     "d_diff",
+     "h_diff"
+    ],
+    "rows": [
+     [
+      0,
+      1,
+      29,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "invalid_and_zero_dates_strict_vs_select",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '2023-02-29' for column 'd' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '2024-00-10' for column 'd' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '0000-00-00' for column 'd' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '2024-04-31' for column 'd' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ok_dt",
+     "bad_leap",
+     "bad_day"
+    ],
+    "rows": [
+     [
+      {
+       "$date": "2024-02-29"
+      },
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "d"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$date": "2024-02-29"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_aggregates_and_empty_table",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "c_all",
+     "c_a",
+     "cd_a",
+     "cd_ab",
+     "sum_a",
+     "avg_a"
+    ],
+    "rows": [
+     [
+      5,
+      3,
+      1,
+      1,
+      {
+       "$dec": "30"
+      },
+      {
+       "$dec": "10.0000"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "grp",
+     "c_all",
+     "c_a",
+     "sum_a",
+     "min_a",
+     "max_a"
+    ],
+    "rows": [
+     [
+      1,
+      4,
+      3,
+      {
+       "$dec": "30"
+      },
+      10,
+      10
+     ],
+     [
+      2,
+      1,
+      0,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "c_all",
+     "s_val",
+     "a_val",
+     "mn",
+     "mx"
+    ],
+    "rows": [
+     [
+      0,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "grp",
+     "c_all",
+     "s_val"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_distinct_in_and_not_in",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      null
+     ],
+     [
+      10
+     ],
+     [
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "in_hit",
+     "in_miss",
+     "notin_null",
+     "notin_hit",
+     "null_in_null"
+    ],
+    "rows": [
+     [
+      1,
+      null,
+      null,
+      0,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "nulls_order_by_default_position",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "n"
+    ],
+    "rows": [
+     [
+      2,
+      null
+     ],
+     [
+      4,
+      null
+     ],
+     [
+      3,
+      10
+     ],
+     [
+      1,
+      20
+     ],
+     [
+      5,
+      30
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "n"
+    ],
+    "rows": [
+     [
+      5,
+      30
+     ],
+     [
+      1,
+      20
+     ],
+     [
+      3,
+      10
+     ],
+     [
+      2,
+      null
+     ],
+     [
+      4,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      2,
+      null
+     ],
+     [
+      5,
+      null
+     ],
+     [
+      3,
+      "a"
+     ],
+     [
+      4,
+      "a"
+     ],
+     [
+      1,
+      "b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      "b"
+     ],
+     [
+      3,
+      "a"
+     ],
+     [
+      4,
+      "a"
+     ],
+     [
+      2,
+      null
+     ],
+     [
+      5,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_unique_single_and_composite",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry '5' for key 'u1.k'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry '1-2' for key 'u2.a'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "k"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      null
+     ],
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      null
+     ],
+     [
+      2,
+      1,
+      null
+     ],
+     [
+      3,
+      null,
+      null
+     ],
+     [
+      4,
+      null,
+      null
+     ],
+     [
+      5,
+      1,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "nulls_in_case_coalesce_ifnull_nullif",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "simple_case",
+     "searched_case"
+    ],
+    "rows": [
+     [
+      1,
+      "other",
+      "hit"
+     ],
+     [
+      2,
+      "zero",
+      "zero"
+     ],
+     [
+      3,
+      "other",
+      "other"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "coal_num",
+     "coal_str",
+     "ifn"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "1.50"
+      },
+      "ok",
+      -1
+     ],
+     [
+      2,
+      {
+       "$dec": "0.00"
+      },
+      "0",
+      0
+     ],
+     [
+      3,
+      {
+       "$dec": "5.00"
+      },
+      "5",
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "nf_eq",
+     "nf_ne",
+     "nf_nn",
+     "nf_n1",
+     "coal_all_null"
+    ],
+    "rows": [
+     [
+      null,
+      1,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "only_full_group_by_and_functional_dep",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": false,
+    "code": 1055,
+    "kind": "OperationalError",
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_3e4f473bf8.emp.emp_name' which is not functionally dependent on columns in GROUP BY clause; th"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "name",
+     "headcount",
+     "payroll"
+    ],
+    "rows": [
+     [
+      1,
+      "Eng",
+      2,
+      {
+       "$dec": "220"
+      }
+     ],
+     [
+      2,
+      "Sales",
+      1,
+      {
+       "$dec": "90"
+      }
+     ],
+     [
+      3,
+      "Ops",
+      0,
+      {
+       "$dec": "0"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "band",
+     "cnt"
+    ],
+    "rows": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "having_alias_and_without_group_by",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "cat",
+     "total"
+    ],
+    "rows": [
+     [
+      "a",
+      {
+       "$dec": "35.00"
+      }
+     ],
+     [
+      "c",
+      {
+       "$dec": "40.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "doubled"
+    ],
+    "rows": [
+     [
+      2,
+      {
+       "$dec": "50.00"
+      }
+     ],
+     [
+      4,
+      {
+       "$dec": "80.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "grand"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "80.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "grand"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'doubled' in 'where clause'\")"
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "window_functions_ties_and_default_frame",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "grp",
+     "pts",
+     "rn",
+     "rnk",
+     "drnk"
+    ],
+    "rows": [
+     [
+      1,
+      "A",
+      10,
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      "A",
+      10,
+      2,
+      1,
+      1
+     ],
+     [
+      3,
+      "A",
+      20,
+      3,
+      3,
+      2
+     ],
+     [
+      4,
+      "B",
+      5,
+      1,
+      1,
+      1
+     ],
+     [
+      5,
+      "B",
+      15,
+      2,
+      2,
+      2
+     ],
+     [
+      6,
+      "B",
+      15,
+      3,
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "grp",
+     "pts",
+     "range_sum",
+     "rows_sum"
+    ],
+    "rows": [
+     [
+      1,
+      "A",
+      10,
+      {
+       "$dec": "20"
+      },
+      {
+       "$dec": "10"
+      }
+     ],
+     [
+      2,
+      "A",
+      10,
+      {
+       "$dec": "20"
+      },
+      {
+       "$dec": "20"
+      }
+     ],
+     [
+      3,
+      "A",
+      20,
+      {
+       "$dec": "40"
+      },
+      {
+       "$dec": "40"
+      }
+     ],
+     [
+      4,
+      "B",
+      5,
+      {
+       "$dec": "5"
+      },
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      5,
+      "B",
+      15,
+      {
+       "$dec": "35"
+      },
+      {
+       "$dec": "20"
+      }
+     ],
+     [
+      6,
+      "B",
+      15,
+      {
+       "$dec": "35"
+      },
+      {
+       "$dec": "35"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "grp",
+     "pts",
+     "prev_pts",
+     "next_pts"
+    ],
+    "rows": [
+     [
+      1,
+      "A",
+      10,
+      -1,
+      10
+     ],
+     [
+      2,
+      "A",
+      10,
+      10,
+      20
+     ],
+     [
+      3,
+      "A",
+      20,
+      10,
+      null
+     ],
+     [
+      4,
+      "B",
+      5,
+      -1,
+      15
+     ],
+     [
+      5,
+      "B",
+      15,
+      5,
+      15
+     ],
+     [
+      6,
+      "B",
+      15,
+      15,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "correlated_subqueries_and_error_1093",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "max_v"
+    ],
+    "rows": [
+     [
+      1,
+      15
+     ],
+     [
+      2,
+      25
+     ],
+     [
+      3,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1242,
+    "kind": "OperationalError",
+    "message": "(1242, 'Subquery returns more than 1 row')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1093,
+    "kind": "OperationalError",
+    "message": "(1093, \"You can't specify target table 'parent' for update in FROM clause\")"
+   },
+   {
+    "ok": false,
+    "code": 1093,
+    "kind": "OperationalError",
+    "message": "(1093, \"You can't specify target table 'parent' for update in FROM clause\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "top_val"
+    ],
+    "rows": [
+     [
+      1,
+      30
+     ],
+     [
+      2,
+      20
+     ],
+     [
+      3,
+      30
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "limit_offset_comma_syntax_and_edges",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      3,
+      "c"
+     ],
+     [
+      4,
+      "d"
+     ],
+     [
+      5,
+      "e"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      3,
+      "c"
+     ],
+     [
+      4,
+      "d"
+     ],
+     [
+      5,
+      "e"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      2,
+      "b"
+     ],
+     [
+      3,
+      "c"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "constraint_error_codes_all_kinds",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'A' for key 'p.code'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'label' cannot be null\")"
+   },
+   {
+    "ok": false,
+    "code": 1364,
+    "kind": "OperationalError",
+    "message": "(1364, \"Field 'label' doesn't have a default value\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'c_chk_1' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_0908afcf28`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": false,
+    "code": 1451,
+    "kind": "IntegrityError",
+    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_0908afcf28`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1701,
+    "kind": "OperationalError",
+    "message": "(1701, 'Cannot truncate a table referenced in a foreign key constraint (`simtest_0908afcf28`.`c`, CONSTRAINT `c_ibfk_1`)')"
+   },
+   {
+    "ok": false,
+    "code": 3730,
+    "kind": "OperationalError",
+    "message": "(3730, \"Cannot drop table 'p' referenced by a foreign key constraint 'c_ibfk_1' on table 'c'.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "code"
+    ],
+    "rows": [
+     [
+      1,
+      "A"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "strict_mode_data_validation_errors",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'v' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'tiny' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'tiny' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'dec4' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1366,
+    "kind": "DataError",
+    "message": "(1366, \"Incorrect integer value: 'xyz' for column 'tiny' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'v' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "tiny",
+     "dec4",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      127,
+      {
+       "$dec": "99.99"
+      },
+      "abcd"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "multirow_insert_and_update_atomicity",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'a' for key 'batch.k'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "k",
+     "qty"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      10
+     ],
+     [
+      2,
+      "b",
+      5
+     ],
+     [
+      3,
+      "c",
+      20
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'batch_chk_1' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "k",
+     "qty"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      10
+     ],
+     [
+      2,
+      "b",
+      5
+     ],
+     [
+      3,
+      "c",
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "k",
+     "qty"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      10
+     ],
+     [
+      2,
+      "b",
+      5
+     ],
+     [
+      3,
+      "c",
+      20
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "constraint_check_order_on_single_row",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'u' cannot be null\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'c_chk_1' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'dup' for key 'c.u'\")"
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry '1' for key 'c.PRIMARY'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid",
+     "u",
+     "val"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "dup",
+      10
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "transaction_dml_rollback_and_visibility",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "bal"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "50.00"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "300.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "bal"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "100.00"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "200.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "bal"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "150.00"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "200.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "transaction_implicit_commit_on_ddl",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "msg"
+    ],
+    "rows": [
+     [
+      1,
+      "before_create"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "msg",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      "before_create",
+      null
+     ],
+     [
+      3,
+      "before_alter",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "transaction_continues_after_error",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'first' for key 'tx.u'\")"
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'nonexistent_col' in 'field list'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      1,
+      "first"
+     ],
+     [
+      2,
+      "second"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'first' for key 'tx.u'\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      1,
+      "first"
+     ],
+     [
+      2,
+      "second"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_lifecycle_and_gaps",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'a' for key 'seq.u'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 7,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      1,
+      "a"
+     ],
+     [
+      3,
+      "c"
+     ],
+     [
+      4,
+      "d"
+     ],
+     [
+      6,
+      "e"
+     ],
+     [
+      7,
+      "gap"
+     ],
+     [
+      10,
+      "jump"
+     ],
+     [
+      11,
+      "after"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   }
+  ]
+ },
+ {
+  "name": "last_insert_id_multirow_and_explicit",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "initial_id"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "after_multi"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "after_explicit"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'a' for key 'ids.u'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "after_fail"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "after_single"
+    ],
+    "rows": [
+     [
+      12
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      1,
+      "a"
+     ],
+     [
+      2,
+      "b"
+     ],
+     [
+      3,
+      "c"
+     ],
+     [
+      10,
+      "explicit"
+     ],
+     [
+      12,
+      "d"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "update_rowcount_and_left_to_right_eval",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      20,
+      0
+     ],
+     [
+      2,
+      20,
+      0
+     ],
+     [
+      3,
+      21,
+      21
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      3,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "insert_ignore_rowcount_and_coercion",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "id",
+     "pid",
+     "u",
+     "t"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "dup",
+      5
+     ],
+     [
+      5,
+      1,
+      "ok1",
+      10
+     ],
+     [
+      6,
+      1,
+      "tool",
+      127
+     ],
+     [
+      7,
+      1,
+      "num",
+      12
+     ],
+     [
+      8,
+      1,
+      "",
+      1
+     ],
+     [
+      9,
+      1,
+      "ok2",
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "upsert_odku_and_replace_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "k",
+     "v",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      10,
+      "init"
+     ],
+     [
+      4,
+      "b",
+      5,
+      "keep"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "k",
+     "v",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      10,
+      "init"
+     ],
+     [
+      5,
+      "b",
+      50,
+      "def"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "k",
+     "v",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      "b",
+      77,
+      "def"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "alter_table_add_drop_existing_rows",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "name",
+     "opt",
+     "def_c",
+     "req_i",
+     "req_s"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      null,
+      42,
+      0,
+      ""
+     ],
+     [
+      2,
+      "b",
+      null,
+      42,
+      0,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1364,
+    "kind": "OperationalError",
+    "message": "(1364, \"Field 'req_i' doesn't have a default value\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "name",
+     "def_c",
+     "req_i",
+     "req_s"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      42,
+      0,
+      ""
+     ],
+     [
+      2,
+      "b",
+      42,
+      0,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1090,
+    "kind": "OperationalError",
+    "message": "(1090, \"You can't delete all columns with ALTER TABLE; use DROP TABLE instead\")"
+   }
+  ]
+ },
+ {
+  "name": "unknown_objects_ambiguous_and_arg_errors",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_fb5e0d9493.no_such_table' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'no_such_col' in 'field list'\")"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_fb5e0d9493.no_such_func does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1052,
+    "kind": "OperationalError",
+    "message": "(1052, \"Column 'id' in field list is ambiguous\")"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ')' at line 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1136,
+    "kind": "OperationalError",
+    "message": "(1136, \"Column count doesn't match value count at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1050,
+    "kind": "OperationalError",
+    "message": "(1050, \"Table 'a' already exists\")"
+   }
+  ]
+ }
+]

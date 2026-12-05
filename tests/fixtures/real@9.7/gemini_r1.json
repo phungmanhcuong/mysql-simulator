@@ -857,7 +857,7 @@
     "ok": false,
     "code": 1292,
     "kind": "OperationalError",
-    "message": "(1292, \"Incorrect datetime value: '2023-02-29'\")"
+    "message": "(1292, \"Truncated incorrect date value: '2023-02-29'\")"
    },
    {
     "ok": true,
@@ -1171,7 +1171,7 @@
       "hel",
       "xyxhi",
       null,
-      ""
+      "hi"
      ]
     ]
    },
@@ -1211,7 +1211,7 @@
       "",
       2,
       0,
-      0
+      4
      ]
     ]
    }
@@ -2124,7 +2124,7 @@
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_7e63677120.emp.emp_name' which is not functionally dependent on columns in GROUP BY clause; th"
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_3aacdbabd5.emp.emp_name' which is not functionally dependent on columns in GROUP BY clause; th"
    },
    {
     "ok": true,
@@ -2736,13 +2736,13 @@
     "ok": false,
     "code": 1452,
     "kind": "IntegrityError",
-    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_635e9772c1`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_19cb61ee6b`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
    },
    {
     "ok": false,
     "code": 1451,
     "kind": "IntegrityError",
-    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_635e9772c1`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_19cb61ee6b`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
    },
    {
     "ok": true,
@@ -2752,7 +2752,7 @@
     "ok": false,
     "code": 1701,
     "kind": "OperationalError",
-    "message": "(1701, 'Cannot truncate a table referenced in a foreign key constraint (`simtest_635e9772c1`.`c`, CONSTRAINT `c_ibfk_1`)')"
+    "message": "(1701, 'Cannot truncate a table referenced in a foreign key constraint (`simtest_19cb61ee6b`.`c`, CONSTRAINT `c_ibfk_1`)')"
    },
    {
     "ok": false,
@@ -3000,15 +3000,15 @@
    },
    {
     "ok": false,
-    "code": 1062,
+    "code": 1452,
     "kind": "IntegrityError",
-    "message": "(1062, \"Duplicate entry 'dup' for key 'c.u'\")"
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_e7ea2f8fca`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
    },
    {
     "ok": false,
-    "code": 1062,
+    "code": 1452,
     "kind": "IntegrityError",
-    "message": "(1062, \"Duplicate entry '1' for key 'c.PRIMARY'\")"
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_e7ea2f8fca`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
    },
    {
     "ok": true,
@@ -3950,7 +3950,7 @@
     "ok": false,
     "code": 1146,
     "kind": "ProgrammingError",
-    "message": "(1146, \"Table 'simtest_319554f3b1.no_such_table' doesn't exist\")"
+    "message": "(1146, \"Table 'simtest_e899243025.no_such_table' doesn't exist\")"
    },
    {
     "ok": false,
@@ -3962,7 +3962,7 @@
     "ok": false,
     "code": 1305,
     "kind": "OperationalError",
-    "message": "(1305, 'FUNCTION simtest_319554f3b1.no_such_func does not exist')"
+    "message": "(1305, 'FUNCTION simtest_e899243025.no_such_func does not exist')"
    },
    {
     "ok": false,

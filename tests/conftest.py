@@ -13,13 +13,17 @@ import mysql_simulator  # noqa: E402
 FIX = HERE / "fixtures"
 
 
+VERSIONS = ("8.0", "8.4", "9.7")
+
+
 def scenario_files() -> list:
-    return sorted(p.name for p in (FIX / "real").glob("*.json"))
+    """(version, file) for every recording: each file was run on a real MySQL 8.0, 8.4 and 9.7."""
+    return [(v, p.name) for v in VERSIONS for p in sorted((FIX / f"real@{v}").glob("*.json"))]
 
 
-def replay(scenario: dict) -> dict:
+def replay(scenario: dict, version: str = "8.4") -> dict:
     """Run one scenario on a fresh simulated connection and return its recording."""
-    conn = mysql_simulator.connect(database="public")      # the recordings show their test database under this name
+    conn = mysql_simulator.connect(database="public", version=version)      # the recordings show their test database under this name
     try:
         return json.loads(json.dumps(sqllab.run(scenario, conn)))
     finally:

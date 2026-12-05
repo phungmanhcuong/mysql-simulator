@@ -4,7 +4,6 @@ from __future__ import annotations
 from . import errors
 from .engine import Database
 
-
 VERSIONS = ("8.0", "8.4", "9.7")       # the MySQL versions simulated; 8.4, the LTS most in use, is the default
 
 

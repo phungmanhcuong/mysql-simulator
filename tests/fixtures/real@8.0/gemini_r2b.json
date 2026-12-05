@@ -2429,13 +2429,13 @@
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_d8e71a383d.t_pk.label' which is not functionally dependent on columns in GROUP BY clause; this"
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_c2b06e0a33.t_pk.label' which is not functionally dependent on columns in GROUP BY clause; this"
    },
    {
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_d8e71a383d.t_pk.label' which is not functionally dependent on columns in GROUP BY clause; this"
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_c2b06e0a33.t_pk.label' which is not functionally dependent on columns in GROUP BY clause; this"
    },
    {
     "ok": true,

@@ -1,0 +1,871 @@
+[
+ {
+  "name": "fk_on_non_unique_parent_key",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'c1_ibfk_1' in the referenced table 'p1'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'c1_ibfk_1' in the referenced table 'p1'"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_on_partial_composite_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'c2_ibfk_1' in the referenced table 'p2'\")"
+   }
+  ]
+ },
+ {
+  "name": "inline_references_enforced",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_8f7ba5665d`.`c3`, CONSTRAINT `c3_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p3` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   }
+  ]
+ },
+ {
+  "name": "md5_sha1_removed",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_eb099183a4.MD5 does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_eb099183a4.SHA1 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "SHA2('a', 256)"
+    ],
+    "rows": [
+     [
+      "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_eb099183a4.SHA does not exist')"
+   }
+  ]
+ },
+ {
+  "name": "reserved_words",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify (id INT)' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "manual"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   }
+  ]
+ },
+ {
+  "name": "vector_type_and_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "VECTOR_TO_STRING(v)",
+     "VECTOR_DIM(v)"
+    ],
+    "rows": [
+     [
+      1,
+      "[1.00000e+00,2.00000e+00,3.00000e+00]",
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "VECTOR_TO_STRING(STRING_TO_VECTOR('[1 ,2 ]'))"
+    ],
+    "rows": [
+     [
+      "[1.00000e+00,2.00000e+00]"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v1 AS SELECT 3 AS a' at line 1\")"
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_standard_syntax",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "a",
+     "b",
+     "s"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      {
+       "$dec": "35"
+      }
+     ],
+     [
+      1,
+      null,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      1,
+      1,
+      {
+       "$dec": "10"
+      }
+     ],
+     [
+      1,
+      2,
+      {
+       "$dec": "20"
+      }
+     ],
+     [
+      2,
+      null,
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      2,
+      1,
+      {
+       "$dec": "5"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "a",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "30"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      null,
+      {
+       "$dec": "35"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "derived_table_three_part_name",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "DATABASE() IS NOT NULL"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "removed_system_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'have_ssl'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'have_openssl'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'old'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'new'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'show_old_temporals'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'avoid_temporal_upgrade'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'default_authentication_plugin'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@explain_json_format_version"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'innodb_log_file_size'\")"
+   }
+  ]
+ },
+ {
+  "name": "removed_replication_statements",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASTER STATUS' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "File",
+     "Position",
+     "Binlog_Do_DB",
+     "Binlog_Ignore_DB",
+     "Executed_Gtid_Set"
+    ],
+    "rows": [
+     [
+      "binlog.000002",
+      330226,
+      "",
+      "",
+      "d70eb1ca-f0cb-11f1-8e57-0242ac110006:1-1147"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'SLAVE STATUS' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Replica_IO_State",
+     "Source_Host",
+     "Source_User",
+     "Source_Port",
+     "Connect_Retry",
+     "Source_Log_File",
+     "Read_Source_Log_Pos",
+     "Relay_Log_File",
+     "Relay_Log_Pos",
+     "Relay_Source_Log_File",
+     "Replica_IO_Running",
+     "Replica_SQL_Running",
+     "Replicate_Do_DB",
+     "Replicate_Ignore_DB",
+     "Replicate_Do_Table",
+     "Replicate_Ignore_Table",
+     "Replicate_Wild_Do_Table",
+     "Replicate_Wild_Ignore_Table",
+     "Last_Errno",
+     "Last_Error",
+     "Skip_Counter",
+     "Exec_Source_Log_Pos",
+     "Relay_Log_Space",
+     "Until_Condition",
+     "Until_Log_File",
+     "Until_Log_Pos",
+     "Source_SSL_Allowed",
+     "Source_SSL_CA_File",
+     "Source_SSL_CA_Path",
+     "Source_SSL_Cert",
+     "Source_SSL_Cipher",
+     "Source_SSL_Key",
+     "Seconds_Behind_Source",
+     "Source_SSL_Verify_Server_Cert",
+     "Last_IO_Errno",
+     "Last_IO_Error",
+     "Last_SQL_Errno",
+     "Last_SQL_Error",
+     "Replicate_Ignore_Server_Ids",
+     "Source_Server_Id",
+     "Source_UUID",
+     "Source_Info_File",
+     "SQL_Delay",
+     "SQL_Remaining_Delay",
+     "Replica_SQL_Running_State",
+     "Source_Retry_Count",
+     "Source_Bind",
+     "Last_IO_Error_Timestamp",
+     "Last_SQL_Error_Timestamp",
+     "Source_SSL_Crl",
+     "Source_SSL_Crlpath",
+     "Retrieved_Gtid_Set",
+     "Executed_Gtid_Set",
+     "Auto_Position",
+     "Replicate_Rewrite_DB",
+     "Channel_Name",
+     "Source_TLS_Version",
+     "Source_public_key_path",
+     "Get_Source_public_key",
+     "Network_Namespace"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "version_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "VERSION() LIKE '8.0.%'",
+     "VERSION() LIKE '8.4.%'",
+     "VERSION() LIKE '9.7.%'"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "VERSION_WITH_UPDATE() IS NOT NULL"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_offset",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "x"
+    ],
+    "rows": [
+     [
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "y"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "count_window_over_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "a",
+     "n"
+    ],
+    "rows": [
+     [
+      null,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lpad_rpad_empty_pad",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "l",
+     "r",
+     "l_cut"
+    ],
+    "rows": [
+     [
+      "hi",
+      "hi",
+      "hel"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_accents",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "i",
+     "l",
+     "eq",
+     "p"
+    ],
+    "rows": [
+     [
+      4,
+      4,
+      1,
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "constraint_check_order",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_472238f472`.`c4`, CONSTRAINT `c4_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p4` (`id`))')"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_472238f472`.`c4`, CONSTRAINT `c4_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p4` (`id`))')"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_syntax_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "FOUND_ROWS()"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1681,
+      "The ZEROFILL attribute is deprecated and will be removed in a future release. Use the LPAD function to zero-pad numbers, or store the formatted numbers in a CHAR column."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Specifying number of digits for floating point data types is deprecated and will be removed in a future release."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1 && 1",
+     "0 || 1"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'&&' is deprecated and will be removed in a future release. Please use AND instead"
+     ],
+     [
+      "Warning",
+      1287,
+      "'|| as a synonym for OR' is deprecated and will be removed in a future release. Please use OR instead"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_utf8_as_utf8mb4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@sql_mode LIKE '%INTERPRET_UTF8_AS_UTF8MB4%'"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_schema_and_new_json",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ok1",
+     "ok2"
+    ],
+    "rows": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  ]
+ }
+]

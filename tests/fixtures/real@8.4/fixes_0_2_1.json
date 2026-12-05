@@ -406,7 +406,7 @@
     "ok": false,
     "code": 1690,
     "kind": "OperationalError",
-    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_add3495384`.`m`.`s` - 1)'\")"
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_233649b49d`.`m`.`s` - 1)'\")"
    },
    {
     "ok": true,

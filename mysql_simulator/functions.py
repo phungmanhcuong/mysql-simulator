@@ -17,9 +17,18 @@ def fold(text) -> str:
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
-def like(pattern, text, escape="\\") -> bool:
+def like_fold(text, whole_letters: bool) -> str:
+    """Text for LIKE: it matches letter by letter, so 'ß' does not stand for 'ss' there (recorded), while = does."""
+    if not whole_letters:
+        return fold(text)
+    import unicodedata
+    decomposed = unicodedata.normalize("NFKD", str(text).lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def like(pattern, text, escape="\\", whole_letters=False) -> bool:
     """MySQL's LIKE: % and _, a backslash (or the given character) escapes, compared with the collation."""
-    out, k, pattern = [], 0, fold(pattern)
+    out, k, pattern = [], 0, like_fold(pattern, whole_letters)
     while k < len(pattern):
         ch = pattern[k]
         if escape and ch == escape and k + 1 < len(pattern):
@@ -32,7 +41,7 @@ def like(pattern, text, escape="\\") -> bool:
         else:
             out.append(re.escape(ch))
         k += 1
-    return re.fullmatch("".join(out), fold(text), re.S) is not None
+    return re.fullmatch("".join(out), like_fold(text, whole_letters), re.S) is not None
 
 
 NUMBER = re.compile(r"\s*[+-]?(\d+\.?\d*([eE][+-]?\d+)?|\.\d+([eE][+-]?\d+)?)")
@@ -140,13 +149,15 @@ def install(db, state):
         if len(s) >= n:
             return s[:n]
         if fill == "":
-            return ""
+            return s if state.get("major", (8, 4)) >= (9, 7) else ""      # 9.x keeps the string as it is
         extra = (fill * n)[:n - len(s)]
         return extra + s if left else s + extra
 
     def locate(sub, s, start=1):
         if sub is None or s is None:
             return None
+        if state.get("major", (8, 4)) < (9, 7):         # 8.x: without case, but accents count
+            return str(s).casefold().find(str(sub).casefold(), max(int(start) - 1, 0)) + 1
         return fold(s).find(fold(sub), max(int(start) - 1, 0)) + 1
 
     def strcmp(a, b):
@@ -185,8 +196,8 @@ def install(db, state):
         except ValueError:
             return None
 
-    db.create_function("like", 2, lambda p, t: None if p is None or t is None else int(like(p, t)), deterministic=True)
-    db.create_function("like", 3, lambda p, t, e: None if p is None or t is None else int(like(p, t, e)), deterministic=True)
+    db.create_function("like", 2, lambda p, t: None if p is None or t is None else int(like(p, t, whole_letters=True)), deterministic=True)
+    db.create_function("like", 3, lambda p, t, e: None if p is None or t is None else int(like(p, t, e, True)), deterministic=True)
     db.create_collation("my_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
     padded = lambda a, b: (fold(a.rstrip(" ")) > fold(b.rstrip(" "))) - (fold(a.rstrip(" ")) < fold(b.rstrip(" ")))    # noqa: E731
     for name in ("utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8mb3_general_ci", "latin1_swedish_ci"):
@@ -485,6 +496,31 @@ def install(db, state):
     fn("left", 2, lambda s, n: None if s is None or n is None else str(s)[:max(0, int(n))])
     fn("right", 2, lambda s, n: None if s is None or n is None else (str(s)[-int(n):] if int(n) > 0 else ""))
     fn("lpad", 3, lambda s, n, f: pad(s, n, f, True))
+
+    def to_vector(text):                               # 9.x VECTOR: kept as its list of floats
+        if text is None:
+            return None
+        body = str(text).strip()
+        if not (body.startswith("[") and body.endswith("]")):
+            raise errors.make(6138, f"Data cannot be converted to a valid vector: '{text}'")
+        try:
+            values = [float(x) for x in body[1:-1].split(",")] if body[1:-1].strip() else []
+        except ValueError:
+            raise errors.make(6138, f"Data cannot be converted to a valid vector: '{text}'") from None
+        return json.dumps(values)
+
+    def from_vector(v):
+        if v is None:
+            return None
+        return "[" + ",".join(f"{x:.5e}" for x in json.loads(v)) + "]"
+    for name in ("string_to_vector", "to_vector"):
+        fn(name, 1, to_vector)
+    for name in ("vector_to_string", "from_vector"):
+        fn(name, 1, from_vector)
+    fn("vector_dim", 1, lambda v: None if v is None else len(json.loads(v)))
+    fn("version_with_update", 0, lambda: state.get("release", ""))
+    fn("json_schema_valid", 2, lambda schema, doc: None if schema is None or doc is None else
+       int(not schema_errors(json.loads(schema), json.loads(doc))))
     fn("rpad", 3, lambda s, n, f: pad(s, n, f, False))
     fn("reverse", 1, lambda s: None if s is None else str(s)[::-1])
     fn("repeat", 2, lambda s, n: None if s is None or n is None else str(s) * max(0, int(n)))
@@ -617,3 +653,76 @@ def install(db, state):
     fn("my_timestamp_in", 2, timestamp_in)
     fn("my_timediff", 2, timediff)
     fn("my_fixed", 2, lambda v, scale: fmt(v, scale))
+
+
+def schema_errors(schema, doc, path="#") -> list:
+    """JSON Schema (draft 4, as MySQL validates it): the reasons `doc` does not match `schema`."""
+    import re as _re
+    out = []
+    if not isinstance(schema, dict):
+        return out
+    kinds = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+    wanted = schema.get("type")
+    if wanted is not None:
+        names = wanted if isinstance(wanted, list) else [wanted]
+
+        def is_kind(name):
+            if name == "integer":
+                return isinstance(doc, int) and not isinstance(doc, bool) or (isinstance(doc, float) and doc.is_integer())
+            if name == "number":
+                return isinstance(doc, (int, float)) and not isinstance(doc, bool)
+            return isinstance(doc, kinds.get(name, ())) and not (name != "boolean" and isinstance(doc, bool))
+        if not any(is_kind(n) for n in names):
+            out.append(f"{path}: type")
+    if "enum" in schema and doc not in schema["enum"]:
+        out.append(f"{path}: enum")
+    if "const" in schema and doc != schema["const"]:
+        out.append(f"{path}: const")
+    if isinstance(doc, (int, float)) and not isinstance(doc, bool):
+        if "minimum" in schema and (doc < schema["minimum"] or (schema.get("exclusiveMinimum") is True and doc == schema["minimum"])):
+            out.append(f"{path}: minimum")
+        if "maximum" in schema and (doc > schema["maximum"] or (schema.get("exclusiveMaximum") is True and doc == schema["maximum"])):
+            out.append(f"{path}: maximum")
+    if isinstance(doc, str):
+        if "minLength" in schema and len(doc) < schema["minLength"]:
+            out.append(f"{path}: minLength")
+        if "maxLength" in schema and len(doc) > schema["maxLength"]:
+            out.append(f"{path}: maxLength")
+        if "pattern" in schema and not _re.search(schema["pattern"], doc):
+            out.append(f"{path}: pattern")
+    if isinstance(doc, dict):
+        for key in schema.get("required", []):
+            if key not in doc:
+                out.append(f"{path}: required")
+        props = schema.get("properties", {})
+        for key, value in doc.items():
+            if key in props:
+                out += schema_errors(props[key], value, f"{path}/properties/{key}")
+            elif schema.get("additionalProperties") is False:
+                out.append(f"{path}: additionalProperties")
+            elif isinstance(schema.get("additionalProperties"), dict):
+                out += schema_errors(schema["additionalProperties"], value, path)
+        if "minProperties" in schema and len(doc) < schema["minProperties"]:
+            out.append(f"{path}: minProperties")
+        if "maxProperties" in schema and len(doc) > schema["maxProperties"]:
+            out.append(f"{path}: maxProperties")
+    if isinstance(doc, list):
+        if "minItems" in schema and len(doc) < schema["minItems"]:
+            out.append(f"{path}: minItems")
+        if "maxItems" in schema and len(doc) > schema["maxItems"]:
+            out.append(f"{path}: maxItems")
+        items = schema.get("items")
+        if isinstance(items, dict):
+            for i, x in enumerate(doc):
+                out += schema_errors(items, x, f"{path}/items/{i}")
+        if schema.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in doc}) != len(doc):
+            out.append(f"{path}: uniqueItems")
+    for sub in schema.get("allOf", []):
+        out += schema_errors(sub, doc, path)
+    if "anyOf" in schema and all(schema_errors(sub, doc, path) for sub in schema["anyOf"]):
+        out.append(f"{path}: anyOf")
+    if "oneOf" in schema and sum(not schema_errors(sub, doc, path) for sub in schema["oneOf"]) != 1:
+        out.append(f"{path}: oneOf")
+    if "not" in schema and not schema_errors(schema["not"], doc, path):
+        out.append(f"{path}: not")
+    return out

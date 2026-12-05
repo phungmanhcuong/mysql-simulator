@@ -1,0 +1,1924 @@
+[
+ {
+  "name": "set_and_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@x + 1",
+     "@y",
+     "@s",
+     "@undefined"
+    ],
+    "rows": [
+     [
+      6,
+      10,
+      "str",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@n := 3"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@n + 1"
+    ],
+    "rows": [
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'nosuch_variable'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "DATABASE() IS NOT NULL",
+     "VERSION() LIKE '8.%'",
+     "CONNECTION_ID() > 0",
+     "@@autocommit IN (0, 1)"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "date_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "DATE_ADD('2024-01-31', INTERVAL 1 MONTH)",
+     "DATE_SUB('2024-03-01', INTERVAL 1 DAY)",
+     "DATE_ADD('2024-01-31 10:00:00', INTERVAL 90 MINUTE)",
+     "'2024-01-31' + INTERVAL 1 DAY"
+    ],
+    "rows": [
+     [
+      "2024-02-29",
+      "2024-02-29",
+      "2024-01-31 11:30:00",
+      "2024-02-01"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "DATE_ADD(d, INTERVAL 1 MONTH)",
+     "DATE_ADD(ts, INTERVAL 1 DAY)",
+     "DATE_ADD(d, INTERVAL 2 HOUR)",
+     "d + INTERVAL 1 YEAR",
+     "ADDDATE(d, 10)"
+    ],
+    "rows": [
+     [
+      {
+       "$date": "2024-02-29"
+      },
+      {
+       "$ts": "2024-02-01T23:30:00"
+      },
+      {
+       "$ts": "2024-01-31T02:00:00"
+      },
+      {
+       "$date": "2025-01-31"
+      },
+      {
+       "$date": "2024-02-10"
+      }
+     ],
+     [
+      {
+       "$date": "2024-03-29"
+      },
+      {
+       "$ts": "2024-03-01T00:00:00"
+      },
+      {
+       "$ts": "2024-02-29T02:00:00"
+      },
+      {
+       "$date": "2025-02-28"
+      },
+      {
+       "$date": "2024-03-10"
+      }
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "DATE_FORMAT(ts, '%Y-%m-%d %H:%i:%s')",
+     "DATE_FORMAT(ts, '%W %M %e, %y %b %a %j %h:%i %p')",
+     "DATE_FORMAT(d, '%d/%m/%Y')"
+    ],
+    "rows": [
+     [
+      "2024-01-31 23:30:00",
+      "Wednesday January 31, 24 Jan Wed 031 11:30 PM",
+      "31/01/2024"
+     ],
+     [
+      "2024-02-29 00:00:00",
+      "Thursday February 29, 24 Feb Thu 060 12:00 AM",
+      "29/02/2024"
+     ],
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "DAYNAME(d)",
+     "MONTHNAME(d)",
+     "WEEK(d)",
+     "WEEKOFYEAR(d)",
+     "LAST_DAY(d)",
+     "YEAR(d)",
+     "MONTH(d)",
+     "DAY(d)",
+     "DAYOFMONTH(d)"
+    ],
+    "rows": [
+     [
+      "Wednesday",
+      "January",
+      4,
+      5,
+      {
+       "$date": "2024-01-31"
+      },
+      2024,
+      1,
+      31,
+      31
+     ],
+     [
+      "Thursday",
+      "February",
+      8,
+      9,
+      {
+       "$date": "2024-02-29"
+      },
+      2024,
+      2,
+      29,
+      29
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "HOUR(ts)",
+     "MINUTE(ts)",
+     "SECOND(ts)",
+     "DATE(ts)",
+     "TIME(ts)",
+     "TIME_TO_SEC('01:01:01')",
+     "SEC_TO_TIME(3661)"
+    ],
+    "rows": [
+     [
+      23,
+      30,
+      0,
+      {
+       "$date": "2024-01-31"
+      },
+      {
+       "$interval": 84600.0
+      },
+      3661,
+      {
+       "$interval": 3661.0
+      }
+     ],
+     [
+      0,
+      0,
+      0,
+      {
+       "$date": "2024-02-29"
+      },
+      {
+       "$interval": 0.0
+      },
+      3661,
+      {
+       "$interval": 3661.0
+      }
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      3661,
+      {
+       "$interval": 3661.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "STR_TO_DATE('05/03/2024', '%d/%m/%Y')",
+     "STR_TO_DATE('2024-03-05 10:11:12', '%Y-%m-%d %H:%i:%s')",
+     "STR_TO_DATE('bad', '%Y')"
+    ],
+    "rows": [
+     [
+      {
+       "$date": "2024-03-05"
+      },
+      {
+       "$ts": "2024-03-05T10:11:12"
+      },
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "UNIX_TIMESTAMP('2024-01-01 00:00:00')",
+     "FROM_UNIXTIME(1704067200)",
+     "FROM_UNIXTIME(1704067200, '%Y')"
+    ],
+    "rows": [
+     [
+      1704067200,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      },
+      "2024"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "TIMESTAMPDIFF(MONTH, '2024-01-31', '2024-03-30')",
+     "TIMESTAMPDIFF(DAY, d, '2024-03-01')",
+     "DATEDIFF(ts, d)"
+    ],
+    "rows": [
+     [
+      1,
+      30,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "name",
+     "d",
+     "ts"
+    ],
+    "rows": [
+     [
+      "lenient",
+      {
+       "$date": "2024-01-05"
+      },
+      {
+       "$ts": "2024-01-05T10:00:00"
+      }
+     ],
+     [
+      "lenient2",
+      {
+       "$date": "2024-01-05"
+      },
+      null
+     ],
+     [
+      "lenient3",
+      {
+       "$date": "2024-01-05"
+      },
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "string_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "FIELD('b', 'a', 'b')",
+     "FIND_IN_SET('b', 'a,b,c')",
+     "SUBSTRING_INDEX('a.b.c', '.', 2)",
+     "SUBSTRING_INDEX('a.b.c', '.', -1)",
+     "ELT(2, 'x', 'y')",
+     "CONCAT_WS('-', 'a', NULL, 'b')"
+    ],
+    "rows": [
+     [
+      2,
+      2,
+      "a.b",
+      "c",
+      "y",
+      "a-b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LPAD('7', 3, '0')",
+     "RPAD('7', 3, '0')",
+     "REPEAT('ab', 2)",
+     "REVERSE('abc')",
+     "INSTR('abc', 'c')",
+     "LOCATE('b', 'abcb', 3)",
+     "UPPER('a')",
+     "LCASE('A')",
+     "TRIM('  x ')",
+     "LTRIM(' x')",
+     "RTRIM('x ')",
+     "TRIM(BOTH 'x' FROM 'xaxx')"
+    ],
+    "rows": [
+     [
+      "007",
+      "700",
+      "abab",
+      "cba",
+      3,
+      4,
+      "A",
+      "a",
+      "x",
+      "x",
+      "x",
+      "a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "REPLACE('aaa', 'a', 'b')",
+     "CHAR_LENGTH('é')",
+     "LENGTH('é')",
+     "LEFT('abc', 2)",
+     "RIGHT('abc', 2)",
+     "MID('abcdef', 2, 3)",
+     "SUBSTR('abcdef', -3)",
+     "SUBSTRING('abcdef' FROM 2 FOR 2)",
+     "SPACE(2)",
+     "STRCMP('a', 'b')",
+     "ASCII('A')",
+     "HEX(255)",
+     "HEX('a')",
+     "UNHEX('61')",
+     "BIN(5)"
+    ],
+    "rows": [
+     [
+      "bbb",
+      1,
+      2,
+      "ab",
+      "bc",
+      "bcd",
+      "def",
+      "bc",
+      "  ",
+      -1,
+      65,
+      "FF",
+      "61",
+      {
+       "$bytes": "61"
+      },
+      "101"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "name REGEXP '^[ab]'",
+     "name RLIKE 'a$'",
+     "REGEXP_LIKE(name, 'ET')",
+     "REGEXP_REPLACE(name, 'a', 'z')",
+     "REGEXP_SUBSTR(name, '[a-z]+')",
+     "name <=> NULL",
+     "name LIKE 'A%'"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      0,
+      "zlphz",
+      "alpha",
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      1,
+      "betz",
+      "beta",
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      "Gzmmz",
+      "Gamma",
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "MD5('a')",
+     "SHA1('a')",
+     "SHA2('a', 256)",
+     "CRC32('a')",
+     "LENGTH(UUID())",
+     "TO_BASE64('a')",
+     "FROM_BASE64('YQ==')"
+    ],
+    "rows": [
+     [
+      "0cc175b9c0f1b6a831c399e269772661",
+      "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8",
+      "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+      3904355907,
+      36,
+      "YQ==",
+      {
+       "$bytes": "61"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "FORMAT(1234567.891, 2)",
+     "FORMAT(0.5, 0)",
+     "ROUND(2.5)",
+     "ROUND(-2.5)",
+     "ROUND(1.005, 2)",
+     "TRUNCATE(1.999, 1)",
+     "CEIL(1.2)",
+     "FLOOR(-1.2)",
+     "ABS(-3)",
+     "SIGN(-2)",
+     "POW(2, 10)",
+     "SQRT(16)",
+     "MOD(10, 3)",
+     "GREATEST(1, 5, 3)",
+     "LEAST(1, 5, 3)",
+     "PI() > 3"
+    ],
+    "rows": [
+     [
+      "1,234,567.89",
+      "1",
+      {
+       "$dec": "3"
+      },
+      {
+       "$dec": "-3"
+      },
+      {
+       "$dec": "1.01"
+      },
+      {
+       "$dec": "1.9"
+      },
+      2,
+      -2,
+      3,
+      -1,
+      {
+       "$float": 1024.0
+      },
+      {
+       "$float": 4.0
+      },
+      1,
+      5,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "CONCAT('a', 1, 2.50, NULL)",
+     "CONCAT('a', 1, 2.50)",
+     "CONCAT(name, '-', qty)"
+    ],
+    "rows": [
+     [
+      null,
+      "a12.50",
+      "alpha-1"
+     ],
+     [
+      null,
+      "a12.50",
+      "beta-2"
+     ],
+     [
+      null,
+      "a12.50",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "ISNULL(qty)",
+     "IFNULL(qty, -1)",
+     "NULLIF(qty, 2)",
+     "IF(qty > 1, 'big', 'small')",
+     "qty IS NULL",
+     "COALESCE(qty, 0)",
+     "CAST(qty AS UNSIGNED)",
+     "CAST('12' AS SIGNED)",
+     "CAST('1.5' AS DECIMAL(5,2))",
+     "CONVERT('7', SIGNED)",
+     "CAST(price AS SIGNED)",
+     "CAST(12.7 AS UNSIGNED)"
+    ],
+    "rows": [
+     [
+      0,
+      1,
+      1,
+      "small",
+      0,
+      1,
+      1,
+      12,
+      {
+       "$dec": "1.50"
+      },
+      7,
+      2,
+      13
+     ],
+     [
+      0,
+      2,
+      null,
+      "big",
+      0,
+      2,
+      2,
+      12,
+      {
+       "$dec": "1.50"
+      },
+      7,
+      2,
+      13
+     ],
+     [
+      1,
+      -1,
+      null,
+      "small",
+      1,
+      0,
+      null,
+      12,
+      {
+       "$dec": "1.50"
+      },
+      7,
+      10,
+      13
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "name"
+    ],
+    "rows": [
+     [
+      "beta"
+     ],
+     [
+      "alpha"
+     ],
+     [
+      "Gamma"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "name"
+    ],
+    "rows": [
+     [
+      "alpha"
+     ],
+     [
+      "beta"
+     ],
+     [
+      "Gamma"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "name"
+    ],
+    "rows": [
+     [
+      "alpha"
+     ],
+     [
+      "Gamma"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "name"
+    ],
+    "rows": [
+     [
+      "Gamma"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "BINARY 'a' = 'A'",
+     "'a' = 'A'",
+     "'a' = 'a '",
+     "'é' = 'e'"
+    ],
+    "rows": [
+     [
+      0,
+      1,
+      0,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "alter_table_forms",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'name' cannot be null\")"
+   },
+   {
+    "ok": false,
+    "code": 1265,
+    "kind": "DataError",
+    "message": "(1265, \"Data truncated for column 'name' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1265,
+    "kind": "DataError",
+    "message": "(1265, \"Data truncated for column 'amount' at row 3\")"
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'amount' in 'field list'\")"
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'amount' in 't'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "label"
+    ],
+    "rows": [
+     [
+      "alpha"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'name' in 'field list'\")"
+   },
+   {
+    "ok": false,
+    "code": 1072,
+    "kind": "OperationalError",
+    "message": "(1072, \"Key column 'amount' doesn't exist in table\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'alpha' for key 't.uq_l'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1091,
+    "kind": "OperationalError",
+    "message": "(1091, \"Can't DROP 'nosuch'; check that column/key exists\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_price' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_bad' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "label",
+     "note"
+    ],
+    "rows": [
+     [
+      "alpha",
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_4615f0e236.t' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)",
+     "sum(flag)"
+    ],
+    "rows": [
+     [
+      5,
+      {
+       "$dec": "5"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID() = max(id)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'amount' in 't3'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'amount' in 'field list'\")"
+   },
+   {
+    "ok": false,
+    "code": 1075,
+    "kind": "OperationalError",
+    "message": "(1075, 'Incorrect table definition; there can be only one auto column and it must be defined as a key')"
+   },
+   {
+    "ok": false,
+    "code": 1068,
+    "kind": "OperationalError",
+    "message": "(1068, 'Multiple primary key defined')"
+   }
+  ]
+ },
+ {
+  "name": "show_and_information_schema",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Tables_in_public"
+    ],
+    "rows": [
+     [
+      "o"
+     ],
+     [
+      "u"
+     ],
+     [
+      "v"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Tables_in_public",
+     "Table_type"
+    ],
+    "rows": [
+     [
+      "o",
+      "BASE TABLE"
+     ],
+     [
+      "u",
+      "BASE TABLE"
+     ],
+     [
+      "v",
+      "VIEW"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 15,
+    "columns": [
+     "Field",
+     "Type",
+     "Null",
+     "Key",
+     "Default",
+     "Extra"
+    ],
+    "rows": [
+     [
+      "id",
+      "bigint unsigned",
+      "NO",
+      "PRI",
+      null,
+      "auto_increment"
+     ],
+     [
+      "email",
+      "varchar(120)",
+      "NO",
+      "UNI",
+      null,
+      ""
+     ],
+     [
+      "name",
+      "varchar(50)",
+      "YES",
+      "MUL",
+      null,
+      ""
+     ],
+     [
+      "age",
+      "int",
+      "YES",
+      "",
+      "18",
+      ""
+     ],
+     [
+      "balance",
+      "decimal(10,2)",
+      "NO",
+      "",
+      "0.00",
+      ""
+     ],
+     [
+      "ok",
+      "tinyint(1)",
+      "NO",
+      "",
+      "1",
+      ""
+     ],
+     [
+      "born",
+      "date",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "seen",
+      "datetime",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "st",
+      "enum('a','b')",
+      "YES",
+      "",
+      "a",
+      ""
+     ],
+     [
+      "doc",
+      "json",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "body",
+      "text",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "f",
+      "double",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "t",
+      "tinyint",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "c",
+      "char(2)",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "ts",
+      "timestamp",
+      "YES",
+      "",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Field",
+     "Type",
+     "Null",
+     "Key",
+     "Default",
+     "Extra"
+    ],
+    "rows": [
+     [
+      "id",
+      "int",
+      "NO",
+      "PRI",
+      null,
+      ""
+     ],
+     [
+      "uid",
+      "bigint unsigned",
+      "YES",
+      "MUL",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Field",
+     "Type",
+     "Null",
+     "Key",
+     "Default",
+     "Extra"
+    ],
+    "rows": [
+     [
+      "id",
+      "int",
+      "NO",
+      "PRI",
+      null,
+      ""
+     ],
+     [
+      "uid",
+      "bigint unsigned",
+      "YES",
+      "MUL",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Field",
+     "Type",
+     "Null",
+     "Key",
+     "Default",
+     "Extra"
+    ],
+    "rows": [
+     [
+      "email",
+      "varchar(120)",
+      "NO",
+      "UNI",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "u",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "u",
+      0,
+      "email",
+      1,
+      "email",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "u",
+      1,
+      "idx_name",
+      1,
+      "name",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "TABLE_NAME",
+     "TABLE_TYPE"
+    ],
+    "rows": [
+     [
+      "o",
+      "BASE TABLE"
+     ],
+     [
+      "u",
+      "BASE TABLE"
+     ],
+     [
+      "v",
+      "VIEW"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "TABLE_NAME"
+    ],
+    "rows": [
+     [
+      "u"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 15,
+    "columns": [
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "IS_NULLABLE",
+     "DATA_TYPE",
+     "COLUMN_TYPE",
+     "COLUMN_KEY",
+     "EXTRA",
+     "COLUMN_DEFAULT",
+     "CHARACTER_MAXIMUM_LENGTH",
+     "NUMERIC_PRECISION",
+     "NUMERIC_SCALE"
+    ],
+    "rows": [
+     [
+      "id",
+      1,
+      "NO",
+      "bigint",
+      "bigint unsigned",
+      "PRI",
+      "auto_increment",
+      null,
+      null,
+      20,
+      0
+     ],
+     [
+      "email",
+      2,
+      "NO",
+      "varchar",
+      "varchar(120)",
+      "UNI",
+      "",
+      null,
+      120,
+      null,
+      null
+     ],
+     [
+      "name",
+      3,
+      "YES",
+      "varchar",
+      "varchar(50)",
+      "MUL",
+      "",
+      null,
+      50,
+      null,
+      null
+     ],
+     [
+      "age",
+      4,
+      "YES",
+      "int",
+      "int",
+      "",
+      "",
+      "18",
+      null,
+      10,
+      0
+     ],
+     [
+      "balance",
+      5,
+      "NO",
+      "decimal",
+      "decimal(10,2)",
+      "",
+      "",
+      "0.00",
+      null,
+      10,
+      2
+     ],
+     [
+      "ok",
+      6,
+      "NO",
+      "tinyint",
+      "tinyint(1)",
+      "",
+      "",
+      "1",
+      null,
+      3,
+      0
+     ],
+     [
+      "born",
+      7,
+      "YES",
+      "date",
+      "date",
+      "",
+      "",
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      "seen",
+      8,
+      "YES",
+      "datetime",
+      "datetime",
+      "",
+      "",
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      "st",
+      9,
+      "YES",
+      "enum",
+      "enum('a','b')",
+      "",
+      "",
+      "a",
+      1,
+      null,
+      null
+     ],
+     [
+      "doc",
+      10,
+      "YES",
+      "json",
+      "json",
+      "",
+      "",
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      "body",
+      11,
+      "YES",
+      "text",
+      "text",
+      "",
+      "",
+      null,
+      65535,
+      null,
+      null
+     ],
+     [
+      "f",
+      12,
+      "YES",
+      "double",
+      "double",
+      "",
+      "",
+      null,
+      null,
+      22,
+      null
+     ],
+     [
+      "t",
+      13,
+      "YES",
+      "tinyint",
+      "tinyint",
+      "",
+      "",
+      null,
+      null,
+      3,
+      0
+     ],
+     [
+      "c",
+      14,
+      "YES",
+      "char",
+      "char(2)",
+      "",
+      "",
+      null,
+      2,
+      null,
+      null
+     ],
+     [
+      "ts",
+      15,
+      "YES",
+      "timestamp",
+      "timestamp",
+      "",
+      "",
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "COLUMN_NAME",
+     "DATA_TYPE"
+    ],
+    "rows": [
+     [
+      "id",
+      "int"
+     ],
+     [
+      "uid",
+      "bigint"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_9f6646af8a.nope' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Database (nosuchdb%)"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "now_and_on_update",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "created IS NOT NULL",
+     "updated IS NOT NULL",
+     "created = updated",
+     "fixed"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      1,
+      1,
+      {
+       "$ts": "2000-01-01T00:00:00"
+      }
+     ],
+     [
+      2,
+      1,
+      1,
+      1,
+      {
+       "$ts": "2000-01-01T00:00:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "fixed = '2000-01-01 00:00:00'",
+     "fixed > '2020-01-01'"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      2,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "fixed"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$ts": "2000-01-01T00:00:00"
+      }
+     ],
+     [
+      2,
+      {
+       "$ts": "2001-01-01T00:00:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "NOW() IS NOT NULL",
+     "CURRENT_TIMESTAMP IS NOT NULL",
+     "CURDATE() = DATE(NOW())",
+     "CURRENT_DATE() IS NOT NULL",
+     "UTC_TIMESTAMP() IS NOT NULL",
+     "LENGTH(NOW())",
+     "LENGTH(CURDATE())",
+     "LENGTH(CURTIME())",
+     "NOW() > '2020-01-01'",
+     "SYSDATE() IS NOT NULL",
+     "UNIX_TIMESTAMP() > 1700000000"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      1,
+      1,
+      1,
+      19,
+      10,
+      8,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "YEAR(NOW()) >= 2024",
+     "DATEDIFF(NOW(), NOW())",
+     "TIMESTAMPDIFF(SECOND, NOW(), NOW())",
+     "NOW() + INTERVAL 1 DAY > NOW()",
+     "DATE_SUB(NOW(), INTERVAL 7 DAY) < NOW()"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      0,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ }
+]

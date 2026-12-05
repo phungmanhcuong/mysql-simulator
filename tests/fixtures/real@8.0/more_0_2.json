@@ -1045,7 +1045,7 @@
     "ok": false,
     "code": 1146,
     "kind": "ProgrammingError",
-    "message": "(1146, \"Table 'simtest_d890a75e27.t' doesn't exist\")"
+    "message": "(1146, \"Table 'simtest_050353e5d3.t' doesn't exist\")"
    },
    {
     "ok": true,
@@ -1741,7 +1741,7 @@
     "ok": false,
     "code": 1146,
     "kind": "ProgrammingError",
-    "message": "(1146, \"Table 'simtest_35a6c5a855.nope' doesn't exist\")"
+    "message": "(1146, \"Table 'simtest_2d0286b257.nope' doesn't exist\")"
    },
    {
     "ok": true,

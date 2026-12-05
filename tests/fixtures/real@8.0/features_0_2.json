@@ -1,0 +1,2452 @@
+[
+ {
+  "name": "insert_alias_and_set",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "k",
+     "v",
+     "n"
+    ],
+    "rows": [
+     [
+      "a",
+      6,
+      1
+     ],
+     [
+      "b",
+      6,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "k",
+     "v",
+     "n"
+    ],
+    "rows": [
+     [
+      "a",
+      7,
+      1
+     ],
+     [
+      "b",
+      6,
+      null
+     ],
+     [
+      "c",
+      10,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'nosuch' in 'field list'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "k",
+     "v",
+     "n"
+    ],
+    "rows": [
+     [
+      "a",
+      100,
+      null
+     ],
+     [
+      "b",
+      6,
+      null
+     ],
+     [
+      "c",
+      10,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "multi_table_update_delete",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      11
+     ],
+     [
+      2,
+      13
+     ],
+     [
+      3,
+      22
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      5,
+      22
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      11
+     ],
+     [
+      2,
+      13
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      5,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "g",
+     "delta"
+    ],
+    "rows": [
+     [
+      "a",
+      10
+     ],
+     [
+      "b",
+      21
+     ],
+     [
+      "q",
+      30
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   }
+  ]
+ },
+ {
+  "name": "insert_ignore_and_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1062,
+      "Duplicate entry '1' for key 'c.PRIMARY'"
+     ],
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ],
+     [
+      "Warning",
+      1265,
+      "Data truncated for column 'name' at row 4"
+     ],
+     [
+      "Warning",
+      1264,
+      "Out of range value for column 'qty' at row 4"
+     ],
+     [
+      "Warning",
+      1048,
+      "Column 'name' cannot be null"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "pid",
+     "name",
+     "qty"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      "abc",
+      5
+     ],
+     [
+      3,
+      1,
+      "too",
+      127
+     ],
+     [
+      4,
+      1,
+      "",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1366,
+      "Incorrect integer value: 'abc' for column 'qty' at row 1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "qty"
+    ],
+    "rows": [
+     [
+      5,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1/0"
+    ],
+    "rows": [
+     [
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1365,
+      "Division by 0"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@session.warning_count"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_rules",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'x' for key 'a.u'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      1,
+      "x"
+     ],
+     [
+      2,
+      "y"
+     ],
+     [
+      5,
+      "w"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()",
+     "max(id)"
+    ],
+    "rows": [
+     [
+      51,
+      51
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "u"
+    ],
+    "rows": [
+     [
+      2,
+      "h"
+     ],
+     [
+      3,
+      "zero"
+     ],
+     [
+      4,
+      "null"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "max(id)"
+    ],
+    "rows": [
+     [
+      100
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry '127' for key 'tiny.PRIMARY'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      126
+     ],
+     [
+      127
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "having_rollup_xor",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "g",
+     "v"
+    ],
+    "rows": [
+     [
+      "a",
+      3
+     ],
+     [
+      null,
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "n"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "g",
+     "sum(v)"
+    ],
+    "rows": [
+     [
+      null,
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      "a",
+      {
+       "$dec": "4"
+      }
+     ],
+     [
+      "b",
+      {
+       "$dec": "4"
+      }
+     ],
+     [
+      null,
+      {
+       "$dec": "13"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 8,
+    "columns": [
+     "g",
+     "v",
+     "count(*)"
+    ],
+    "rows": [
+     [
+      null,
+      5,
+      1
+     ],
+     [
+      null,
+      null,
+      1
+     ],
+     [
+      "a",
+      1,
+      1
+     ],
+     [
+      "a",
+      3,
+      1
+     ],
+     [
+      "a",
+      null,
+      2
+     ],
+     [
+      "b",
+      2,
+      2
+     ],
+     [
+      "b",
+      null,
+      2
+     ],
+     [
+      null,
+      null,
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "g",
+     "GROUPING(g)",
+     "sum(v)"
+    ],
+    "rows": [
+     [
+      null,
+      0,
+      {
+       "$dec": "5"
+      }
+     ],
+     [
+      "a",
+      0,
+      {
+       "$dec": "4"
+      }
+     ],
+     [
+      "b",
+      0,
+      {
+       "$dec": "4"
+      }
+     ],
+     [
+      null,
+      1,
+      {
+       "$dec": "13"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1 XOR 1",
+     "1 XOR 0",
+     "NULL XOR 1",
+     "0 XOR 0"
+    ],
+    "rows": [
+     [
+      0,
+      1,
+      null,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "(NULL = 1) IS UNKNOWN",
+     "(1 = 1) IS NOT UNKNOWN",
+     "NULL IS TRUE",
+     "0 IS FALSE",
+     "2 IS TRUE"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      0,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "g <=> NULL",
+     "v <=> 5"
+    ],
+    "rows": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "5 DIV 2",
+     "-5 DIV 2",
+     "5 MOD 3",
+     "5 / 2",
+     "5 % 0",
+     "2 + '3'",
+     "'2' + '3'",
+     "'a' + 1",
+     "'3abc' * 2"
+    ],
+    "rows": [
+     [
+      2,
+      -2,
+      2,
+      {
+       "$dec": "2.5000"
+      },
+      null,
+      {
+       "$float": 5.0
+      },
+      {
+       "$float": 5.0
+      },
+      {
+       "$float": 1.0
+      },
+      {
+       "$float": 6.0
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "strict_checks",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'd' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "d"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "999.99"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "1.01"
+      }
+     ],
+     [
+      4,
+      {
+       "$dec": "1.02"
+      }
+     ],
+     [
+      5,
+      {
+       "$dec": "-1.01"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'n' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'u' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "n"
+    ],
+    "rows": [
+     [
+      9,
+      2
+     ],
+     [
+      10,
+      3
+     ],
+     [
+      11,
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'name' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "name",
+     "length(name)"
+    ],
+    "rows": [
+     [
+      12,
+      "abcd",
+      4
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '2024-02-30' for column 'dt' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect date value: '0000-00-00' for column 'dt' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect datetime value: '2024-02-29 25:00:00' for column 'ts' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "dt",
+     "ts"
+    ],
+    "rows": [
+     [
+      17,
+      {
+       "$date": "2024-02-29"
+      },
+      {
+       "$ts": "2024-02-29T10:11:12"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1366,
+    "kind": "DataError",
+    "message": "(1366, \"Incorrect integer value: 'abc' for column 'n' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1101,
+    "kind": "OperationalError",
+    "message": "(1101, \"BLOB, TEXT, GEOMETRY or JSON column 'body' can't have a default value\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "body",
+     "j"
+    ],
+    "rows": [
+     [
+      1,
+      "x",
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "result_details",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "CAST(price AS CHAR)",
+     "CAST(v AS CHAR)",
+     "CAST(1.50 AS CHAR)",
+     "CONCAT(price, '!')",
+     "CONCAT(v, g)"
+    ],
+    "rows": [
+     [
+      "1.50",
+      "1",
+      "1.50",
+      "1.50!",
+      "1a"
+     ],
+     [
+      "2.25",
+      "3",
+      "1.50",
+      "2.25!",
+      "3a"
+     ],
+     [
+      "10.00",
+      "2",
+      "1.50",
+      "10.00!",
+      "2b"
+     ],
+     [
+      null,
+      "5",
+      "1.50",
+      null,
+      null
+     ],
+     [
+      "0.05",
+      "2",
+      "1.50",
+      "0.05!",
+      "2b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      "1"
+     ],
+     [
+      "a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "1"
+    ],
+    "rows": [
+     [
+      "1"
+     ],
+     [
+      "a"
+     ],
+     [
+      "2.5"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1.0"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "g",
+     "v",
+     "price",
+     "extra"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      1,
+      {
+       "$dec": "1.50"
+      },
+      100
+     ],
+     [
+      2,
+      "a",
+      3,
+      {
+       "$dec": "2.25"
+      },
+      200
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "extra",
+     "g",
+     "v",
+     "price"
+    ],
+    "rows": [
+     [
+      1,
+      100,
+      "a",
+      1,
+      {
+       "$dec": "1.50"
+      }
+     ],
+     [
+      2,
+      200,
+      "a",
+      3,
+      {
+       "$dec": "2.25"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "first_col",
+     "id",
+     "mid",
+     "extra"
+    ],
+    "rows": [
+     [
+      7,
+      1,
+      null,
+      100
+     ],
+     [
+      7,
+      2,
+      null,
+      200
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "first_col",
+     "id",
+     "mid",
+     "extra"
+    ],
+    "rows": [
+     [
+      7,
+      1,
+      null,
+      100
+     ],
+     [
+      7,
+      2,
+      null,
+      200
+     ],
+     [
+      9,
+      3,
+      null,
+      300
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "TIMESTAMPDIFF(SECOND, '2024-01-01 00:00:00', '2024-01-02 00:00:01')",
+     "DATEDIFF('2024-03-01', '2024-02-01')",
+     "TIMEDIFF('10:00:00', '08:30:00')"
+    ],
+    "rows": [
+     [
+      86401,
+      29,
+      {
+       "$interval": 5400.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "IF(1 > 0, 'y', 'n')",
+     "IFNULL(NULL, 5)",
+     "NULLIF(1, 1)",
+     "COALESCE(NULL, NULL, 'z')",
+     "GREATEST(1, 2, NULL)",
+     "LEAST('b', 'a')"
+    ],
+    "rows": [
+     [
+      "y",
+      5,
+      null,
+      "z",
+      null,
+      "a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "GROUP_CONCAT(g ORDER BY id SEPARATOR '|')",
+     "GROUP_CONCAT(DISTINCT g ORDER BY g DESC)"
+    ],
+    "rows": [
+     [
+      "a|a|b|b",
+      "b,a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "avg(v)",
+     "sum(v)",
+     "sum(price)",
+     "avg(price)",
+     "count(DISTINCT g)",
+     "min(g)",
+     "max(price)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "2.6000"
+      },
+      {
+       "$dec": "13"
+      },
+      {
+       "$dec": "13.80"
+      },
+      {
+       "$dec": "3.450000"
+      },
+      2,
+      "a",
+      {
+       "$dec": "10.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "7 / 2",
+     "7 / 2.0",
+     "1 / 3",
+     "10 / 4 * 2",
+     "2 * 1.5",
+     "1e2",
+     "0.1 + 0.2",
+     "0.1 + 0.2 = 0.3"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "3.5000"
+      },
+      {
+       "$dec": "3.5000"
+      },
+      {
+       "$dec": "0.3333"
+      },
+      {
+       "$dec": "5.0000"
+      },
+      {
+       "$dec": "3.0"
+      },
+      {
+       "$float": 100.0
+      },
+      {
+       "$dec": "0.3"
+      },
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "savepoints_and_ddl_commit",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'SAVEPOINT s1 does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'SAVEPOINT s2 does not exist')"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry '1' for key 't.PRIMARY'\")"
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'g' at row 1\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "views_mysql",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "g",
+     "dbl"
+    ],
+    "rows": [
+     [
+      2,
+      "a",
+      6
+     ],
+     [
+      3,
+      "b",
+      4
+     ],
+     [
+      4,
+      null,
+      10
+     ],
+     [
+      5,
+      "b",
+      4
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1050,
+    "kind": "OperationalError",
+    "message": "(1050, \"Table 'big' already exists\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "g"
+    ],
+    "rows": [
+     [
+      2,
+      "a"
+     ],
+     [
+      4,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1356,
+    "kind": "OperationalError",
+    "message": "(1356, \"View 'simtest_eaff6aa706.big' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1051,
+    "kind": "OperationalError",
+    "message": "(1051, \"Unknown table 'simtest_eaff6aa706.big'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Tables_in_public"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "enum_and_timestamp",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1265,
+    "kind": "DataError",
+    "message": "(1265, \"Data truncated for column 'st' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "st",
+     "st + 0",
+     "b",
+     "created"
+    ],
+    "rows": [
+     [
+      1,
+      "draft",
+      {
+       "$float": 1.0
+      },
+      null,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      }
+     ],
+     [
+      3,
+      "paid",
+      {
+       "$float": 2.0
+      },
+      0,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      }
+     ],
+     [
+      5,
+      "paid",
+      {
+       "$float": 2.0
+      },
+      null,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      }
+     ],
+     [
+      6,
+      "paid",
+      {
+       "$float": 2.0
+      },
+      null,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      }
+     ],
+     [
+      2,
+      "shipped",
+      {
+       "$float": 3.0
+      },
+      1,
+      {
+       "$ts": "2024-01-01T00:00:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      3
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "st",
+     "count(*)"
+    ],
+    "rows": [
+     [
+      "shipped",
+      1
+     ],
+     [
+      "paid",
+      3
+     ],
+     [
+      "draft",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "min(st)",
+     "max(st)"
+    ],
+    "rows": [
+     [
+      "draft",
+      "shipped"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_mysql",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "doc"
+    ],
+    "rows": [
+     [
+      1,
+      "{\"a\": 1, \"b\": 2, \"n\": {\"k\": true}, \"tags\": [\"x\", \"y\"], \"price\": 1.5}"
+     ],
+     [
+      2,
+      "[1, 2, {\"q\": \"w\"}]"
+     ],
+     [
+      3,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "doc->'$.a'",
+     "doc->>'$.a'",
+     "doc->'$.tags[0]'",
+     "doc->>'$.tags[1]'",
+     "doc->'$.n.k'",
+     "doc->'$.missing'"
+    ],
+    "rows": [
+     [
+      "1",
+      "1",
+      "\"x\"",
+      "y",
+      "true",
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "JSON_EXTRACT(doc, '$.a')",
+     "JSON_UNQUOTE(JSON_EXTRACT(doc, '$.tags[0]'))",
+     "JSON_EXTRACT(doc, '$[2].q')"
+    ],
+    "rows": [
+     [
+      "1",
+      "x",
+      null
+     ],
+     [
+      null,
+      null,
+      "\"w\""
+     ],
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_OBJECT('k', 1, 'b', 'x', 'n', NULL)",
+     "JSON_ARRAY(1, 'a', NULL, TRUE)"
+    ],
+    "rows": [
+     [
+      "{\"b\": \"x\", \"k\": 1, \"n\": null}",
+      "[1, \"a\", null, true]"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "JSON_LENGTH(doc)",
+     "JSON_TYPE(doc)",
+     "JSON_VALID('{bad')",
+     "JSON_KEYS(doc)"
+    ],
+    "rows": [
+     [
+      5,
+      "OBJECT",
+      0,
+      "[\"a\", \"b\", \"n\", \"tags\", \"price\"]"
+     ],
+     [
+      3,
+      "ARRAY",
+      0,
+      null
+     ],
+     [
+      null,
+      null,
+      0,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_CONTAINS(doc, '1', '$.a')",
+     "JSON_CONTAINS(doc, '\"x\"', '$.tags')"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_SET(doc, '$.a', 100, '$.new', 'v')",
+     "JSON_REMOVE(doc, '$.b')"
+    ],
+    "rows": [
+     [
+      "{\"a\": 100, \"b\": 2, \"n\": {\"k\": true}, \"new\": \"v\", \"tags\": [\"x\", \"y\"], \"price\": 1.5}",
+      "{\"a\": 1, \"n\": {\"k\": true}, \"tags\": [\"x\", \"y\"], \"price\": 1.5}"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3140,
+    "kind": "OperationalError",
+    "message": "(3140, 'Invalid JSON text: \"Missing a name for object member.\" at position 1 in value for column \\'j.doc\\'.')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_ARRAYAGG(id)",
+     "JSON_OBJECTAGG(id, id * 2)"
+    ],
+    "rows": [
+     [
+      "[1, 2]",
+      "{\"1\": 2, \"2\": 4}"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "doc->'$.a'"
+    ],
+    "rows": [
+     [
+      "5"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "delete_same_table_and_misc",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": false,
+    "code": 1093,
+    "kind": "OperationalError",
+    "message": "(1093, \"You can't specify target table 't' for update in FROM clause\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1093,
+    "kind": "OperationalError",
+    "message": "(1093, \"You can't specify target table 't' for update in FROM clause\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      5,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "g"
+    ],
+    "rows": [
+     [
+      "a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "g",
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1055,
+    "kind": "OperationalError",
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_d4e8b1719a.t.id' which is not functionally dependent on columns in GROUP BY clause; this is in"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "count(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "FOUND_ROWS()"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ROW_COUNT()"
+    ],
+    "rows": [
+     [
+      -1
+     ]
+    ]
+   }
+  ]
+ }
+]

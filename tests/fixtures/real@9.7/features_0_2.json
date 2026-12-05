@@ -324,12 +324,12 @@
      [
       "Warning",
       1265,
-      "Data truncated for column 'name' at row 4"
+      "Data truncated for column 'name' at row 3"
      ],
      [
       "Warning",
       1264,
-      "Out of range value for column 'qty' at row 4"
+      "Out of range value for column 'qty' at row 3"
      ],
      [
       "Warning",
@@ -1841,7 +1841,7 @@
     "ok": false,
     "code": 1356,
     "kind": "OperationalError",
-    "message": "(1356, \"View 'simtest_a15486544c.big' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them\")"
+    "message": "(1356, \"View 'simtest_43f026d139.big' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them\")"
    },
    {
     "ok": true,
@@ -1851,7 +1851,7 @@
     "ok": false,
     "code": 1051,
     "kind": "OperationalError",
-    "message": "(1051, \"Unknown table 'simtest_a15486544c.big'\")"
+    "message": "(1051, \"Unknown table 'simtest_43f026d139.big'\")"
    },
    {
     "ok": true,
@@ -2389,15 +2389,17 @@
     "ok": false,
     "code": 1055,
     "kind": "OperationalError",
-    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_cb89e12914.t.id' which is not functionally dependent on columns in GROUP BY clause; this is in"
+    "message": "(1055, \"Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'simtest_d34ce821a4.t.id' which is not functionally dependent on columns in GROUP BY clause; this is in"
    },
    {
     "ok": true,
     "rowcount": 0
    },
    {
-    "ok": true,
-    "rowcount": 1
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_d34ce821a4`.`fk`, CONSTRAINT `fk_ibfk_1` FOREIGN KEY (`tid`) REFERENCES `t` (`id`))')"
    },
    {
     "ok": true,
@@ -2407,7 +2409,7 @@
     ],
     "rows": [
      [
-      1
+      0
      ]
     ]
    },

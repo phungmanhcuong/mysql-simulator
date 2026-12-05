@@ -17,7 +17,7 @@ from typing import Optional
 import sqlglot
 from sqlglot import exp
 
-from . import errors, functions
+from . import errors, functions, versions
 
 INT, NUM, FLOAT, TEXT, DATE, TS = "int", "numeric", "float", "text", "date", "timestamp"
 JSON, TIME = "json", "time"
@@ -61,6 +61,8 @@ class Column:
 
 def datatype(node: exp.DataType) -> Column:
     name = (node.this.name if isinstance(node.this, exp.DataType.Type) else str(node.this)).upper()
+    if name == "VECTOR":                                  # 9.x: kept as the list of its floats
+        return Column(TEXT, None, None)
     kind = KINDS.get(name)
     if kind is None:
         raise errors.NotSimulated(f"column type {node.sql(dialect='mysql')} is not simulated")
@@ -349,8 +351,9 @@ class Database:
         self.major = tuple(int(x) for x in version.split("."))           # (8, 0), (8, 4), (9, 7)
         self.db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
         self.db.execute("PRAGMA foreign_keys = ON")
-        self.state = {"last_insert_id": 0}
+        self.state = {"last_insert_id": 0, "major": self.major, "release": RELEASES.get(version, "")}
         functions.install(self.db, self.state)
+        self.db.create_function("my_fk_first", -1, self._fk_first)
         self.schema: dict = {}
         self.meta: dict = {}
         self.in_tx = False
@@ -409,6 +412,14 @@ class Database:
 
     # -- statements
     def execute(self, sql: str, params=None) -> tuple:
+        try:
+            return self._execute_counted(sql, params)
+        except errors.Error as e:              # the error is what SHOW WARNINGS shows next
+            if len(e.args) >= 2 and isinstance(e.args[0], int):
+                self.warnings[:] = [("Error", e.args[0], e.args[1])]
+            raise
+
+    def _execute_counted(self, sql: str, params=None) -> tuple:
         calc = re.match(r"(?is)\s*SELECT\s+SQL_CALC_FOUND_ROWS\s", sql) is not None
         if calc:
             sql = re.sub(r"(?i)\bSQL_CALC_FOUND_ROWS\s+", "", sql, count=1)
@@ -433,6 +444,11 @@ class Database:
                 return ["@@session.warning_count"], [(len(self.warnings),)], 1
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
+        self._missing = versions.gate(stripped, self.major, self.name)
+        shown_version = versions.show(stripped, self.major)
+        if shown_version is not None:
+            return shown_version
+        stripped = versions.rewrite(stripped, self.major)
         self._replacing = False                      # set by REPLACE for its own statement only
         for piece in re.split(f"({QUOTED})", stripped):        # || and && outside quotes: deprecated (warning 1287)
             if piece[:1] in ("'", '"', "`"):
@@ -495,9 +511,24 @@ class Database:
             except sqlglot.errors.SqlglotError:
                 raise self._syntax(stripped) from None
             head = m.group(1) if "INTO" in m.group(1).upper() else m.group(1) + " INTO"
+            table = m.group(2).strip("`")
+            given = {}
+            for s in sets:                              # b = a + 5 reads the a assigned before it, else a's default
+                value = s.expression.copy()
+                for col in list(value.find_all(exp.Column)):
+                    if col.table or table not in self.schema or col.name not in self.schema[table]:
+                        continue
+                    col.replace(exp.Paren(this=given[col.name].copy()) if col.name in given else
+                                self._default_of(table, col.name))
+                given[s.this.name] = value
             stripped = (f"{head} {m.group(2)} (" + ", ".join(s.this.name for s in sets) + ") VALUES (" +
-                        ", ".join(s.expression.sql(dialect="mysql") for s in sets) + ")" +
+                        ", ".join(given[s.this.name].sql(dialect="mysql") for s in sets) + ")" +
                         (" ON DUPLICATE KEY UPDATE " + parts[1] if len(parts) > 1 else ""))
+        m = re.match(r"(?is)^(?:INSERT|REPLACE)(?:\s+IGNORE)?(?:\s+INTO)?\s+`?(\w+)`?", stripped)
+        if m and m.group(1) in self.schema and re.search(r"(?i)\bDEFAULT\s*\(", stripped):
+            table = m.group(1)                          # DEFAULT(col): the column's default value
+            stripped = re.sub(r"(?i)\bDEFAULT\s*\(\s*`?(\w+)`?\s*\)",
+                              lambda d: self._default_of(table, d.group(1)).sql(dialect="mysql"), stripped)
         self._row_alias = None
         m = re.search(r"(?is)\)\s+AS\s+(\w+)\s*(?:\(([^()]*)\))?\s+(ON\s+DUPLICATE\s+KEY\s+UPDATE\b)", stripped)
         if m:                                           # VALUES (...) AS new(a, b) ON DUPLICATE KEY UPDATE x = new.a
@@ -514,6 +545,17 @@ class Database:
         if len(trees) != 1 or (isinstance(trees[0], (exp.Command, exp.Alias, exp.Column)) and not isinstance(trees[0], exp.Transaction)):
             raise self._syntax(stripped)
         tree = trees[0]
+        if getattr(self, "_missing", None) is not None:        # tables are found before functions
+            ctes = {c.alias for c in tree.find_all(exp.CTE)}
+            for table in tree.find_all(exp.Table):
+                if table.name and not table.db and table.name not in self.schema and table.name not in self.views \
+                        and table.name not in ctes and not isinstance(tree, exp.Create):
+                    raise errors.make(1146, f"Table '{self.name}.{table.name}' doesn't exist")
+            raise self._missing
+        self._values_defaults(tree)
+        plain_insert = isinstance(tree, exp.Insert) and not replace and not tree.args.get("conflict") and \
+            not re.match(r"(?is)INSERT\s+IGNORE", stripped)
+        self.state["stmt"] = "insert" if plain_insert else ""
         if not isinstance(tree, (exp.Create, exp.Drop)):
             self._expand_views(tree)
         if isinstance(tree, exp.Transaction):
@@ -650,6 +692,11 @@ class Database:
             name = m.group(1).lower()
             if name == "autocommit":
                 return "1" if self.autocommit else "0"
+            known, value = versions.sysvar(name, self.major)
+            if known is False:
+                raise errors.make(1193, f"Unknown system variable '{m.group(1)}'")
+            if known:
+                return literal(value)
             if name not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{m.group(1)}'")
             return literal(self.sysvars.get(name))
@@ -999,6 +1046,9 @@ class Database:
         if kind == "VIEW" and isinstance(tree.this, exp.Table) and tree.args.get("expression") is not None:
             name = tree.this.name
             if name in self.schema or (name in self.views and not tree.args.get("replace")):
+                if tree.args.get("exists") and self.major >= (9, 1):     # CREATE VIEW IF NOT EXISTS: a note
+                    self.warnings.append(("Note", 1050, f"Table '{name}' already exists"))
+                    return
                 raise errors.make(1050, f"Table '{name}' already exists")
             query = tree.args["expression"].copy()
             probe = query.copy()
@@ -1023,6 +1073,8 @@ class Database:
                 return
             raise errors.make(1050, f"Table '{name}' already exists")
         cols, parts, tail, meta, checks = {}, [], [], {"pk": [], "unique": {}, "fks": [], "nodefault": set(), "auto": None}, 0
+        inline_fks = []
+        self._deprecations(tree.this.expressions)
         for item in tree.this.expressions:
             if isinstance(item, exp.ColumnDef):
                 col = datatype(item.kind)
@@ -1061,7 +1113,11 @@ class Database:
                         limits = int_range(declared_name(item.kind))
                         meta["auto_max"] = limits[1] if limits else 2 ** 63 - 1
                     elif isinstance(k, exp.Reference):
-                        continue                               # MySQL parses and ignores REFERENCES on a column
+                        if self.major >= (9, 0):               # 9.x makes it a foreign key (8.x ignores it)
+                            inline_fks.append((item.name, k))
+                        continue                               # 8.x parses and ignores REFERENCES on a column
+                    elif type(k).__name__ == "ZeroFillColumnConstraint":
+                        continue                               # the values are the same; the warning is below
                     else:
                         raise errors.NotSimulated(f"column option {k.sql(dialect='mysql')} is not simulated")
                 if not_null and not has_default and not auto:
@@ -1120,10 +1176,108 @@ class Database:
                 continue
             else:
                 raise errors.NotSimulated(f"table element {item.sql(dialect='mysql')} is not simulated")
+        for column, ref in inline_fks:                 # 9.x: REFERENCES on a column is a foreign key
+            target = ref.find(exp.Table).name
+            self._need(target)
+            meta["fks"].append(target)
+            ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else self.meta[target]["pk"]
+            meta.setdefault("fk_defs", []).append(([column], target, list(ref_cols)))
+            tail.append(f'FOREIGN KEY ("{column}") REFERENCES "{target}" (' + ", ".join(f'"{c}"' for c in ref_cols) + ")"
+                        + "".join(" " + str(o) for o in ref.args.get("options") or []))
+        self._standard_keys(name, meta.get("fk_defs", []), cols, meta)
+        if self.major >= (9, 6):              # 9.x checks a foreign key after NOT NULL and CHECK, before unique keys
+            keys = [list(meta.get("pk") or [])] + [list(k) for k in meta.get("unique", {})]
+            keys = [k for k in keys if k]
+            meta["fk_first_keys"] = keys
+            for n, (child, _, _) in enumerate(meta.get("fk_defs", []), 1):
+                args = ", ".join(f'"{c}"' for c in child + [c for k in keys for c in k])
+                tail.append(f"CONSTRAINT \"fkfirst:{name}:{n}\" CHECK (my_fk_first('{name}', {n}, {args}))")
         self._sqlite(f'CREATE TABLE "{name}" (' + ", ".join(parts + tail) + ")", tree)
         meta["defs"] = [x.copy() for x in tree.this.expressions]
         self.schema[name], self.meta[name] = cols, meta
         self._round_triggers(name)
+
+    def _fk_first(self, table, n, *values):
+        """CHECK of 9.x: 0 when a plain INSERT row both misses its parent and repeats a unique key, so the
+        foreign key error comes first; otherwise the usual checks decide."""
+        if self.state.get("stmt") != "insert" or str(self.sysvars.get("foreign_key_checks", 1)) in ("0", "OFF"):
+            return 1
+        meta = self.meta.get(table)
+        if meta is None:
+            return 1
+        child, target, parent = meta["fk_defs"][n - 1]
+        mine = values[:len(child)]
+        if any(v is None for v in mine):
+            return 1
+        where = " AND ".join(f'"{p}" = ?' for p in parent)
+        if self.db.execute(f'SELECT 1 FROM "{target}" WHERE {where} LIMIT 1', mine).fetchone():
+            return 1
+        rest = list(values[len(child):])
+        for key in meta.get("fk_first_keys", []):
+            part, rest = rest[:len(key)], rest[len(key):]
+            if any(v is None for v in part):
+                continue
+            where = " AND ".join(f'"{c}" = ?' for c in key)
+            if self.db.execute(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1', part).fetchone():
+                return 0
+        return 1
+
+    def _values_defaults(self, tree):
+        """DEFAULT in INSERT ... VALUES: the column's default (NULL for AUTO_INCREMENT, which then counts on)."""
+        if not isinstance(tree, exp.Insert) or not isinstance(tree.expression, exp.Values):
+            return
+        target = tree.this.this if isinstance(tree.this, exp.Schema) else tree.this
+        if not isinstance(target, exp.Table) or target.name not in self.schema:
+            return
+        table = target.name
+        cols = [i.name for i in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+        auto = self.meta[table].get("auto")
+        for row in tree.expression.expressions:
+            for i, x in enumerate(list(row.expressions)):
+                bare = (isinstance(x, exp.Var) and x.name.upper() == "DEFAULT") or (
+                    isinstance(x, exp.Column) and not x.table and x.name.upper() == "DEFAULT" and not x.this.args.get("quoted"))
+                if bare and i < len(cols):
+                    x.replace(exp.null() if cols[i] == auto else self._default_of(table, cols[i]))
+
+    def _default_of(self, table: str, column: str):
+        """The default of a column as an expression (NULL when it has none)."""
+        col = self.schema.get(table, {}).get(column)
+        if col is None:
+            raise errors.make(1054, f"Unknown column '{column}' in 'field list'")
+        if col.default is None:
+            return exp.null()
+        text = str(col.default)
+        return exp.Literal.number(text) if re.fullmatch(r"-?\d+(\.\d+)?", text) else exp.Literal.string(text)
+
+    def _deprecations(self, items):
+        """The warnings of deprecated column types: ZEROFILL, integer display width, float digits (recorded)."""
+        for item in items:
+            if not isinstance(item, exp.ColumnDef) or item.kind is None:
+                continue
+            kind = item.kind.this.name.upper() if hasattr(item.kind.this, "name") else str(item.kind.this).upper()
+            params = item.kind.expressions
+            if any(type(c.kind).__name__ == "ZeroFillColumnConstraint" for c in item.args.get("constraints") or []):
+                self.warnings.append(("Warning", 1681, "The ZEROFILL attribute is deprecated and will be removed in a "
+                                      "future release. Use the LPAD function to zero-pad numbers, or store the formatted "
+                                      "numbers in a CHAR column."))
+            if kind in ("TINYINT", "SMALLINT", "MEDIUMINT", "INT", "BIGINT", "UTINYINT", "USMALLINT", "UMEDIUMINT", "UINT",
+                        "UBIGINT") and params and not (kind == "TINYINT" and params[0].name == "1"):
+                self.warnings.append(("Warning", 1681, "Integer display width is deprecated and will be removed in a "
+                                      "future release."))
+            if kind in ("FLOAT", "DOUBLE") and len(params) == 2:
+                self.warnings.append(("Warning", 1681, "Specifying number of digits for floating point data types is "
+                                      "deprecated and will be removed in a future release."))
+
+    def _standard_keys(self, table: str, fk_defs: list, cols: dict, meta: dict):
+        """From 8.4 a foreign key must reference the whole primary key or a unique key of its parent (6125)."""
+        if self.major < (8, 4):
+            return
+        for n, (_, target, ref_cols) in enumerate(fk_defs, 1):
+            parent = meta if target == table else self.meta.get(target, {})
+            keys = [list(parent.get("pk") or [])] + [list(k) for k in parent.get("unique", {})]
+            if list(ref_cols) not in keys:
+                raise errors.make(6125, f"Failed to add the foreign key constraint. Missing unique key for constraint "
+                                        f"'{table}_ibfk_{n}' in the referenced table '{target}'")
 
     def _round_triggers(self, table: str):
         """DECIMAL(p,s) columns store values rounded to their scale: two triggers do it."""
@@ -1856,6 +2010,8 @@ class Database:
 
     def _translate(self, e: sqlite3.Error, tree) -> errors.Error:
         msg = str(e)
+        if "CHECK constraint failed: fkfirst:" in msg:     # 9.x: the foreign key is checked before unique keys
+            return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails")
         if self.state.get("pending"):
             number, text = self.state["pending"]
             self.state["pending"] = None

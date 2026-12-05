@@ -1,0 +1,344 @@
+[
+ {
+  "name": "fk_on_non_unique_parent_key",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p1 (id INT PRIMARY KEY, grp INT, KEY (grp))"
+   },
+   {
+    "sql": "CREATE TABLE c1 (id INT PRIMARY KEY, g INT, FOREIGN KEY (g) REFERENCES p1 (grp))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "fk_on_partial_composite_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p2 (a INT, b INT, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE c2 (id INT PRIMARY KEY, a INT, FOREIGN KEY (a) REFERENCES p2 (a))"
+   }
+  ]
+ },
+ {
+  "name": "inline_references_enforced",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p3 (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO p3 VALUES (1)"
+   },
+   {
+    "sql": "CREATE TABLE c3 (id INT PRIMARY KEY, pid INT REFERENCES p3 (id))"
+   },
+   {
+    "sql": "INSERT INTO c3 VALUES (1, 999)"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM c3"
+   },
+   {
+    "sql": "DELETE FROM p3"
+   }
+  ]
+ },
+ {
+  "name": "md5_sha1_removed",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT MD5('a')"
+   },
+   {
+    "sql": "SELECT SHA1('a')"
+   },
+   {
+    "sql": "SELECT SHA2('a', 256)"
+   },
+   {
+    "sql": "SELECT SHA('a')"
+   }
+  ]
+ },
+ {
+  "name": "reserved_words",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE qualify (id INT)"
+   },
+   {
+    "sql": "CREATE TABLE parallel (manual INT)"
+   },
+   {
+    "sql": "SELECT 1 AS qualify"
+   },
+   {
+    "sql": "SELECT 1 AS manual"
+   },
+   {
+    "sql": "CREATE TABLE `qualify` (id INT)"
+   }
+  ]
+ },
+ {
+  "name": "vector_type_and_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE emb (id INT PRIMARY KEY, v VECTOR(3))"
+   },
+   {
+    "sql": "INSERT INTO emb VALUES (1, STRING_TO_VECTOR('[1,2,3]'))"
+   },
+   {
+    "sql": "SELECT id, VECTOR_TO_STRING(v), VECTOR_DIM(v) FROM emb"
+   },
+   {
+    "sql": "SELECT VECTOR_TO_STRING(STRING_TO_VECTOR('[1 ,2 ]'))"
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v1 AS SELECT 1 AS a"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v1 AS SELECT 2 AS a"
+   },
+   {
+    "sql": "SELECT a FROM v1"
+   },
+   {
+    "sql": "CREATE OR REPLACE VIEW IF NOT EXISTS v1 AS SELECT 3 AS a"
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_standard_syntax",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE r (a INT, b INT, c INT)"
+   },
+   {
+    "sql": "INSERT INTO r VALUES (1, 1, 10), (1, 2, 20), (2, 1, 5)"
+   },
+   {
+    "sql": "SELECT a, b, SUM(c) AS s FROM r GROUP BY ROLLUP (a, b) ORDER BY a, b"
+   },
+   {
+    "sql": "SELECT a, SUM(c) AS s FROM r GROUP BY a WITH ROLLUP"
+   }
+  ]
+ },
+ {
+  "name": "derived_table_three_part_name",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT dt.a FROM (SELECT 1 AS a) AS dt"
+   },
+   {
+    "sql": "SELECT DATABASE() IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "name": "removed_system_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT @@have_ssl"
+   },
+   {
+    "sql": "SELECT @@have_openssl"
+   },
+   {
+    "sql": "SELECT @@old"
+   },
+   {
+    "sql": "SELECT @@new"
+   },
+   {
+    "sql": "SELECT @@show_old_temporals"
+   },
+   {
+    "sql": "SELECT @@avoid_temporal_upgrade"
+   },
+   {
+    "sql": "SELECT @@default_authentication_plugin"
+   },
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "SELECT @@explain_json_format_version"
+   },
+   {
+    "sql": "SELECT @@innodb_log_file_size IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "name": "removed_replication_statements",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SHOW MASTER STATUS"
+   },
+   {
+    "sql": "SHOW BINARY LOG STATUS"
+   },
+   {
+    "sql": "SHOW SLAVE STATUS"
+   },
+   {
+    "sql": "SHOW REPLICA STATUS"
+   }
+  ]
+ },
+ {
+  "name": "version_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT VERSION() LIKE '8.0.%', VERSION() LIKE '8.4.%', VERSION() LIKE '9.7.%'"
+   },
+   {
+    "sql": "SELECT VERSION_WITH_UPDATE() IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_offset",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT (SELECT 1 LIMIT 1 OFFSET 10) AS x"
+   },
+   {
+    "sql": "SELECT (SELECT 1 LIMIT 1 OFFSET 0) AS y"
+   }
+  ]
+ },
+ {
+  "name": "count_window_over_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE w (a INT)"
+   },
+   {
+    "sql": "INSERT INTO w VALUES (1), (2), (2)"
+   },
+   {
+    "sql": "SELECT a, COUNT(a) OVER () AS n FROM w GROUP BY a WITH ROLLUP ORDER BY a"
+   }
+  ]
+ },
+ {
+  "name": "lpad_rpad_empty_pad",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT LPAD('hi', 5, '') AS l, RPAD('hi', 5, '') AS r, LPAD('hello', 3, '') AS l_cut"
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_accents",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT INSTR('caf\u00e9', 'E') AS i, LOCATE('E', 'caf\u00e9') AS l, 'caf\u00e9' = 'cafe' AS eq, POSITION('E' IN 'caf\u00e9') AS p"
+   }
+  ]
+ },
+ {
+  "name": "constraint_check_order",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p4 (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO p4 VALUES (1)"
+   },
+   {
+    "sql": "CREATE TABLE c4 (id INT PRIMARY KEY, pid INT, u VARCHAR(10) UNIQUE, FOREIGN KEY (pid) REFERENCES p4 (id))"
+   },
+   {
+    "sql": "INSERT INTO c4 VALUES (1, 1, 'dup')"
+   },
+   {
+    "sql": "INSERT INTO c4 (id, pid, u) VALUES (2, 99, 'dup')"
+   },
+   {
+    "sql": "INSERT INTO c4 (id, pid, u) VALUES (1, 99, 'new')"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_syntax_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE d (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (1), (2), (3)"
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS id FROM d ORDER BY id LIMIT 1"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS()"
+   },
+   {
+    "sql": "CREATE TABLE z (a INT(5) ZEROFILL, b FLOAT(7,2))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT 1 && 1, 0 || 1"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_utf8_as_utf8mb4",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET SESSION sql_mode = CONCAT(@@sql_mode, ',INTERPRET_UTF8_AS_UTF8MB4')"
+   },
+   {
+    "sql": "SELECT @@sql_mode LIKE '%INTERPRET_UTF8_AS_UTF8MB4%'"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_and_new_json",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID('{\"type\":\"object\"}', '{}') AS ok1, JSON_SCHEMA_VALID('{\"type\":\"array\"}', '{}') AS ok2"
+   }
+  ]
+ }
+]

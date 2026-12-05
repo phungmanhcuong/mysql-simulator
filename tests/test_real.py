@@ -12,16 +12,20 @@ FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "m
           # its misses are listed in docs/limits.md, not fixed
           "holdout_a.json": 0.9, "holdout_b.json": 0.9,
           "fixes_0_2_1.json": 0.85}
+# the file of what differs between the versions (0.3.0): the binary log position and a window function over ROLLUP
+# are not simulated; on 9.7 REPLACE does not cascade to child rows, which SQLite does
+VERSION_FLOORS = {("8.0", "versions_0_3.json"): 0.9, ("8.4", "versions_0_3.json"): 0.9, ("9.7", "versions_0_3.json"): 0.9}
 
 
-@pytest.mark.parametrize("name", scenario_files())
-def test_scenarios_agree_with_the_real_server(name):
-    real = load("real", name)
+@pytest.mark.parametrize("version,name", scenario_files())
+def test_scenarios_agree_with_the_real_server(version, name):
+    real = load(f"real@{version}", name)
     scenarios = {s["name"]: s for s in load("scenarios", name)}
-    rows = [sqllab.compare(scenarios[r["name"]], r, replay(scenarios[r["name"]])) for r in real]
+    rows = [sqllab.compare(scenarios[r["name"]], r, replay(scenarios[r["name"]], version)) for r in real]
     failing = [r["name"] for r in rows if not r["agrees"]]
     share = 1 - len(failing) / len(rows)
-    assert share >= FLOORS.get(name, 0.0), f"{len(failing)} of {len(rows)} scenarios differ from the real server: {failing[:8]}"
+    floor = VERSION_FLOORS.get((version, name), FLOORS.get(name, 0.0))
+    assert share >= floor, f"MySQL {version}: {len(failing)} of {len(rows)} scenarios differ from the real server: {failing[:8]}"
     steps = [s for r in rows for s in r["steps"]]
     floor = {"fixes_0_2_1.json": 0.9}.get(name, 0.85 if name.startswith("holdout") else 0.9)   # measured
     assert sum(s["outcome"] for s in steps) / len(steps) >= floor
@@ -29,7 +33,7 @@ def test_scenarios_agree_with_the_real_server(name):
 
 def test_the_comparison_can_fail():
     """A recording with one changed value, row count or error code is reported as a difference."""
-    real = load("real", "base.json")
+    real = load("real@8.0", "base.json")
     scenarios = {s["name"]: s for s in load("scenarios", "base.json")}
     total = caught = 0
     for r in real:
