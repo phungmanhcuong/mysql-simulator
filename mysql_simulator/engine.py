@@ -558,6 +558,7 @@ class Database:
                     raise errors.make(1146, f"Table '{self.name}.{table.name}' doesn't exist")
             raise self._missing
         self._values_defaults(tree)
+        self._self_cascade(tree)
         plain_insert = isinstance(tree, exp.Insert) and not replace and not tree.args.get("conflict") and \
             not re.match(r"(?is)INSERT\s+IGNORE", stripped)
         self.state["stmt"] = "insert" if plain_insert else ""
@@ -1229,13 +1230,14 @@ class Database:
                 ref = fk.args["reference"]
                 target = ref.find(exp.Table).name
                 if target != name:                              # a table may reference itself
-                    self._need(target)
+                    self._parent_exists(target)
                 meta["fks"].append(target)
-                if not isinstance(ref.this, exp.Schema):        # MySQL needs the referenced columns written out
+                if not isinstance(ref.this, exp.Schema) and self.major < (9, 0):     # 8.x needs the columns written
                     label = item.name if isinstance(item, exp.Constraint) and item.name else f"{name}_ibfk_1"
                     raise errors.make(1239, f"Incorrect foreign key definition for '{label}': Key reference and table "
                                             "reference don't match")
-                ref_cols = [i.name for i in ref.this.expressions]
+                ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else \
+                    list(meta["pk"] if target == name else self.meta[target]["pk"])
                 meta.setdefault("fk_defs", []).append(([c.name for c in fk.expressions], target, list(ref_cols)))
                 meta.setdefault("fk_names", []).append(item.name if isinstance(item, exp.Constraint) and item.name else None)
                 meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
@@ -1249,7 +1251,7 @@ class Database:
         for column, ref in inline_fks:                 # 9.x: REFERENCES on a column is a foreign key
             target = ref.find(exp.Table).name
             if target != name:
-                self._need(target)
+                self._parent_exists(target)
             meta["fks"].append(target)
             ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else \
                 (meta["pk"] if target == name else self.meta[target]["pk"])
@@ -1264,6 +1266,8 @@ class Database:
             if given is None:
                 auto_number += 1
                 names[i] = f"{name}_ibfk_{auto_number}"
+        self._compatible_keys(name, cols, meta)
+        self._action_rules(name, cols, meta, tree)
         self._standard_keys(name, meta.get("fk_defs", []), cols, meta)
         if self.major >= (9, 6):              # 9.x checks a foreign key after NOT NULL and CHECK, before unique keys
             keys = [list(meta.get("pk") or [])] + [list(k) for k in meta.get("unique", {})]
@@ -1445,6 +1449,77 @@ class Database:
             if kind in ("FLOAT", "DOUBLE") and len(params) == 2:
                 self.warnings.append(("Warning", 1681, "Specifying number of digits for floating point data types is "
                                       "deprecated and will be removed in a future release."))
+
+    def _action_rules(self, table: str, cols: dict, meta: dict, tree):
+        """1830: a NOT NULL column under SET NULL; 3823: a CHECK on a column a referential action changes."""
+        names = meta.get("fk_names") or []
+        options = meta.get("fk_options") or []
+        for n, (child, _, _) in enumerate(meta.get("fk_defs") or [], 1):
+            text = (options[n - 1] if len(options) >= n else "") or ""
+            label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
+            if re.search(r"(?i)SET\s+NULL", text):
+                for c in child:
+                    if c in meta.get("notnull", set()) or c in (meta.get("pk") or []):
+                        raise errors.make(1830, f"Column '{c}' cannot be NOT NULL: needed in a foreign key constraint "
+                                                f"'{label}' SET NULL")
+            if re.search(r"(?i)CASCADE|SET\s+NULL|SET\s+DEFAULT", text):
+                checks = [(item.name, item.expressions[0].this) for item in tree.this.expressions
+                          if isinstance(item, exp.Constraint) and item.expressions and
+                          isinstance(item.expressions[0], exp.CheckColumnConstraint)]
+                checks += [(None, item.this) for item in tree.this.expressions if isinstance(item, exp.CheckColumnConstraint)]
+                for k, (check_name, expression) in enumerate(checks, 1):
+                    used = {c.name for c in expression.find_all(exp.Column)}
+                    for c in child:
+                        if c in used:
+                            raise errors.make(3823, f"Column '{c}' cannot be used in a check constraint "
+                                                    f"'{check_name or f'{table}_chk_{k}'}': needed in a foreign key "
+                                                    f"constraint '{label}' referential action.")
+
+    def _self_cascade(self, tree):
+        """InnoDB does not cascade an UPDATE of a key into rows of the same table: 1451 when such rows exist."""
+        if not isinstance(tree, exp.Update) or not isinstance(tree.this, exp.Table) or tree.this.name not in self.meta:
+            return
+        table = tree.this.name
+        changed = {eq.this.name for eq in tree.expressions}
+        for n, (child, target, refs) in enumerate(self.meta[table].get("fk_defs") or [], 1):
+            if target != table or not changed & set(refs) or self._blocks(table, n, "UPDATE"):
+                continue
+            where = tree.args.get("where")
+            condition = where.this.sql(dialect="mysql") if where is not None else "1"
+            saved = list(self.warnings)
+            try:
+                rows = self._execute(f"SELECT {', '.join('`' + r + '`' for r in refs)} FROM `{table}` WHERE {condition}")[1]
+            finally:
+                self.warnings[:] = saved
+            for row in rows:
+                test = " AND ".join(f'"{c}" = ?' for c in child)
+                if self.db.execute(f'SELECT 1 FROM "{table}" WHERE {test} LIMIT 1', list(row)).fetchone():
+                    raise errors.make(1451, "Cannot delete or update a parent row: a foreign key constraint fails (`"
+                                      + self.name + "`.`" + table + "`, " + self._fk_clause(table, n) + ")")
+
+    def _parent_exists(self, target: str):
+        if target not in self.schema and str(self.sysvars.get("foreign_key_checks", 1)) not in ("0", "OFF"):
+            raise errors.make(1824, f"Failed to open the referenced table '{target}'")
+
+    def _compatible_keys(self, table: str, cols: dict, meta: dict):
+        """3780: a foreign key's columns must have the types of the columns they reference (integers: the same type
+        and sign; decimals: the same precision and scale; dates: the same type)."""
+        def shape(col):
+            text = re.sub(r"\(\d+\)", "", str(getattr(col, "sqltype", "") or "")).lower().replace("integer", "int")
+            text = text.replace(" zerofill", "")
+            if col.kind in (TEXT,):
+                return ("text",)
+            return (col.kind, text)
+        for n, (child, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
+            parent_cols = cols if target == table else self.schema.get(target, {})
+            for c, r in zip(child, refs):
+                a, b = cols.get(c), parent_cols.get(r)
+                if a is None or b is None:
+                    continue
+                if shape(a) != shape(b):
+                    label = (meta.get("fk_names") or [None] * n)[n - 1] or f"{table}_ibfk_{n}"
+                    raise errors.make(3780, f"Referencing column '{c}' and referenced column '{r}' in foreign key "
+                                            f"constraint '{label}' are incompatible.")
 
     def _standard_keys(self, table: str, fk_defs: list, cols: dict, meta: dict):
         """From 8.4 a foreign key must reference the whole primary key or a unique key of its parent (6125)."""
