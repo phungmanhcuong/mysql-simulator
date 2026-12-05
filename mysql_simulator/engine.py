@@ -2327,6 +2327,26 @@ class Database:
                 if now is not None and now[0] != new:
                     self.warnings.append(("Warning", 1062, f"Duplicate entry '{new}' for key '{table}.{keys[0][1]}'"))
             return None, [], len(set(after) - set(before))
+        order = tree.args.get("order")
+        if order is not None and tree.args.get("limit") is None and not re.search(r"\bLIMIT\b", sql, re.I):
+            # MySQL changes the rows in the ORDER BY order and checks keys row by row: shifting a unique column by one
+            # works in the right direction. Each row is updated on its own, in that order.
+            keys = ", ".join(self._expr(o.this, sources) + (" DESC" if o.args.get("desc") else "") for o in order.expressions)
+            try:
+                rids = [r[0] for r in self.db.execute(f'SELECT rowid FROM "{table}" WHERE {cond}1 ORDER BY {keys}').fetchall()]
+            except sqlite3.Error as e:
+                raise self._translate(e, tree) from None
+            joiner = " AND " if re.search(r"\bWHERE\b", sql, re.I) else " WHERE "
+            self.db.execute('SAVEPOINT "update_in_order"')        # the statement stays one: all rows or none
+            try:
+                for rid in rids:
+                    self._sqlite(f"{sql}{joiner}rowid = {int(rid)}", tree)
+            except Exception:
+                self.db.execute('ROLLBACK TO "update_in_order"')
+                self.db.execute('RELEASE "update_in_order"')
+                raise
+            self.db.execute('RELEASE "update_in_order"')
+            return None, [], changed
         self._sqlite(sql, tree)
         return None, [], changed
 

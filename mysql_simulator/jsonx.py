@@ -169,6 +169,16 @@ def install(db, fn):
                         parent[last] = json.loads(new)
                 elif mode != "replace":
                     parent.append(json.loads(new))
+            elif isinstance(last, int) and len(steps) >= 2:      # a value that is not an array is wrapped in one
+                ok2, holder = walk(root, steps[:-2])
+                key = steps[-2]
+                if not ok2:
+                    continue
+                if last == 0:
+                    if mode != "insert":
+                        holder[key] = json.loads(new)
+                elif mode != "replace":
+                    holder[key] = [parent, json.loads(new)]
         return dumps(root)
 
     def remove(doc, *paths):

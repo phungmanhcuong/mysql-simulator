@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format is based on
   action against the table as it was (a MODIFY of a name a RENAME COLUMN creates in the same statement is error
   1054); `SELECT .. INTO @var` sets the variables, with warning 1329 when no row is found; `SET @a = .., @b = @a`
   computes every value before assigning any.
+- `UPDATE .. ORDER BY` changes the rows in that order, so a unique column can be shifted by one, and stays all or
+  nothing; `JSON_SET` and `JSON_INSERT` on `$.a[1]` wrap a value that is not an array, as MySQL does.
 
 ## [0.2.0] - 2026-12-05
 
