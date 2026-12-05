@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format is based on
   or BLOB column without a length is error 1170.
 - `EXCEPT` and `INTERSECT` (MySQL 8.0.31 and later), with distinct rows as MySQL gives them; `EXCEPT ALL` and
   `INTERSECT ALL` are not simulated.
+- An ENUM compared with a number compares its position; `RENAME TABLE a TO b, c TO d` with several pairs; a value
+  outside the TIMESTAMP range (1970-01-01 00:00:01 to 2038-01-19 03:14:07) is error 1292; `ALTER TABLE` checks every
+  action against the table as it was (a MODIFY of a name a RENAME COLUMN creates in the same statement is error
+  1054); `SELECT .. INTO @var` sets the variables, with warning 1329 when no row is found; `SET @a = .., @b = @a`
+  computes every value before assigning any.
 
 ## [0.2.0] - 2026-12-05
 

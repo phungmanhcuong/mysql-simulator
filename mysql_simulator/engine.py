@@ -430,6 +430,18 @@ class Database:
         if done is not None:
             return done
         shown = stripped
+        into = re.match(r"(?is)(SELECT\s.+?)\s+INTO\s+(@\w+(?:\s*,\s*@\w+)*)\s+(FROM\s.+)", stripped)
+        if into:                          # SELECT .. INTO @a, @b: the variables take the row; none found is warning 1329
+            names = [n.strip()[1:].lower() for n in into.group(2).split(",")]
+            _, rows, _ = self._execute(into.group(1) + " " + into.group(3))
+            if len(rows) > 1:
+                raise errors.make(1172, "Result consisted of more than one row")
+            if rows:
+                for name, value in zip(names, rows[0]):
+                    self.uservars[name] = value
+            else:
+                self.warnings.append(("Warning", 1329, "No data - zero rows fetched, selected, or processed"))
+            return None, [], len(rows)
         stripped = self._variables(stripped)
         for lit in re.findall(r"'((?:[^'\\]|\\.)*%[a-zA-Z](?:[^'\\]|\\.)*)'", stripped):
             try:
@@ -548,10 +560,12 @@ class Database:
 
     def _session(self, text: str):
         """SET, SHOW COLUMNS / INDEX / DATABASES, DESCRIBE, RENAME TABLE: statements about the session or the schema."""
-        m = re.fullmatch(r"(?is)RENAME\s+TABLE\s+`?(\w+)`?\s+TO\s+`?(\w+)`?", text)
-        if m:
+        m = re.fullmatch(r"(?is)RENAME\s+TABLE\s+(.+)", text)
+        pairs = re.findall(r"`?(\w+)`?\s+TO\s+`?(\w+)`?", m.group(1), re.I) if m else []
+        if m and pairs and len(pairs) == m.group(1).count(",") + 1:     # several renames, done in order, as one
             self.commit()
-            self._rename_table(m.group(1), m.group(2))
+            for old, new in pairs:
+                self._rename_table(old, new)
             return NO_TX
         m = re.fullmatch(r"(?is)SHOW\s+(FULL\s+)?TABLES(\s+LIKE\s+'([^']*)')?", text)
         if m:
@@ -591,6 +605,7 @@ class Database:
         body = m.group(1).strip()
         if re.match(r"(?is)(NAMES|CHARACTER\s+SET|CHARSET)\b", body) or re.match(r"(?is)((GLOBAL|SESSION)\s+)?TRANSACTION\b", body):
             return NO_TX
+        later = []
         for part in re.split(r",(?=(?:[^']*'[^']*')*[^']*$)(?![^()]*\))", body):
             assign = re.fullmatch(r"(?is)\s*(@@(?:session\.|global\.|local\.)?|(?:GLOBAL|SESSION|LOCAL)\s+|@)?`?(\w+)`?\s*:?=\s*(.+?)\s*", part)
             if not assign:
@@ -599,8 +614,8 @@ class Database:
             evaluated = value.strip("'") if re.fullmatch(r"\w+", value) and not re.fullmatch(r"\d+|NULL|TRUE|FALSE|ON|OFF|DEFAULT", value, re.I) \
                 else self._execute("SELECT " + ("1" if value.upper() == "ON" else "0" if value.upper() == "OFF" else
                                                   "NULL" if value.upper() == "DEFAULT" else value))[1][0][0]
-            if prefix == "@":
-                self.uservars[name.lower()] = evaluated
+            if prefix == "@":             # every value of the SET is computed before any variable is assigned (recorded)
+                later.append((name.lower(), evaluated))
                 continue
             if name.lower() not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{name}'")
@@ -608,6 +623,7 @@ class Database:
             if name.lower() == "autocommit":
                 self.commit()
                 self.autocommit = bool(evaluated) and str(evaluated) != "0"
+        self.uservars.update(dict(later))
         return NO_TX
 
     def _variables(self, text: str) -> str:
@@ -1148,6 +1164,12 @@ class Database:
         table = tree.this.name
         self._need(table)
         count = 0
+        for action in tree.args.get("actions") or []:      # every action is checked against the table as it was
+            if isinstance(action, exp.ModifyColumn):
+                old = action.args.get("rename_from")
+                old = old.name if old is not None else action.this.name
+                if old not in self.schema[table]:
+                    raise errors.make(1054, f"Unknown column '{old}' in '{table}'")
         for action in tree.args.get("actions") or []:
             meta = self.meta[table]
             defs = meta.get("defs", [])
@@ -1524,6 +1546,11 @@ class Database:
                     holder = exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier("_q")))
                     return exp.Subquery(this=exp.Select(expressions=[call("my_scalar", exp.column("_v"))],
                                                         from_=exp.From(this=holder)))
+            if isinstance(node, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)):
+                for key, other in (("this", "expression"), ("expression", "this")):     # ENUM against a number: its position
+                    o = node.args[other]
+                    if enum_index(node.args[key]) is not None and isinstance(o, exp.Literal) and not o.is_string:
+                        node.set(key, enum_index(node.args[key]))
             if isinstance(node, (exp.Add, exp.Sub, exp.Mul)):
                 for key in ("this", "expression"):
                     side = node.args[key]
@@ -2150,6 +2177,8 @@ class Database:
             return call("my_int_in", value)
         if col.kind == DATE:
             return call("my_date_in", value)
+        if col.kind == TS and (col.sqltype or "").startswith("timestamp"):      # TIMESTAMP ends in January 2038
+            return call("my_timestamp_in", value, exp.Literal.string(name))
         if col.kind == TS:
             return call("my_stamp_in", value)
         if col.kind == JSON:

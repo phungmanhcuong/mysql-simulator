@@ -605,5 +605,15 @@ def install(db, state):
     fn("my_int_in", 1, int_in)
     fn("my_date_in", 1, date_in)
     fn("my_stamp_in", 1, stamp_in)
+
+    def timestamp_in(v, column):
+        out = stamp_in(v)
+        text = str(out) if out is not None else None
+        if text and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?", text) and \
+                not "1970-01-01 00:00:01" <= text[:19] <= "2038-01-19 03:14:07":
+            fail(1292, f"Incorrect datetime value: '{v}' for column '{column}' at row 1")
+        return out
+
+    fn("my_timestamp_in", 2, timestamp_in)
     fn("my_timediff", 2, timediff)
     fn("my_fixed", 2, lambda v, scale: fmt(v, scale))
