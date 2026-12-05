@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format is based on
 - From a new hand-written file recorded on MySQL 8.0 (`fixes_0_2_1.json`): a multi-row INSERT takes one
   AUTO_INCREMENT value per row up front and gives them only to rows that go in (ON DUPLICATE KEY UPDATE, INSERT
   IGNORE); `LAST_INSERT_ID` is the first id used, also after REPLACE; `||` and `&&` give warning 1287, and a string in
-  a logical operator is read as a number with warning 1292. INSERT IGNORE stores a DECIMAL out of range as the largest value that fits, with warning 1264. A JSON value compared with TRUE, a number or a string is equal only to a value of its own JSON type; ORDER BY a JSON value sorts null, numbers, strings, objects, arrays, booleans, as MySQL does. `x op ALL (subquery)` and `x op ANY (subquery)` with MySQL's NULL rules; `EXCEPT ALL` and `INTERSECT ALL` keep duplicates.
+  a logical operator is read as a number with warning 1292. INSERT IGNORE stores a DECIMAL out of range as the largest value that fits, with warning 1264. A JSON value compared with TRUE, a number or a string is equal only to a value of its own JSON type; ORDER BY a JSON value sorts null, numbers, strings, objects, arrays, booleans, as MySQL does. `x op ALL (subquery)` and `x op ANY (subquery)` with MySQL's NULL rules; `EXCEPT ALL` and `INTERSECT ALL` keep duplicates. RANGE window frames with an INTERVAL in days, weeks, hours, minutes or seconds over dates.
 
 ## [0.2.1] - 2026-12-05
 

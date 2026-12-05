@@ -1555,6 +1555,24 @@ class Database:
                     holder = exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier("_q")))
                     return exp.Subquery(this=exp.Select(expressions=[call("my_scalar", exp.column("_v"))],
                                                         from_=exp.From(this=holder)))
+            spec = node.args.get("spec") if isinstance(node, exp.Window) else None
+            if spec is not None and str(spec.args.get("kind") or "").upper() == "RANGE" and \
+                    any(isinstance(spec.args.get(k), exp.Interval) for k in ("start", "end")):
+                # RANGE frames over dates: SQLite takes numeric offsets, so the key becomes a day number
+                days = {"DAY": 1, "WEEK": 7, "HOUR": 1 / 24, "MINUTE": 1 / 1440, "SECOND": 1 / 86400}
+                fits = True
+                for k in ("start", "end"):
+                    iv = spec.args.get(k)
+                    if isinstance(iv, exp.Interval):
+                        unit = (iv.args.get("unit").name if iv.args.get("unit") is not None else "DAY").upper()
+                        if unit not in days:
+                            fits = False
+                            break
+                        spec.set(k, exp.Literal.number(float(iv.this.name) * days[unit]))
+                order = node.args.get("order")
+                if fits and order is not None:
+                    for o in order.expressions:
+                        o.set("this", exp.Anonymous(this="julianday", expressions=[o.this.copy()]))
             if isinstance(node, (exp.Except, exp.Intersect)) and node.args.get("distinct") is False:
                 # EXCEPT ALL / INTERSECT ALL: number the copies of each row, so the plain operator keeps the right count
                 names = [s.alias_or_name for s in node.this.selects] if isinstance(node.this, exp.Select) else []
