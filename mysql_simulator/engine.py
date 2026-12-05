@@ -1619,6 +1619,13 @@ class Database:
                                          exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(1))
                 return exp.Case(ifs=[exp.If(this=rows(cmp.copy()), true=exp.Literal.number(1)),
                                      exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(0))
+            if isinstance(node, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)):
+                for key, other in (("this", "expression"), ("expression", "this")):
+                    o = node.args[other]
+                    if typer.of(node.args[key])[0] in (DATE, TS) and isinstance(o, exp.Literal) and o.is_string \
+                            and o.name.startswith("0000-00-00"):       # strict mode: the zero date is not a date
+                        raise errors.make(1525, f"Incorrect {'DATE' if typer.of(node.args[key])[0] == DATE else 'DATETIME'} "
+                                                f"value: '{o.name}'")
             if isinstance(node, (exp.EQ, exp.NEQ)) and typer.of(node.this)[0] == JSON and typer.of(node.expression)[0] == JSON:
                 same = call("my_json_same", node.this, node.expression)           # two JSON values
                 return same if isinstance(node, exp.EQ) else exp.Not(this=same)
