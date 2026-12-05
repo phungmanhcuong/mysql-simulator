@@ -93,10 +93,8 @@ def show_create(db, table: str) -> str:
             label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
             lines.append(f"  KEY `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
             keys.append(list(cols))
-    options = meta.get("fk_options") or []
     for n in range(1, len(meta.get("fk_defs") or []) + 1):
-        extra = options[n - 1] if len(options) >= n else ""
-        lines.append("  " + db._fk_clause(table, n) + (" " + extra if extra else ""))
+        lines.append("  " + db._fk_clause(table, n))
     for k, (label, expression) in enumerate(checks, 1):
         lines.append(f"  CONSTRAINT `{label or f'{table}_chk_{k}'}` CHECK (("
                      + expression.sql(dialect="mysql", identify=True) + "))")

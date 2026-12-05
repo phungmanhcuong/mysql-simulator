@@ -997,10 +997,30 @@ class Database:
         names = meta.get("fk_names") or []
         label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
         return (f"CONSTRAINT `{label}` FOREIGN KEY (" + ", ".join(f"`{c}`" for c in cols) + f") REFERENCES `{target}` ("
-                + ", ".join(f"`{c}`" for c in refs) + ")")
+                + ", ".join(f"`{c}`" for c in refs) + ")" + self._fk_actions(table, n))
 
-    def _parent_row_message(self, table: str) -> str:
-        """Error 1451 as MySQL words it: the first child table whose foreign key references the table."""
+    def _fk_actions(self, table: str, n: int) -> str:
+        """ ON DELETE x ON UPDATE y, in that order, as written (MySQL leaves out what was not written)."""
+        options = self.meta[table].get("fk_options") or []
+        text = (options[n - 1] if len(options) >= n else "") or ""
+        found = {}
+        for verb, action in re.findall(r"(?i)ON\s+(DELETE|UPDATE)\s+(SET\s+NULL|SET\s+DEFAULT|NO\s+ACTION|CASCADE|RESTRICT)",
+                                       text):
+            found[verb.upper()] = re.sub(r"\s+", " ", action.upper())
+        return "".join(f" ON {verb} {found[verb]}" for verb in ("DELETE", "UPDATE") if verb in found)
+
+    def _blocks(self, table: str, n: int, verb: str) -> bool:
+        """Whether a foreign key refuses (rather than cascades) a DELETE or UPDATE of its parent row."""
+        action = re.search(r"ON " + verb + r" (\w+(?: \w+)?)", self._fk_actions(table, n))
+        return action is None or action.group(1) in ("RESTRICT", "NO ACTION")
+
+    def _parent_row_message(self, table: str, verb: str = "DELETE") -> str:
+        """Error 1451 as MySQL words it: the first child foreign key that refuses the change (not one that cascades)."""
+        for child, meta in self.meta.items():
+            for n, (cols, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
+                if target == table and self._blocks(child, n, verb):
+                    return ("Cannot delete or update a parent row: a foreign key constraint fails (`" + self.name + "`.`"
+                            + child + "`, " + self._fk_clause(child, n) + ")")
         for child, meta in self.meta.items():
             for n, (cols, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
                 if target == table:
@@ -1208,9 +1228,14 @@ class Database:
                     raise errors.NotSimulated(f"constraint {item.sql(dialect='mysql')} is not simulated")
                 ref = fk.args["reference"]
                 target = ref.find(exp.Table).name
-                self._need(target)
+                if target != name:                              # a table may reference itself
+                    self._need(target)
                 meta["fks"].append(target)
-                ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else self.meta[target]["pk"]
+                if not isinstance(ref.this, exp.Schema):        # MySQL needs the referenced columns written out
+                    label = item.name if isinstance(item, exp.Constraint) and item.name else f"{name}_ibfk_1"
+                    raise errors.make(1239, f"Incorrect foreign key definition for '{label}': Key reference and table "
+                                            "reference don't match")
+                ref_cols = [i.name for i in ref.this.expressions]
                 meta.setdefault("fk_defs", []).append(([c.name for c in fk.expressions], target, list(ref_cols)))
                 meta.setdefault("fk_names", []).append(item.name if isinstance(item, exp.Constraint) and item.name else None)
                 meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
@@ -1223,9 +1248,11 @@ class Database:
                 raise errors.NotSimulated(f"table element {item.sql(dialect='mysql')} is not simulated")
         for column, ref in inline_fks:                 # 9.x: REFERENCES on a column is a foreign key
             target = ref.find(exp.Table).name
-            self._need(target)
+            if target != name:
+                self._need(target)
             meta["fks"].append(target)
-            ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else self.meta[target]["pk"]
+            ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else \
+                (meta["pk"] if target == name else self.meta[target]["pk"])
             meta.setdefault("fk_defs", []).append(([column], target, list(ref_cols)))
             meta.setdefault("fk_names", []).append(None)
             meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
@@ -1275,6 +1302,81 @@ class Database:
                 return 0
         return 1
 
+    def _replace_blocked(self, table: str, tree):
+        """REPLACE deletes the rows its new rows collide with: 1451 when a child row refuses that delete."""
+        if not isinstance(tree.expression, exp.Values) or str(self.sysvars.get("foreign_key_checks", 1)) in ("0", "OFF"):
+            return
+        meta = self.meta[table]
+        listed = [i.name for i in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+        keys = [list(meta.get("pk") or [])] + [list(k) for k in meta.get("unique", {})]
+        for row in tree.expression.expressions:
+            values = dict(zip(listed, row.expressions))
+            for key in [k for k in keys if k]:
+                cells = [values.get(c) for c in key]
+                if any(c is None or not isinstance(c, exp.Literal) for c in cells):
+                    continue
+                where = " AND ".join(f'"{c}" = ?' for c in key)
+                old = self.db.execute(f'SELECT * FROM "{table}" WHERE {where} LIMIT 1',
+                                      [c.name if c.is_string else float(c.name) for c in cells]).fetchone()
+                if old is None:
+                    continue
+                columns = [d[0] for d in self.db.execute(f'SELECT * FROM "{table}" LIMIT 0').description]
+                old = dict(zip(columns, old))
+                for child, cmeta in self.meta.items():
+                    for n, (cols, target, refs) in enumerate(cmeta.get("fk_defs") or [], 1):
+                        if target != table or not self._blocks(child, n, "DELETE"):
+                            continue
+                        where = " AND ".join(f'"{c}" = ?' for c in cols)
+                        if self.db.execute(f'SELECT 1 FROM "{child}" WHERE {where} LIMIT 1', [old[r] for r in refs]).fetchone():
+                            raise errors.make(1451, "Cannot delete or update a parent row: a foreign key constraint fails (`"
+                                              + self.name + "`.`" + child + "`, " + self._fk_clause(child, n) + ")")
+
+    def _row_breaks_fk(self, table: str, tree) -> bool:
+        """Whether a row given as values has no parent for one of its foreign keys."""
+        if not (isinstance(tree, exp.Insert) and isinstance(tree.expression, exp.Values)):
+            return False
+        listed = [i.name for i in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+        for row in tree.expression.expressions:
+            values = dict(zip(listed, row.expressions))
+            for cols, target, refs in self.meta[table].get("fk_defs") or []:
+                cells = [values.get(c) for c in cols]
+                if any(c is None or not isinstance(c, exp.Literal) for c in cells):
+                    continue
+                where = " AND ".join(f'"{r}" = ?' for r in refs)
+                if not self.db.execute(f'SELECT 1 FROM "{target}" WHERE {where} LIMIT 1',
+                                       [c.name if c.is_string else float(c.name) for c in cells]).fetchone():
+                    return True
+        return False
+
+    def _duplicate_value(self, table: str, cols: list, tree):
+        """The key value of error 1062: the first row given as values (or the SET of an UPDATE) whose key is taken."""
+        def text(cell):
+            return cell.name if isinstance(cell, exp.Literal) else None
+        conflict = tree.args.get("conflict") if isinstance(tree, exp.Insert) else None
+        if conflict is not None and conflict.args.get("expressions"):     # the UPDATE branch made the duplicate
+            given = {eq.this.name: text(eq.expression) for eq in conflict.args["expressions"] if isinstance(eq, exp.EQ)}
+            if all(given.get(c) is not None for c in cols):
+                return "-".join(given[c] for c in cols)
+        if isinstance(tree, exp.Insert) and isinstance(tree.expression, exp.Values):
+            listed = [i.name for i in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+            seen = set()
+            for row in tree.expression.expressions:
+                values = dict(zip(listed, row.expressions))
+                cells = [text(values.get(c)) for c in cols]
+                if any(c is None for c in cells):
+                    continue
+                key = tuple(c.lower() for c in cells)
+                where = " AND ".join(f'"{c}" = ?' for c in cols)
+                if key in seen or self.db.execute(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1', cells).fetchone():
+                    return "-".join(cells)
+                seen.add(key)
+            return None
+        if isinstance(tree, exp.Update):
+            given = {eq.this.name: text(eq.expression) for eq in tree.expressions}
+            if all(given.get(c) is not None for c in cols):
+                return "-".join(given[c] for c in cols)
+        return None
+
     def _index_needed(self, table: str, label: str, cols):
         """1553: an index a foreign key needs (its own key on the child side, the key it references on the parent
         side) cannot be dropped while no other index serves."""
@@ -1292,7 +1394,8 @@ class Database:
             for _, target, refs in cmeta.get("fk_defs") or []:
                 if target != table or list(refs) != cols:
                     continue
-                still = any(o == cols for o in others) if self.major >= (8, 4) else \
+                uniques = [list(meta.get("pk") or [])] + [list(k) for k, n in meta["unique"].items() if n != label]
+                still = any(o == cols for o in uniques) if self.major >= (8, 4) else \
                     any(o[:len(cols)] == cols for o in others)
                 if not still:
                     raise errors.make(1553, f"Cannot drop index '{label}': needed in a foreign key constraint")
@@ -2103,7 +2206,10 @@ class Database:
             table, cols = m.group(1), tuple(c.split(".")[-1] for c in m.group(2).split(", "))
             meta = self.meta.get(table, {})
             key = "PRIMARY" if list(cols) == meta.get("pk") else meta.get("unique", {}).get(cols, cols[0])
-            return errors.make(1062, f"Duplicate entry for key '{table}.{key}'")
+            shown = self._duplicate_value(table, list(cols), tree)
+            if shown is None:
+                return errors.make(1062, f"Duplicate entry for key '{table}.{key}'")
+            return errors.make(1062, f"Duplicate entry '{shown}' for key '{table}.{key}'")
         m = re.match(r"NOT NULL constraint failed: (\w+)\.(\w+)", msg)
         if m:
             table, col = m.groups()
@@ -2127,9 +2233,21 @@ class Database:
                 return errors.make(1366, f"Incorrect {kind} value for column '{col}' at row 1")
             return errors.make(3819, f"Check constraint '{label}' is violated.")
         if "FOREIGN KEY constraint failed" in msg:
-            if isinstance(tree, exp.Delete) or getattr(self, "_replacing", False):     # REPLACE deletes the old row
+            child_table = tree.this.this if isinstance(tree, exp.Insert) and isinstance(tree.this, exp.Schema) else tree.this
+            breaks_own = getattr(self, "_replacing", False) and isinstance(child_table, exp.Table) and \
+                child_table.name in self.meta and "fk_defs" in self.meta[child_table.name] and \
+                "(`" in self._child_row_message(child_table.name, tree) and self._row_breaks_fk(child_table.name, tree)
+            if not breaks_own and (isinstance(tree, exp.Delete) or getattr(self, "_replacing", False)):     # REPLACE deletes the old row
                 return errors.make(1451, self._parent_row_message(tree.this.name if isinstance(tree.this, exp.Table)
                                                                   else tree.find(exp.Table).name))
+            if isinstance(tree, exp.Update) and isinstance(tree.this, exp.Table):
+                changed = {eq.this.name for eq in tree.expressions}
+                parent = tree.this.name
+                refused = any(target == parent and changed & set(refs) for m in self.meta.values()
+                              for _, target, refs in m.get("fk_defs") or [])
+                own = any(changed & set(cols) for cols, _, _ in self.meta.get(parent, {}).get("fk_defs") or [])
+                if refused and not own:                  # the key of a parent row changed under its children
+                    return errors.make(1451, self._parent_row_message(parent, "UPDATE"))
             target = tree.this.this if isinstance(tree, exp.Insert) and isinstance(tree.this, exp.Schema) else \
                 (tree.this if isinstance(tree, (exp.Insert, exp.Update)) else None)
             if isinstance(target, exp.Table) and target.name in self.meta:
@@ -2492,6 +2610,8 @@ class Database:
         if replace:
             sql = re.sub(r"^INSERT INTO", "INSERT OR REPLACE INTO", sql)
         rowid_before = self.db.execute("SELECT last_insert_rowid()").fetchone()[0]
+        if replace:
+            self._replace_blocked(table, tree)
         self._replacing = bool(replace)
         try:
             cur = self._sqlite(sql, tree)
