@@ -1258,6 +1258,7 @@ class Database:
             meta.setdefault("fk_defs", []).append(([column], target, list(ref_cols)))
             meta.setdefault("fk_names", []).append(None)
             meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
+            meta.setdefault("fk_inline", set()).add(len(meta["fk_defs"]))     # its index is named after the column
             tail.append(f'FOREIGN KEY ("{column}") REFERENCES "{target}" (' + ", ".join(f'"{c}"' for c in ref_cols) + ")"
                         + "".join(" " + str(o) for o in ref.args.get("options") or []))
         auto_number = 0
@@ -1705,6 +1706,11 @@ class Database:
                 changed = [d for d in defs if not isinstance(d, exp.PrimaryKey)]
                 changed = [self._without_primary(d) if isinstance(d, exp.ColumnDef) else d for d in changed]
                 count = self._rebuild(table, changed)
+            elif isinstance(action, exp.ColumnDef) and self.major >= (9, 0) and any(
+                    isinstance(c.kind, exp.Reference) for c in action.args.get("constraints") or []):
+                if action.name in self.schema[table]:        # 9.x: REFERENCES on the new column is a foreign key
+                    raise errors.make(1060, f"Duplicate column name '{action.name}'")
+                count = self._rebuild(table, defs + [action.copy()])
             elif isinstance(action, exp.ColumnDef):
                 if action.name in self.schema[table]:
                     raise errors.make(1060, f"Duplicate column name '{action.name}'")
@@ -2691,7 +2697,8 @@ class Database:
         try:
             cur = self._sqlite(sql, tree)
         except errors.Error as failed:
-            if first_auto is not None and failed.args[0] in (1406, 1264, 1366, 1265, 1292, 1048):
+            if first_auto is not None and (failed.args[0] in (1406, 1264, 1366, 1265, 1292, 1048) or (
+                    failed.args[0] == 1452 and self.major >= (9, 6))):   # 9.x checks the key before taking an id
                 self.auto[table] = auto_before          # a value that does not fit fails before an id is taken (recorded)
             if first_auto is not None and given and given > 1:    # the first row went in before the statement failed
                 first = tree.copy()

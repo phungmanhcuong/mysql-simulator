@@ -91,6 +91,8 @@ def show_create(db, table: str) -> str:
     for n, (cols, _, _) in enumerate(meta.get("fk_defs") or [], 1):  # the index a foreign key makes for itself
         if not any(k[:len(cols)] == list(cols) for k in keys if k):
             label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
+            if n in meta.get("fk_inline", set()):         # REFERENCES on a column (9.x): the index has its name
+                label = cols[0]
             lines.append(f"  KEY `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
             keys.append(list(cols))
     for n in range(1, len(meta.get("fk_defs") or []) + 1):
