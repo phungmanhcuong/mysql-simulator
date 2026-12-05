@@ -1,0 +1,596 @@
+[
+ {
+  "name": "select_basics",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, email, name, age, active, balance FROM users ORDER BY id"
+   },
+   {
+    "sql": "SELECT count(*), sum(age), avg(age), min(balance), max(balance) FROM users"
+   },
+   {
+    "sql": "SELECT name FROM users WHERE age > 26 ORDER BY name"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE name IS NULL"
+   },
+   {
+    "sql": "SELECT email FROM users ORDER BY age, id"
+   },
+   {
+    "sql": "SELECT email FROM users ORDER BY age DESC, id"
+   },
+   {
+    "sql": "SELECT email FROM users ORDER BY id LIMIT 2 OFFSET 1"
+   },
+   {
+    "sql": "SELECT email FROM users ORDER BY id LIMIT 1, 2"
+   },
+   {
+    "sql": "SELECT DISTINCT active FROM users"
+   },
+   {
+    "sql": "SELECT created FROM users WHERE id = 1"
+   }
+  ]
+ },
+ {
+  "name": "parameters",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT email FROM users WHERE age > %s ORDER BY id",
+    "params": [
+     26
+    ]
+   },
+   {
+    "sql": "SELECT email FROM users WHERE name = %s",
+    "params": [
+     "Bob"
+    ]
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age) VALUES (%s, %s, %s)",
+    "params": [
+     "e@x.io",
+     "Eve",
+     22
+    ]
+   },
+   {
+    "sql": "SELECT name, age FROM users WHERE email = %s",
+    "params": [
+     "e@x.io"
+    ]
+   },
+   {
+    "sql": "SELECT %s + 1 AS n, CONCAT(%s, 'x') AS s",
+    "params": [
+     41,
+     "a"
+    ]
+   },
+   {
+    "sql": "SELECT email FROM users WHERE name = %s",
+    "params": [
+     null
+    ]
+   },
+   {
+    "sql": "SELECT email FROM users WHERE name = %s",
+    "params": [
+     "bob"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_and_rowcount",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('n1@x.io')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO users (email, name) VALUES ('n2@x.io', 'N'), ('n3@x.io', 'M')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "UPDATE users SET age = age + 1 WHERE age IS NOT NULL"
+   },
+   {
+    "sql": "UPDATE users SET name = 'Ann' WHERE id = 1"
+   },
+   {
+    "sql": "DELETE FROM users WHERE email LIKE 'n%'"
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('n4@x.io')"
+   },
+   {
+    "sql": "SELECT id FROM users WHERE email = 'n4@x.io'"
+   },
+   {
+    "sql": "UPDATE users SET name = 'Z' WHERE id = 999"
+   },
+   {
+    "sql": "DELETE FROM users WHERE id = 999"
+   }
+  ]
+ },
+ {
+  "name": "constraints",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "sql": "CREATE TABLE orders (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, total DECIMAL(10,2) NOT NULL, placed DATE NOT NULL, note TEXT, FOREIGN KEY (user_id) REFERENCES users(id))"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed, note) VALUES (1, 20.00, '2024-03-01', 'first'), (1, 5.25, '2024-03-05', NULL), (2, 100, '2024-04-01', 'big'), (3, 7.5, '2024-04-02', 'x')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('a@x.io')"
+   },
+   {
+    "sql": "INSERT INTO users (name) VALUES ('no mail')"
+   },
+   {
+    "sql": "INSERT INTO users (email, age) VALUES ('neg@x.io', -1)"
+   },
+   {
+    "sql": "INSERT INTO users (email, name) VALUES ('long@x.io', REPEAT('x', 51))"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed) VALUES (99, 1, '2024-01-01')"
+   },
+   {
+    "sql": "DELETE FROM users WHERE id = 1"
+   },
+   {
+    "sql": "INSERT INTO users (id, email) VALUES (2, 'dup@x.io')"
+   },
+   {
+    "sql": "INSERT INTO users (email, age) VALUES ('str@x.io', 'abc')"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed) VALUES (1, 1, '2024-02-30')"
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   }
+  ]
+ },
+ {
+  "name": "transactions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('t1@x.io')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('t2@x.io')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('a@x.io')"
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('t3@x.io')"
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   },
+   {
+    "sql": "INSERT INTO users (email) VALUES ('t4@x.io')"
+   },
+   {
+    "sql": "CREATE TABLE t (a INT)"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM users"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "upsert",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT IGNORE INTO users (email, name) VALUES ('a@x.io', 'Again')"
+   },
+   {
+    "sql": "SELECT name FROM users WHERE email = 'a@x.io'"
+   },
+   {
+    "sql": "INSERT INTO users (email, name) VALUES ('a@x.io', 'Again') ON DUPLICATE KEY UPDATE name = VALUES(name)"
+   },
+   {
+    "sql": "SELECT id, name FROM users WHERE email = 'a@x.io'"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age) VALUES ('a@x.io', 'X', 1), ('new@x.io', 'New', 2) ON DUPLICATE KEY UPDATE age = age + VALUES(age)"
+   },
+   {
+    "sql": "SELECT email, name, age FROM users WHERE email IN ('a@x.io', 'new@x.io') ORDER BY email"
+   },
+   {
+    "sql": "REPLACE INTO users (id, email, name) VALUES (2, 'b2@x.io', 'Bob2')"
+   },
+   {
+    "sql": "SELECT id, email, name, age FROM users WHERE id = 2"
+   }
+  ]
+ },
+ {
+  "name": "joins_and_groups",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "sql": "CREATE TABLE orders (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, total DECIMAL(10,2) NOT NULL, placed DATE NOT NULL, note TEXT, FOREIGN KEY (user_id) REFERENCES users(id))"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed, note) VALUES (1, 20.00, '2024-03-01', 'first'), (1, 5.25, '2024-03-05', NULL), (2, 100, '2024-04-01', 'big'), (3, 7.5, '2024-04-02', 'x')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT u.name, o.total FROM users u JOIN orders o ON o.user_id = u.id ORDER BY o.id"
+   },
+   {
+    "sql": "SELECT u.email, count(o.id) AS n, coalesce(sum(o.total), 0) AS total FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.email ORDER BY u.email"
+   },
+   {
+    "sql": "SELECT user_id, sum(total) FROM orders GROUP BY user_id HAVING sum(total) > 10 ORDER BY user_id"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE id IN (SELECT user_id FROM orders WHERE total > 50)"
+   },
+   {
+    "sql": "SELECT email FROM users u WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)"
+   },
+   {
+    "sql": "WITH big AS (SELECT user_id, sum(total) AS t FROM orders GROUP BY user_id) SELECT u.name, big.t FROM big JOIN users u ON u.id = big.user_id ORDER BY big.t DESC"
+   },
+   {
+    "sql": "SELECT name, total, row_number() OVER (PARTITION BY user_id ORDER BY total DESC) AS rn FROM orders JOIN users ON users.id = orders.user_id ORDER BY orders.id"
+   },
+   {
+    "sql": "SELECT 1 AS n UNION SELECT 1 UNION ALL SELECT 2 ORDER BY n"
+   },
+   {
+    "sql": "SELECT name, GROUP_CONCAT(total ORDER BY total SEPARATOR '|') FROM orders JOIN users ON users.id = user_id GROUP BY name ORDER BY name"
+   }
+  ]
+ },
+ {
+  "name": "types_and_arithmetic",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT 1 + 1 AS i, 7 / 2 AS d, 7 DIV 2 AS q, 7 % 3 AS m, POW(2, 10) AS p, 1 / 0 AS z, 7 / 3 AS t"
+   },
+   {
+    "sql": "SELECT CAST('42' AS SIGNED) AS i, CAST(42 AS CHAR) AS t, CAST('2024-02-29' AS DATE) AS d, CAST('1.50' AS DECIMAL(5,2)) AS n"
+   },
+   {
+    "sql": "SELECT CAST('abc' AS SIGNED) AS i, '5' + 3 AS s, 'abc' + 1 AS w, '2x' * 2 AS y"
+   },
+   {
+    "sql": "SELECT TRUE AND NULL AS a, FALSE AND NULL AS b, NULL = NULL AS c, NULL <=> NULL AS d, 1 <=> NULL AS e, TRUE AS t"
+   },
+   {
+    "sql": "SELECT ROUND(2.5) AS a, ROUND(3.5) AS b, ROUND(1.005, 2) AS c, TRUNCATE(-1.7, 0) AS d, CEIL(1.2) AS e, FLOOR(-1.2) AS f, ABS(-3) AS g"
+   },
+   {
+    "sql": "SELECT balance * 2 AS dbl, balance / 3 AS third FROM users WHERE id = 1"
+   },
+   {
+    "sql": "SELECT age / 2 FROM users WHERE id = 1"
+   },
+   {
+    "sql": "SELECT 0.1 + 0.2 AS exact, 0.1E0 + 0.2E0 AS approx"
+   }
+  ]
+ },
+ {
+  "name": "strings",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT UPPER('aBc') AS u, LOWER('aBc') AS l, LENGTH('héllo') AS n, CHAR_LENGTH('héllo') AS c, CONCAT('a', NULL, 'b') AS d, SUBSTRING('hello', 2, 3) AS s, CONCAT_WS('-', 'a', NULL, 'b') AS w"
+   },
+   {
+    "sql": "SELECT TRIM('  x  ') AS t, REPLACE('aaa', 'a', 'b') AS r, LOCATE('l', 'hello') AS p, LEFT('hello', 2) AS l, RIGHT('hello', 2) AS r2, LPAD('7', 3, '0') AS z"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE email LIKE 'A%' ORDER BY id"
+   },
+   {
+    "sql": "SELECT name FROM users WHERE name = 'ANN'"
+   },
+   {
+    "sql": "SELECT name FROM users WHERE name REGEXP '^[AB]' ORDER BY id"
+   },
+   {
+    "sql": "SELECT 'a' < 'B' AS cmp, 'abc' = 'abc ' AS pad, 'a' = 'A' AS ci, IFNULL(NULL, 'x') AS c, NULLIF('a', 'a') AS n, IF(1 > 0, 'y', 'n') AS i"
+   },
+   {
+    "sql": "SELECT REVERSE('abc') AS r, INSTR('hello', 'l') AS i, REPEAT('ab', 2) AS p"
+   }
+  ]
+ },
+ {
+  "name": "dates",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "sql": "CREATE TABLE orders (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, total DECIMAL(10,2) NOT NULL, placed DATE NOT NULL, note TEXT, FOREIGN KEY (user_id) REFERENCES users(id))"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed, note) VALUES (1, 20.00, '2024-03-01', 'first'), (1, 5.25, '2024-03-05', NULL), (2, 100, '2024-04-01', 'big'), (3, 7.5, '2024-04-02', 'x')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT placed, DATE_ADD(placed, INTERVAL 1 DAY) AS next, YEAR(placed) AS y, MONTH(placed) AS m, DAYOFWEEK(placed) AS dow FROM orders ORDER BY id LIMIT 2"
+   },
+   {
+    "sql": "SELECT DATE_FORMAT(placed, '%Y-%m') AS m, count(*) FROM orders GROUP BY m ORDER BY m"
+   },
+   {
+    "sql": "SELECT DATEDIFF(placed, '2024-01-01') AS days FROM orders WHERE id = 1"
+   },
+   {
+    "sql": "SELECT DATE_ADD(placed, INTERVAL 1 MONTH) FROM orders WHERE id = 1"
+   },
+   {
+    "sql": "SELECT created FROM users WHERE created < '2024-06-01' ORDER BY id LIMIT 1"
+   },
+   {
+    "sql": "SELECT CAST('2024-02-30' AS DATE) AS d"
+   },
+   {
+    "sql": "SELECT placed + 1 FROM orders WHERE id = 1"
+   }
+  ]
+ },
+ {
+  "name": "ddl_and_errors",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "sql": "CREATE TABLE orders (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, total DECIMAL(10,2) NOT NULL, placed DATE NOT NULL, note TEXT, FOREIGN KEY (user_id) REFERENCES users(id))"
+   },
+   {
+    "sql": "INSERT INTO orders (user_id, total, placed, note) VALUES (1, 20.00, '2024-03-01', 'first'), (1, 5.25, '2024-03-05', NULL), (2, 100, '2024-04-01', 'big'), (3, 7.5, '2024-04-02', 'x')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE TABLE users (id int)"
+   },
+   {
+    "sql": "SELECT * FROM missing"
+   },
+   {
+    "sql": "SELECT nope FROM users"
+   },
+   {
+    "sql": "SELEC 1"
+   },
+   {
+    "sql": "INSERT INTO users (email, nope) VALUES ('q@x.io', 1)"
+   },
+   {
+    "sql": "ALTER TABLE users ADD COLUMN nick VARCHAR(20) DEFAULT 'none'"
+   },
+   {
+    "sql": "SELECT nick FROM users WHERE id = 1"
+   },
+   {
+    "sql": "ALTER TABLE users DROP COLUMN nick"
+   },
+   {
+    "sql": "SELECT nick FROM users"
+   },
+   {
+    "sql": "CREATE INDEX idx_age ON users (age)"
+   },
+   {
+    "sql": "CREATE TABLE IF NOT EXISTS users (id int)"
+   },
+   {
+    "sql": "DROP TABLE missing"
+   },
+   {
+    "sql": "DROP TABLE IF EXISTS missing"
+   },
+   {
+    "sql": "TRUNCATE TABLE orders"
+   },
+   {
+    "sql": "SELECT count(*) FROM orders"
+   },
+   {
+    "sql": "CREATE TABLE t2 (a int, b varchar(5) DEFAULT 'd', PRIMARY KEY (a))"
+   },
+   {
+    "sql": "INSERT INTO t2 (a) VALUES (1), (2)"
+   },
+   {
+    "sql": "SELECT * FROM t2 ORDER BY a"
+   },
+   {
+    "sql": "DROP TABLE t2"
+   },
+   {
+    "sql": "SELECT * FROM t2"
+   }
+  ]
+ },
+ {
+  "name": "case_and_null_logic",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(50), age INT, active BOOLEAN DEFAULT TRUE, balance DECIMAL(10,2) DEFAULT 0, created DATETIME DEFAULT '2024-01-01 00:00:00', CHECK (age >= 0))"
+   },
+   {
+    "sql": "INSERT INTO users (email, name, age, balance) VALUES ('a@x.io', 'Ann', 31, 10.50), ('b@x.io', 'Bob', 25, 0), ('c@x.io', 'Cy', NULL, 99.99), ('d@x.io', NULL, 40, 5)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT name, CASE WHEN age IS NULL THEN 'unknown' WHEN age >= 30 THEN 'senior' ELSE 'junior' END AS band FROM users ORDER BY id"
+   },
+   {
+    "sql": "SELECT count(*) AS all_rows, count(age) AS with_age, count(DISTINCT active) AS d FROM users"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE age NOT IN (25, NULL)"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE age IN (25, NULL)"
+   },
+   {
+    "sql": "SELECT email FROM users WHERE age BETWEEN 25 AND 31 ORDER BY id"
+   },
+   {
+    "sql": "SELECT sum(age > 30) AS s FROM users"
+   },
+   {
+    "sql": "SELECT GREATEST(1, NULL, 3) AS g, LEAST(2, NULL, 1) AS l, GREATEST(1, 3) AS h"
+   },
+   {
+    "sql": "SELECT avg(age) FROM users WHERE id > 100"
+   },
+   {
+    "sql": "SELECT email, age FROM users ORDER BY age IS NULL, age, email LIMIT 2"
+   }
+  ]
+ }
+]
