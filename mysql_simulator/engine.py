@@ -2202,6 +2202,7 @@ class Database:
         if auto and isinstance(values, exp.Values) and isinstance(tree.this, exp.Schema):
             # AUTO_INCREMENT as InnoDB does it: a number is taken for every row without one, also when the insert fails
             nxt = self.auto.get(table, 1)
+            auto_before = nxt
             if auto not in named:
                 tree = tree.copy()
                 values = tree.args["expression"]
@@ -2243,7 +2244,9 @@ class Database:
         self._replacing = bool(replace)
         try:
             cur = self._sqlite(sql, tree)
-        except errors.Error:
+        except errors.Error as failed:
+            if first_auto is not None and failed.args[0] in (1406, 1264, 1366, 1265, 1292, 1048):
+                self.auto[table] = auto_before          # a value that does not fit fails before an id is taken (recorded)
             if first_auto is not None and given and given > 1:    # the first row went in before the statement failed
                 first = tree.copy()
                 first.args["expression"].set("expressions", [first.args["expression"].expressions[0]])
