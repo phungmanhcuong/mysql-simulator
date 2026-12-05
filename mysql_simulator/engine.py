@@ -17,7 +17,7 @@ from typing import Optional
 import sqlglot
 from sqlglot import exp
 
-from . import errors, functions, versions
+from . import ddl, errors, functions, versions
 
 INT, NUM, FLOAT, TEXT, DATE, TS = "int", "numeric", "float", "text", "date", "timestamp"
 JSON, TIME = "json", "time"
@@ -445,6 +445,11 @@ class Database:
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
         self._missing = versions.gate(stripped, self.major, self.name)
+        m = re.fullmatch(r"(?is)SHOW\s+CREATE\s+TABLE\s+`?(\w+)`?", stripped)
+        if m:
+            if m.group(1) not in self.schema:
+                raise errors.make(1146, f"Table '{self.name}.{m.group(1)}' doesn't exist")
+            return ["Table", "Create Table"], [(m.group(1), ddl.show_create(self, m.group(1)))], 1
         shown_version = versions.show(stripped, self.major)
         if shown_version is not None:
             return shown_version
@@ -985,15 +990,53 @@ class Database:
                 total += self._sqlite(f'DELETE FROM "{names[x.name]}" WHERE rowid IN (' + ", ".join(map(str, chunk)) + ")", tree).rowcount
         return None, [], total
 
+    def _fk_clause(self, table: str, n: int) -> str:
+        """CONSTRAINT `name` FOREIGN KEY (`a`) REFERENCES `p` (`id`), as MySQL's messages and SHOW CREATE TABLE write it."""
+        meta = self.meta[table]
+        cols, target, refs = meta["fk_defs"][n - 1]
+        names = meta.get("fk_names") or []
+        label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
+        return (f"CONSTRAINT `{label}` FOREIGN KEY (" + ", ".join(f"`{c}`" for c in cols) + f") REFERENCES `{target}` ("
+                + ", ".join(f"`{c}`" for c in refs) + ")")
+
     def _parent_row_message(self, table: str) -> str:
         """Error 1451 as MySQL words it: the first child table whose foreign key references the table."""
         for child, meta in self.meta.items():
             for n, (cols, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
                 if target == table:
                     return ("Cannot delete or update a parent row: a foreign key constraint fails (`" + self.name + "`.`"
-                            + child + f"`, CONSTRAINT `{child}_ibfk_{n}` FOREIGN KEY (" + ", ".join(f"`{c}`" for c in cols)
-                            + f") REFERENCES `{target}` (" + ", ".join(f"`{c}`" for c in refs) + "))")
+                            + child + "`, " + self._fk_clause(child, n) + ")")
         return "Cannot delete or update a parent row: a foreign key constraint fails"
+
+    def _child_row_message(self, table: str, tree=None) -> str:
+        """Error 1452 as MySQL words it: the foreign key the row breaks (the first one, for rows given as values)."""
+        meta = self.meta.get(table, {})
+        defs = meta.get("fk_defs") or []
+        if not defs:
+            return "Cannot add or update a child row: a foreign key constraint fails"
+        pick = 1
+        if isinstance(tree, exp.Insert) and isinstance(tree.expression, exp.Values) and len(defs) > 1:
+            listed = [i.name for i in tree.this.expressions] if isinstance(tree.this, exp.Schema) else list(self.schema[table])
+            found = None
+            for row in tree.expression.expressions:
+                values = dict(zip(listed, row.expressions))
+                for n, (cols, target, refs) in enumerate(defs, 1):
+                    cells = [values.get(c) for c in cols]
+                    if any(c is None or not isinstance(c, exp.Literal) for c in cells):
+                        continue
+                    where = " AND ".join(f'"{r}" = ?' for r in refs)
+                    args = [c.name if c.is_string else float(c.name) for c in cells]
+                    if not self.db.execute(f'SELECT 1 FROM "{target}" WHERE {where} LIMIT 1', args).fetchone():
+                        found = n
+                        break
+                if found:
+                    break
+            pick = found or 1
+        elif isinstance(tree, exp.Update) and len(defs) > 1:
+            changed = {eq.this.name for eq in tree.expressions}
+            pick = next((n for n, (cols, _, _) in enumerate(defs, 1) if changed & set(cols)), 1)
+        return ("Cannot add or update a child row: a foreign key constraint fails (`" + self.name + "`.`" + table + "`, "
+                + self._fk_clause(table, pick) + ")")
 
     def _key_parts(self, table: str, parts: list) -> tuple:
         """The columns of an index and their SQLite key expressions: body(10) keys on its first 10 characters; a TEXT
@@ -1169,6 +1212,8 @@ class Database:
                 meta["fks"].append(target)
                 ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else self.meta[target]["pk"]
                 meta.setdefault("fk_defs", []).append(([c.name for c in fk.expressions], target, list(ref_cols)))
+                meta.setdefault("fk_names", []).append(item.name if isinstance(item, exp.Constraint) and item.name else None)
+                meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
                 tail.append("FOREIGN KEY (" + ", ".join(f'"{c.name}"' for c in fk.expressions) + f') REFERENCES "{target}" ('
                              + ", ".join(f'"{c}"' for c in ref_cols) + ")" + "".join(" " + str(o) for o in ref.args.get("options") or []))
             elif isinstance(item, exp.IndexColumnConstraint):
@@ -1182,8 +1227,16 @@ class Database:
             meta["fks"].append(target)
             ref_cols = [i.name for i in ref.this.expressions] if isinstance(ref.this, exp.Schema) else self.meta[target]["pk"]
             meta.setdefault("fk_defs", []).append(([column], target, list(ref_cols)))
+            meta.setdefault("fk_names", []).append(None)
+            meta.setdefault("fk_options", []).append(" ".join(str(o) for o in ref.args.get("options") or []))
             tail.append(f'FOREIGN KEY ("{column}") REFERENCES "{target}" (' + ", ".join(f'"{c}"' for c in ref_cols) + ")"
                         + "".join(" " + str(o) for o in ref.args.get("options") or []))
+        auto_number = 0
+        names = meta.setdefault("fk_names", [])
+        for i, given in enumerate(names):                # unnamed foreign keys are table_ibfk_1, _2, ...
+            if given is None:
+                auto_number += 1
+                names[i] = f"{name}_ibfk_{auto_number}"
         self._standard_keys(name, meta.get("fk_defs", []), cols, meta)
         if self.major >= (9, 6):              # 9.x checks a foreign key after NOT NULL and CHECK, before unique keys
             keys = [list(meta.get("pk") or [])] + [list(k) for k in meta.get("unique", {})]
@@ -1221,6 +1274,28 @@ class Database:
             if self.db.execute(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1', part).fetchone():
                 return 0
         return 1
+
+    def _index_needed(self, table: str, label: str, cols):
+        """1553: an index a foreign key needs (its own key on the child side, the key it references on the parent
+        side) cannot be dropped while no other index serves."""
+        if not cols:
+            return
+        cols = list(cols)
+        meta = self.meta[table]
+        others = [list(meta.get("pk") or [])] + [list(k) for k, n in meta["unique"].items() if n != label] + \
+            [list(v) for k, v in meta.get("indexes", {}).items() if k != label]
+        others = [o for o in others if o]
+        for fcols, _, _ in meta.get("fk_defs") or []:
+            if cols[:len(fcols)] == list(fcols) and not any(o[:len(fcols)] == list(fcols) for o in others):
+                raise errors.make(1553, f"Cannot drop index '{label}': needed in a foreign key constraint")
+        for cmeta in self.meta.values():
+            for _, target, refs in cmeta.get("fk_defs") or []:
+                if target != table or list(refs) != cols:
+                    continue
+                still = any(o == cols for o in others) if self.major >= (8, 4) else \
+                    any(o[:len(cols)] == cols for o in others)
+                if not still:
+                    raise errors.make(1553, f"Cannot drop index '{label}': needed in a foreign key constraint")
 
     def _values_defaults(self, tree):
         """DEFAULT in INSERT ... VALUES: the column's default (NULL for AUTO_INCREMENT, which then counts on)."""
@@ -1276,8 +1351,9 @@ class Database:
             parent = meta if target == table else self.meta.get(target, {})
             keys = [list(parent.get("pk") or [])] + [list(k) for k in parent.get("unique", {})]
             if list(ref_cols) not in keys:
+                label = (meta.get("fk_names") or [None] * n)[n - 1] or f"{table}_ibfk_{n}"
                 raise errors.make(6125, f"Failed to add the foreign key constraint. Missing unique key for constraint "
-                                        f"'{table}_ibfk_{n}' in the referenced table '{target}'")
+                                        f"'{label}' in the referenced table '{target}'")
 
     def _round_triggers(self, table: str):
         """DECIMAL(p,s) columns store values rounded to their scale: two triggers do it."""
@@ -1408,6 +1484,7 @@ class Database:
             elif isinstance(action, exp.Drop) and (action.args.get("kind") or "").upper() in ("INDEX", "KEY"):
                 label = (action.this or (action.args.get("tables") or [None])[0]).name
                 unique = [cols for cols, name in meta["unique"].items() if name == label]
+                self._index_needed(table, label, unique[0] if unique else meta.get("indexes", {}).get(label))
                 if label in meta.get("indexes", {}):
                     self.db.execute(f'DROP INDEX IF EXISTS "{table}:{label}"')
                     del meta["indexes"][label]
@@ -2011,7 +2088,9 @@ class Database:
     def _translate(self, e: sqlite3.Error, tree) -> errors.Error:
         msg = str(e)
         if "CHECK constraint failed: fkfirst:" in msg:     # 9.x: the foreign key is checked before unique keys
-            return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails")
+            _, table, n = re.search(r"fkfirst:[^:]+:\d+", msg).group(0).split(":")
+            return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails (`" + self.name
+                               + "`.`" + table + "`, " + self._fk_clause(table, int(n)) + ")")
         if self.state.get("pending"):
             number, text = self.state["pending"]
             self.state["pending"] = None
@@ -2051,6 +2130,10 @@ class Database:
             if isinstance(tree, exp.Delete) or getattr(self, "_replacing", False):     # REPLACE deletes the old row
                 return errors.make(1451, self._parent_row_message(tree.this.name if isinstance(tree.this, exp.Table)
                                                                   else tree.find(exp.Table).name))
+            target = tree.this.this if isinstance(tree, exp.Insert) and isinstance(tree.this, exp.Schema) else \
+                (tree.this if isinstance(tree, (exp.Insert, exp.Update)) else None)
+            if isinstance(target, exp.Table) and target.name in self.meta:
+                return errors.make(1452, self._child_row_message(target.name, tree))
             return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails")
         m = re.match(r"no such table: (?:main\.)?(\w+)", msg)
         if m:
@@ -2508,12 +2591,7 @@ class Database:
                     shown = "-".join(cells[named.index(c)].name for c in cols if c in named)
                     self.warnings.append(("Warning", 1062, f"Duplicate entry '{shown}' for key '{table}.{key}'"))
                 elif number == 1452:
-                    defs = meta.get("fk_defs") or [([], "", [])]
-                    cols, target, refs = defs[0]
-                    self.warnings.append(("Warning", 1452, "Cannot add or update a child row: a foreign key constraint fails "
-                                          f"(`{self.name}`.`{table}`, CONSTRAINT `{table}_ibfk_1` FOREIGN KEY ("
-                                          + ", ".join(f"`{c}`" for c in cols) + f") REFERENCES `{target}` ("
-                                          + ", ".join(f"`{c}`" for c in refs) + "))"))
+                    self.warnings.append(("Warning", 1452, self._child_row_message(table)))
                 else:
                     raise
             finally:
