@@ -1555,6 +1555,16 @@ class Database:
                     holder = exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier("_q")))
                     return exp.Subquery(this=exp.Select(expressions=[call("my_scalar", exp.column("_v"))],
                                                         from_=exp.From(this=holder)))
+            if isinstance(node, (exp.EQ, exp.NEQ)):           # a JSON value against TRUE, a number or a string
+                for key, other in (("this", "expression"), ("expression", "this")):
+                    j, o = node.args[key], node.args[other]
+                    if typer.of(j)[0] == JSON and isinstance(o, (exp.Boolean, exp.Literal)):
+                        kind = "bool" if isinstance(o, exp.Boolean) else "num" if not o.is_string else "str"
+                        value = exp.Literal.number(1 if o.this is True else 0) if isinstance(o, exp.Boolean) else o
+                        same = call("my_json_eq", j, value, exp.Literal.string(kind))
+                        return same if isinstance(node, exp.EQ) else exp.Not(this=same)
+            if isinstance(node, exp.Ordered) and typer.of(node.this)[0] == JSON:      # MySQL's order of JSON types
+                node.set("this", call("my_json_sortkey", node.this))
             if isinstance(node, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)):
                 for key, other in (("this", "expression"), ("expression", "this")):     # ENUM against a number: its position
                     o = node.args[other]

@@ -267,6 +267,38 @@ def install(db, fn):
     fn("my_json_object", -1, build_object)
     fn("my_json_array", -1, lambda *items: "[" + ", ".join(items) + "]")
     fn("my_json_set", -1, set_)
+
+    def json_eq(doc, value, kind):
+        """A JSON value against an SQL value, as MySQL compares them: only a value of the same JSON type can be equal."""
+        if doc is None or value is None:
+            return None
+        v = loads(doc)
+        if kind == "bool":
+            return int(isinstance(v, bool) and v == bool(int(value)))
+        if kind == "num":
+            return int(isinstance(v, (int, float)) and not isinstance(v, bool) and float(v) == float(value))
+        return int(isinstance(v, str) and v == str(value))
+
+    def json_sortkey(doc):
+        """Sort key of a JSON value: null, numbers, strings, objects, arrays, booleans (MySQL's order of JSON types)."""
+        if doc is None:
+            return None
+        v = loads(doc)
+        if v is None:
+            return "1"
+        if isinstance(v, bool):
+            return "6" + ("1" if v else "0")
+        if isinstance(v, (int, float)):
+            import struct
+            bits = struct.unpack(">Q", struct.pack(">d", float(v)))[0]
+            bits = bits ^ 0xFFFFFFFFFFFFFFFF if v < 0 else bits | 0x8000000000000000
+            return "2" + format(bits, "016x")
+        if isinstance(v, str):
+            return "3" + v
+        return ("4" if isinstance(v, dict) else "5") + dumps(v)
+
+    fn("my_json_eq", 3, json_eq)
+    fn("my_json_sortkey", 1, json_sortkey)
     fn("my_json_remove", -1, remove)
     fn("my_json_length", 1, length)
     fn("my_json_length", 2, length)
