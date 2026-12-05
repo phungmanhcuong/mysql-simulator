@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- Writes: `INSERT ... SET`, row aliases in `ON DUPLICATE KEY UPDATE` (`VALUES (...) AS new`), multi-table `UPDATE`
+  and `DELETE` with `JOIN`, `UPDATE IGNORE`, `UPDATE` / `DELETE ... ORDER BY ... LIMIT`, `LAST_INSERT_ID(expr)`.
+- `INSERT IGNORE` as MySQL does it: rows that break a key, a foreign key or a check are left out, values that do not
+  fit are adjusted, and `SHOW WARNINGS` / `SHOW COUNT(*) WARNINGS` list what happened. `SELECT 1 / 0` warns.
+- Transactions: `SAVEPOINT`, `ROLLBACK TO SAVEPOINT`, `RELEASE SAVEPOINT`, `START TRANSACTION`.
+- Queries: `WITH ROLLUP` and `GROUPING()`, `HAVING` without `GROUP BY`, `XOR`, `USING` / `NATURAL` joins with
+  `SELECT *`, `GROUP_CONCAT(DISTINCT ... ORDER BY ...)`, `COUNT(DISTINCT a, b)`, `ROW_COUNT()`, `FOUND_ROWS()`.
+- Schema: views, `RENAME TABLE`, `ALTER TABLE` with `MODIFY`, `CHANGE`, `RENAME COLUMN`, `ADD` / `DROP INDEX`,
+  `ADD CONSTRAINT ... CHECK`, `DROP CHECK`, `FIRST` / `AFTER`, `AUTO_INCREMENT = n`; `SHOW TABLES`, `SHOW COLUMNS` /
+  `DESCRIBE`, `SHOW INDEX`, `information_schema.tables` and `.columns`.
+- Types: unsigned integers, `ENUM`, `JSON` with its functions, `TIMESTAMP`, `TIME` values, `YEAR`,
+  `DEFAULT CURRENT_TIMESTAMP`, `ON UPDATE CURRENT_TIMESTAMP`.
+- Session: `SET @var`, `@var := value`, the common `SET` statements, `connect(database=...)`.
+- The clock: `NOW()`, `CURDATE()`, `CURTIME()`, `UNIX_TIMESTAMP()` and `conn.set_time(...)` to fix it in a test.
+- About 60 more functions ([reference](docs/reference.md#functions)).
+- [docs/related.md](docs/related.md): similar projects and what their issue trackers showed.
+
+### Changed
+- Strict mode follows MySQL for more values: a decimal into an integer column rounds, `'7'` is 7, `20240229` and
+  `'2024-1-5'` are dates, `DECIMAL(p,s)` values are stored rounded and checked after rounding, spaces beyond a
+  `VARCHAR` length are cut off, `MOD(x, 0)` in a write is error 1365, a default on a `TEXT` column is error 1101.
+- `AUTO_INCREMENT` starts again after `TRUNCATE`, stops at the end of its type, and `LAST_INSERT_ID()` follows a
+  failed multi-row insert as MySQL does. A `REFERENCES` clause on a column is parsed and ignored, as in MySQL.
+- `CAST(decimal AS CHAR)` and `CONCAT` keep the scale (`1.50`); a `UNION` of numbers and strings gives strings;
+  `0.1 + 0.2 = 0.3` is true; a `DATE` compares with a `DATETIME` text.
+- The held-out file of 0.1.0 was corrected after its release (13 of 40 then, see the
+  [comparison](docs/comparison.md)); a new held-out file measures 0.2.0.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
@@ -12,4 +43,5 @@ All notable changes to this project are documented here. The format is based on
   ([comparison](docs/comparison.md)).
 - [docs/real-findings.md](docs/real-findings.md) and [docs/limits.md](docs/limits.md).
 
-[0.1.0]: https://github.com/phungmanhcuong/mysql-simulator/commits/main
+[0.2.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/phungmanhcuong/mysql-simulator/releases/tag/v0.1.0

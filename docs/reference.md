@@ -12,16 +12,52 @@
 
 ## Statements
 
-`SELECT` with joins, subqueries, CTEs, `UNION`, window functions, `GROUP BY` / `HAVING`, `LIMIT n`, `LIMIT a, b`;
-`INSERT` (multi-row, `INSERT IGNORE`, `ON DUPLICATE KEY UPDATE` with `VALUES(col)`), `REPLACE INTO`, `UPDATE`,
-`DELETE`; `CREATE TABLE` (`IF NOT EXISTS`), `CREATE [UNIQUE] INDEX`, `ALTER TABLE` (`ADD COLUMN`, `DROP COLUMN`),
-`DROP TABLE`, `TRUNCATE`; `BEGIN`, `COMMIT`, `ROLLBACK`.
+| Kind | Covered |
+|---|---|
+| `SELECT` | joins (also `USING` and `NATURAL`), subqueries (a scalar subquery with two rows is error 1242), CTEs, `UNION`, window functions, `GROUP BY` / `HAVING` (also without `GROUP BY`), `WITH ROLLUP` and `GROUPING()`, `LIMIT n`, `LIMIT a, b`, `FOR UPDATE` (accepted, no locks) |
+| `INSERT` | multi-row, `INSERT ... SET`, `ON DUPLICATE KEY UPDATE` with `VALUES(col)` or a row alias (`AS new`), `INSERT IGNORE` (rows left out or values adjusted, with warnings), `REPLACE INTO`, `INSERT ... SELECT` |
+| `UPDATE`, `DELETE` | single-table with `ORDER BY ... LIMIT`; multi-table with `JOIN` (inner joins, also to a derived table); `UPDATE IGNORE`; error 1093 for a subquery on the target table |
+| Tables | `CREATE TABLE` (`IF NOT EXISTS`, `TEMPORARY`), `DROP TABLE`, `TRUNCATE`, `RENAME TABLE`; `ALTER TABLE`: `ADD COLUMN` (`FIRST` / `AFTER`), `DROP COLUMN`, `MODIFY`, `CHANGE`, `RENAME COLUMN`, `ALTER COLUMN ... SET DEFAULT`, `ADD` / `DROP INDEX`, `ADD UNIQUE`, `ADD CONSTRAINT ... CHECK`, `DROP CHECK`, `ADD` / `DROP PRIMARY KEY`, `RENAME TO`, `AUTO_INCREMENT = n` |
+| Views | `CREATE VIEW`, `CREATE OR REPLACE VIEW`, `DROP VIEW`; read only |
+| Transactions | `BEGIN` / `START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `ROLLBACK TO SAVEPOINT`, `RELEASE SAVEPOINT`; DDL commits implicitly |
+| Session | `SET @var = ...`, `@var := ...`, `SET` of the common system variables (accepted; `autocommit` takes effect), `SET NAMES` |
+| Inspection | `SHOW TABLES`, `SHOW FULL TABLES`, `SHOW COLUMNS` / `DESCRIBE`, `SHOW INDEX`, `SHOW WARNINGS`, `SHOW COUNT(*) WARNINGS`, `information_schema.tables` and `.columns`, `ROW_COUNT()`, `FOUND_ROWS()` |
 
 ## Types
 
-`TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `DECIMAL(p,s)`, `FLOAT`, `DOUBLE`, `BOOLEAN` (an integer), `VARCHAR(n)`,
-`TEXT`, `DATE`, `DATETIME`; `AUTO_INCREMENT` on an integer primary key. Constraints: `PRIMARY KEY`, `NOT NULL`,
-`UNIQUE`, `DEFAULT`, `CHECK`, `FOREIGN KEY`.
+`TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT`, `BIGINT` (also `UNSIGNED`), `DECIMAL(p,s)`, `FLOAT`, `DOUBLE`, `BOOLEAN`
+(an integer), `VARCHAR(n)`, `CHAR(n)`, `TEXT`, `DATE`, `DATETIME`, `TIMESTAMP`, `TIME` values, `YEAR`, `ENUM(...)`,
+`JSON`; `AUTO_INCREMENT` on an integer primary key; `DEFAULT CURRENT_TIMESTAMP` and `ON UPDATE CURRENT_TIMESTAMP`.
+Constraints: `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, `DEFAULT`, `CHECK`, `FOREIGN KEY`.
+
+| Python value returned | For |
+|---|---|
+| `int`, `float`, `str` | integers and booleans, `FLOAT` / `DOUBLE`, text, `ENUM`, `JSON` (as text, as PyMySQL does) |
+| `Decimal` at MySQL's scale | `DECIMAL`, `/`, `SUM`, `AVG` |
+| `date`, `datetime`, `timedelta` | `DATE`, `DATETIME` / `TIMESTAMP`, `TIME` and `TIMEDIFF` |
+
+## The clock
+
+`NOW()`, `CURRENT_TIMESTAMP`, `CURDATE()`, `CURTIME()`, `UTC_TIMESTAMP()`, `UNIX_TIMESTAMP()` and the column defaults
+built on them use UTC. `conn.set_time(datetime(2024, 3, 1, 12, 0))` fixes the clock for a test; `conn.set_time(None)`
+gives it back.
+
+## JSON
+
+`->`, `->>`, `JSON_EXTRACT`, `JSON_UNQUOTE`, `JSON_OBJECT`, `JSON_ARRAY`, `JSON_SET`, `JSON_INSERT`, `JSON_REPLACE`,
+`JSON_REMOVE`, `JSON_CONTAINS`, `JSON_LENGTH`, `JSON_TYPE`, `JSON_VALID`, `JSON_KEYS`, `JSON_ARRAYAGG`,
+`JSON_OBJECTAGG`. A stored document is normalised as MySQL does it: keys ordered by length then name.
+
+## Functions
+
+Besides the standard ones: `IF`, `IFNULL`, `NULLIF`, `ISNULL`, `FIELD`, `FIND_IN_SET`, `ELT`, `SUBSTRING_INDEX`,
+`CONCAT_WS`, `GROUP_CONCAT` (`DISTINCT`, `ORDER BY`, `SEPARATOR`), `LPAD` / `RPAD`, `REPEAT`, `REVERSE`, `INSTR`,
+`LOCATE`, `STRCMP`, `SPACE`, `HEX` / `UNHEX`, `BIN`, `FORMAT`, `REGEXP` / `RLIKE`, `REGEXP_LIKE`, `REGEXP_REPLACE`,
+`REGEXP_SUBSTR`, `MD5`, `SHA1`, `SHA2`, `CRC32`, `TO_BASE64` / `FROM_BASE64`, `UUID`; `DATE_ADD` / `DATE_SUB` /
+`+ INTERVAL`, `ADDDATE`, `DATEDIFF`, `TIMESTAMPDIFF`, `TIMEDIFF`, `DATE_FORMAT`, `STR_TO_DATE`, `DAYNAME`,
+`MONTHNAME`, `WEEK`, `WEEKOFYEAR`, `WEEKDAY`, `LAST_DAY`, `HOUR` / `MINUTE` / `SECOND`, `DATE()`, `TIME()`,
+`UNIX_TIMESTAMP`, `FROM_UNIXTIME`, `TIME_TO_SEC`, `SEC_TO_TIME`; `DATABASE()`, `VERSION()`, `CONNECTION_ID()`,
+`LAST_INSERT_ID()`.
 
 ## Behaviour covered
 
@@ -39,4 +75,7 @@
 
 1062 duplicate entry, 1048 column cannot be null, 1364 no default value, 3819 check constraint, 1406 data too long,
 1366 incorrect integer or decimal value, 1292 incorrect date value, 1451 / 1452 foreign key, 1050 table exists, 1051 /
-1146 unknown table, 1054 unknown column, 1060 duplicate column, 1064 syntax, 1136 column count, 1235 not simulated.
+1146 unknown table, 1054 unknown column, 1060 duplicate column, 1064 syntax, 1136 column count, 1235 not simulated,
+1264 out of range, 1265 data truncated, 1242 subquery with more than one row, 1093 target table in a subquery, 1305
+unknown savepoint or function, 1365 division by zero in a write, 1101 default on a TEXT or JSON column, 3140 invalid
+JSON, 1193 unknown system variable, 1356 view on a dropped table, 1068 / 1075 primary key changes, 1091 nothing to drop.

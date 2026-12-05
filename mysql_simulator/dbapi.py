@@ -32,6 +32,11 @@ class Connection:
         self._db.commit()
         self._db.autocommit = bool(value)
 
+    def set_time(self, value):
+        """What NOW(), CURDATE(), CURRENT_TIMESTAMP and ON UPDATE CURRENT_TIMESTAMP answer: a `datetime`, a function
+        that returns one, or None for the real clock (UTC)."""
+        self._db.state["clock"] = value
+
     def cursor(self, *args, **kwargs) -> "Cursor":
         self._check()
         return Cursor(self)
