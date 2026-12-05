@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format is based on
 - From a new hand-written file recorded on MySQL 8.0 (`fixes_0_2_1.json`): a multi-row INSERT takes one
   AUTO_INCREMENT value per row up front and gives them only to rows that go in (ON DUPLICATE KEY UPDATE, INSERT
   IGNORE); `LAST_INSERT_ID` is the first id used, also after REPLACE; `||` and `&&` give warning 1287, and a string in
-  a logical operator is read as a number with warning 1292.
+  a logical operator is read as a number with warning 1292. INSERT IGNORE stores a DECIMAL out of range as the largest value that fits, with warning 1264.
 
 ## [0.2.1] - 2026-12-05
 

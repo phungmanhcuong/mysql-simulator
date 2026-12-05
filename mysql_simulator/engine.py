@@ -68,6 +68,8 @@ def datatype(node: exp.DataType) -> Column:
     scale = (args[1] if len(args) > 1 else 0) if kind == NUM else None
     length = args[0] if kind == TEXT and args else None
     col = Column(kind, scale, length)
+    if kind == NUM:
+        col.precision = args[0] if args else 10          # DECIMAL(p, s); DECIMAL alone is (10, 0)
     if name == "ENUM":
         col.labels = [e.name for e in node.expressions]
     shown = {"INT": "int", "INTEGER": "int", "UINT": "int unsigned", "UBIGINT": "bigint unsigned", "UTINYINT": "tinyint unsigned",
@@ -2307,6 +2309,15 @@ class Database:
             self.warnings.append(("Warning", 1366 if not lead else 1265,
                                   f"Incorrect integer value: '{lit.name}' for column '{name}' at row {row}" if not lead
                                   else f"Data truncated for column '{name}' at row {row}"))
+        elif col.kind == NUM and getattr(col, "precision", None) and not lit.is_string and \
+                re.fullmatch(r"\d+(\.\d+)?", lit.name):
+            from decimal import Decimal
+            value = -Decimal(lit.name) if negative else Decimal(lit.name)
+            top = Decimal(10) ** (col.precision - (col.scale or 0)) - Decimal(1).scaleb(-(col.scale or 0))
+            if abs(value.quantize(Decimal(1).scaleb(-(col.scale or 0)))) > top:      # the largest value that fits
+                fitted = top if value > 0 else -top
+                cell.replace(exp.Literal.number(str(fitted)) if fitted > 0 else exp.Neg(this=exp.Literal.number(str(-fitted))))
+                self.warnings.append(("Warning", 1264, f"Out of range value for column '{name}' at row {row}"))
         elif col.kind == INT and col.limits and re.fullmatch(r"\d+", lit.name):
             value = -int(lit.name) if negative else int(lit.name)
             if not col.limits[0] <= value <= col.limits[1]:
