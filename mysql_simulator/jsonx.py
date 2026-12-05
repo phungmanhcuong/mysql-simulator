@@ -242,6 +242,7 @@ def install(db, fn):
 
         def step(self, key, item):
             if key is None:
+                getattr(fn, "state", {})["pending"] = (3158, "JSON documents may not contain NULL member names.")
                 raise ValueError("JSON documents may not contain NULL member names.")
             self.items[str(key)] = json.loads(item)
 

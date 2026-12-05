@@ -1408,6 +1408,8 @@ class Database:
                     return call("my_sec_to_time", *node.expressions)
                 if name in ("hex", "unhex"):
                     return call("my_" + name, *node.expressions)
+                if name in ("weekday", "dayofyear", "quarter") and len(node.expressions) == 1:
+                    return call("my_" + name, *node.expressions)
                 return None
             if isinstance(node, exp.CurrentTimestamp) or kind in ("UtcTimestamp", "Localtimestamp"):
                 return call("my_now")
@@ -1432,6 +1434,8 @@ class Database:
                 return call("my_like_binary", node.this, node.expression.this)
             if isinstance(node, exp.Cast) and declared_name(node.to) in ("BINARY", "VARBINARY", "BLOB"):
                 return exp.Collate(this=node.this, expression=exp.var("BINARY"))
+            if kind == "Week" and node.args.get("mode") is not None:      # WEEK(date, mode): MySQL's eight modes
+                return call("my_week", node.this, node.args["mode"])
             if kind in simple and kind != "TsOrDsToDate":
                 return call(simple[kind], node.this)
             if kind == "TsOrDsToDate" and not isinstance(node.parent, (exp.Year, exp.Month, exp.Day, exp.DayOfWeek, exp.DayOfYear,
@@ -1788,7 +1792,12 @@ class Database:
             if i in positions or s.unalias().sql() in texts or (isinstance(s, exp.Alias) and s.alias in keys) or grouped_pk:
                 continue
             for col in s.find_all(exp.Column):
-                if col.find_ancestor(exp.AggFunc, exp.Subquery) is not None or col.name in keys or col.name in fixed:
+                in_json_agg, up = False, col.parent
+                while up is not None and not in_json_agg:        # JSON_ARRAYAGG and JSON_OBJECTAGG are aggregates too
+                    in_json_agg = isinstance(up, exp.Anonymous) and up.name.lower() in ("json_arrayagg", "json_objectagg")
+                    up = up.parent
+                if col.find_ancestor(exp.AggFunc, exp.Subquery, exp.GroupConcat) is not None or in_json_agg \
+                        or col.name in keys or col.name in fixed:
                     continue
                 if any(col.name in self.schema.get(t, {}) for t in tables):
                     raise errors.make(1055, f"Expression #{i} of SELECT list is not in GROUP BY clause and contains "

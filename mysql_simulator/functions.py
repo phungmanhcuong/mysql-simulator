@@ -379,6 +379,37 @@ def install(db, state):
     fn("my_mod_strict", 2, mod_strict)
     fn("my_tuple", -1, lambda *xs: None if any(x is None for x in xs) else json.dumps(list(xs)))
     fn("my_weekday", 1, lambda v: None if to_date(v) is None else to_date(v).weekday())
+
+    def week(v, mode=0):
+        """WEEK(date, mode) as MySQL computes it (its calc_week, all eight modes)."""
+        d = to_date(v)
+        if d is None:
+            return None
+        mode = int(mode or 0) & 7
+        behaviour = mode if mode & 1 else mode ^ 4          # MONDAY_FIRST=1, YEAR=2, FIRST_WEEKDAY=4
+        monday_first, week_year, first_weekday = behaviour & 1, behaviour & 2, behaviour & 4
+        year = d.year
+        first = datetime.date(year, 1, 1)
+        weekday = first.weekday() if monday_first else (first.weekday() + 1) % 7
+        daynr, first_daynr = d.toordinal(), first.toordinal()
+        if d.month == 1 and d.day <= 7 - weekday:
+            if not week_year and ((first_weekday and weekday != 0) or (not first_weekday and weekday >= 4)):
+                return 0
+            week_year, year = 1, year - 1
+            days = (datetime.date(year + 1, 1, 1) - datetime.date(year, 1, 1)).days
+            first_daynr -= days
+            weekday = (weekday + 53 * 7 - days) % 7
+        if (first_weekday and weekday != 0) or (not first_weekday and weekday >= 4):
+            days = daynr - (first_daynr + (7 - weekday))
+        else:
+            days = daynr - (first_daynr - weekday)
+        if week_year and days >= 52 * 7:
+            weekday = (weekday + (datetime.date(year + 1, 1, 1) - datetime.date(year, 1, 1)).days) % 7
+            if (not first_weekday and weekday < 4) or (first_weekday and weekday == 0):
+                return 1
+        return days // 7 + 1
+
+    fn("my_week", -1, lambda v, mode=0: week(v, mode))
     fn("my_last_insert_id", 1, last_insert_id)
     fn("my_row_count", 0, lambda: state.get("row_count", -1))
     fn("my_found_rows", 0, lambda: state.get("found_rows", 0))
@@ -439,6 +470,8 @@ def install(db, state):
     fn("my_datediff", 2, datediff)
     for name in ("year", "month", "day", "hour", "minute", "second", "dayofweek", "weekday", "dayofyear", "quarter"):
         fn("my_" + name, 1, part(name))
+    year, month = part("year"), part("month")
+    fn("my_year_month", 1, lambda v: None if year(v) is None else year(v) * 100 + month(v))     # EXTRACT(YEAR_MONTH ..)
     fn("my_date_format", 2, date_format)
     fn("my_cast_date", 1, cast_date)
     fn("my_date_number", 1, date_number)
@@ -492,6 +525,7 @@ def install(db, state):
                 fail(e.args[0], e.args[1])
         fn(name, n, wrapped)
 
+    guarded.state = state             # aggregates report MySQL errors through the same pending slot
     jsonx.install(db, guarded)
     more.install(db, fn, state, to_stamp, fold)
 
