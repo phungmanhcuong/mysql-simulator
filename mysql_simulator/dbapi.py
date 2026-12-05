@@ -6,8 +6,13 @@ from .engine import Database
 
 
 def connect(dsn: str = "", **kwargs) -> "Connection":
-    """A new, empty database. Connection arguments of a real driver (host, user, dbname, ...) are accepted and ignored."""
-    return Connection()
+    """A new, empty database. `database` (or `db`) names it, as error messages and SHOW TABLES show it; the other
+    connection arguments of a real driver (host, user, password, ...) are accepted and ignored."""
+    conn = Connection()
+    name = kwargs.get("database") or kwargs.get("db")
+    if name:
+        conn._db.name = str(name)
+    return conn
 
 
 class Connection:

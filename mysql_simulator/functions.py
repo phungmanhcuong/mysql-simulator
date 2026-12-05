@@ -186,9 +186,17 @@ def install(db, state):
 
     def div(a, b):
         a, b = num(a), num(b)
+        if a is not None and b == 0:
+            state.setdefault("warnings", []).append(("Warning", 1365, "Division by 0"))
         if a is None or b is None or b == 0:
             return None
         return float(Decimal(str(a)) / Decimal(str(b)))
+
+    def xor(a, b):
+        a, b = num(a), num(b)
+        return None if a is None or b is None else int(bool(a) != bool(b))
+
+    fn("my_xor", 2, xor)
 
     def intdiv(a, b):
         a, b = num(a), num(b)
