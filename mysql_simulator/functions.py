@@ -7,7 +7,7 @@ import json
 import re
 from decimal import Decimal
 
-from . import errors, jsonx
+from . import errors, jsonx, more
 
 
 def fold(text) -> str:
@@ -415,6 +415,7 @@ def install(db, state):
         fn(name, n, wrapped)
 
     jsonx.install(db, guarded)
+    more.install(db, fn, state, to_stamp, fold)
 
     def enum_in(v, labels, column):
         if v is None:
@@ -444,8 +445,23 @@ def install(db, state):
             return int(Decimal(v.strip()).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
         return v
 
+    def loose(text):
+        """'2024-1-5', '2024/01/05 10:00:00', '24-01-05' as MySQL reads them: '2024-01-05[ 10:00:00]'."""
+        m = re.fullmatch(r"(\d{2}|\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(\.\d+)?)?)?", text.strip())
+        if not m:
+            return text
+        y = int(m.group(1))
+        y = y + (2000 if y < 70 else 1900) if len(m.group(1)) == 2 else y
+        out = f"{y:04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+        if m.group(4) is not None:
+            out += f" {int(m.group(4)):02d}:{int(m.group(5)):02d}:{int(m.group(6) or 0):02d}" + (m.group(7) or "")
+        return out
+
     def date_in(v):
         text = str(v) if isinstance(v, int) else v
+        if isinstance(text, str):
+            text = loose(text)
+            v = text if not isinstance(v, int) else v
         if isinstance(text, str) and re.fullmatch(r"\d{8}", text):
             return f"{text[:4]}-{text[4:6]}-{text[6:]}"
         if isinstance(text, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]00:00:00", text):
@@ -453,8 +469,13 @@ def install(db, state):
         return v
 
     def stamp_in(v):
-        if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?", v):
-            return v.replace("T", " ")
+        if isinstance(v, int) and re.fullmatch(r"\d{8}", str(v)):
+            v = str(v)
+            return f"{v[:4]}-{v[4:6]}-{v[6:]} 00:00:00"
+        if isinstance(v, str):
+            v = loose(v)
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+                return v + " 00:00:00"
         return v
 
     def timediff(a, b):
