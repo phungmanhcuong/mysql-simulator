@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- MySQL 8.0, 8.4 and 9.7: `connect(version="8.0" | "8.4" | "9.7")` (8.4 by default). Every difference was recorded on
+  real 8.0.46, 8.4.13 and 9.7.4 servers, and each version is tested against its own recordings
+  ([versions](docs/versions.md)).
+- `SHOW CREATE TABLE`; foreign keys named as written in every message (6125, 1451, 1452, 1553); errors 1239, 1824,
+  1830, 3780, 3823 for foreign keys; generated columns (3105 for a value written into one); `JSON_VALUE` with
+  `RETURNING`, `ON EMPTY` and `ON ERROR`; `JSON_SCHEMA_VALID` and `JSON_SCHEMA_VALIDATION_REPORT`; `VECTOR`;
+  `CHARACTER SET utf8` columns (1366 for characters beyond three bytes); `_utf8'...'` with `CHARSET()` and
+  `COLLATION()`; `INSERT()`, `FROM_DAYS`, `ADDDATE`, `SUBDATE`; deprecation warnings of ZEROFILL, display widths and
+  `FLOAT(M,D)`; errors shown by `SHOW WARNINGS`; `DEFAULT` and `DEFAULT(col)` in `VALUES`.
+
+### Fixed
+- `INSERT ... SET` reads the columns it set before; LIKE compares letter by letter (`ß` is not `ss` there); invalid
+  JSON in a function's argument is 3141; `$[0]` of a scalar; `LIMIT @var` is refused; reserved words as table names;
+  a numeric string as an ENUM index; `SHA2` with another length; `SUBSTRING_INDEX` with an empty delimiter;
+  `LOCATE` from a start before 1.
+
 ### Fixed
 - From a new hand-written file recorded on MySQL 8.0 (`fixes_0_2_1.json`): a multi-row INSERT takes one
   AUTO_INCREMENT value per row up front and gives them only to rows that go in (ON DUPLICATE KEY UPDATE, INSERT

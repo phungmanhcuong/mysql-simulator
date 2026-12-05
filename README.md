@@ -93,6 +93,18 @@ def db():
 
 Pass the connection to the code under test where it would get one from PyMySQL or mysqlclient.
 
+## MySQL versions
+
+`connect(version=...)` picks the version a connection behaves like: `"8.0"`, `"8.4"` (the default) or `"9.7"`. What a
+version does not have fails as it fails there; [versions](docs/versions.md) lists every difference, each recorded on
+real MySQL 8.0.46, 8.4.13 and 9.7.4.
+
+```python
+conn = mysql_simulator.connect(version="9.7")
+cur = conn.cursor()
+cur.execute("SELECT MD5('a')")        # OperationalError 1305 on 9.7: MD5 is gone
+```
+
 ## How it works
 
 ```mermaid
@@ -131,6 +143,7 @@ Held-out scenarios (40 scenarios, 412 statements; the engine was frozen before t
 | [How it works](docs/how-it-works.md) | The engine, and how the recordings become tests |
 | [Comparison](docs/comparison.md) | Agreement with real MySQL, per scenario file, first run and now |
 | [Real findings](docs/real-findings.md) | Behaviours of real MySQL the recordings showed |
+| [Versions](docs/versions.md) | What changes between MySQL 8.0, 8.4 and 9.7, and how each is checked |
 | [Limits](docs/limits.md) | What is not simulated or only approximate |
 | [Related projects](docs/related.md) | go-mysql-server, mysql-mimic and real servers in containers, and what was learned from them |
 

@@ -2,6 +2,14 @@
 
 This is MySQL's behaviour reproduced on SQLite for the SQL that application code sends. It is not MySQL.
 
+
+## Between versions (0.3.0)
+
+- REPLACE of a parent row on 9.7 keeps the child rows; here SQLite cascades through them.
+- `SET foreign_key_checks = 0` inside an open transaction: SQLite cannot turn its foreign keys off there.
+- The position in `SHOW BINARY LOG STATUS` and `SHOW MASTER STATUS` is a fixed number.
+- A window function over `GROUP BY ... WITH ROLLUP` counts the super-aggregate row.
+
 ## Not simulated
 
 Raises `NotSimulated` or error 1064: the `SET` column type, generated columns, spatial types, storage engines and
