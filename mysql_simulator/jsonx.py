@@ -297,6 +297,25 @@ def install(db, fn):
             return "3" + v
         return ("4" if isinstance(v, dict) else "5") + dumps(v)
 
+    def json_same(a, b):
+        """Two JSON values: equal when of the same type and value (numbers compare as numbers)."""
+        if a is None or b is None:
+            return None
+        x, y = loads(a), loads(b)
+        if isinstance(x, bool) or isinstance(y, bool):
+            return int(type(x) is type(y) and x == y)
+        if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+            return int(float(x) == float(y))
+        return int(type(x) is type(y) and x == y)
+
+    def fit_length(value, length, column):
+        if value is not None and len(str(value)) > int(length):
+            getattr(fn, "state", {})["pending"] = (1406, f"Data too long for column '{column}' at row 1")
+            raise ValueError("Data too long")
+        return value
+
+    fn("my_json_same", 2, json_same)
+    fn("my_fit_length", 3, fit_length)
     fn("my_json_eq", 3, json_eq)
     fn("my_json_sortkey", 1, json_sortkey)
     fn("my_json_remove", -1, remove)

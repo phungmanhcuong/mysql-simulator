@@ -1608,6 +1608,21 @@ class Database:
                                          exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(1))
                 return exp.Case(ifs=[exp.If(this=rows(cmp.copy()), true=exp.Literal.number(1)),
                                      exp.If(this=unknown, true=exp.Null())], default=exp.Literal.number(0))
+            if isinstance(node, (exp.EQ, exp.NEQ)) and typer.of(node.this)[0] == JSON and typer.of(node.expression)[0] == JSON:
+                same = call("my_json_same", node.this, node.expression)           # two JSON values
+                return same if isinstance(node, exp.EQ) else exp.Not(this=same)
+            if isinstance(node, exp.CTE) and isinstance(node.this, exp.Union) and node.find_ancestor(exp.With) is not None \
+                    and node.find_ancestor(exp.With).args.get("recursive"):
+                anchor, step = node.this.this, node.this.expression
+                if isinstance(anchor, exp.Select) and isinstance(step, exp.Select):
+                    for i, (a_, b_) in enumerate(zip(anchor.selects, step.selects)):
+                        col = typer.column(a_.unalias()) if isinstance(a_.unalias(), exp.Column) else None
+                        if col is not None and col.kind == TEXT and col.length:     # the anchor fixes the column type
+                            inner = b_.unalias() if isinstance(b_, exp.Alias) else b_
+                            wrapped = call("my_fit_length", inner.copy(), exp.Literal.number(col.length),
+                                           exp.Literal.string(a_.alias_or_name))
+                            step.selects[i].replace(exp.alias_(wrapped, b_.alias_or_name) if isinstance(b_, exp.Alias)
+                                                    else wrapped)
             if isinstance(node, (exp.EQ, exp.NEQ)):           # a JSON value against TRUE, a number or a string
                 for key, other in (("this", "expression"), ("expression", "this")):
                     j, o = node.args[key], node.args[other]
