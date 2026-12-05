@@ -98,6 +98,28 @@ def contains(a, b) -> bool:
 
 
 def install(db, fn):
+    def json_value_full(doc, steps, kind, empty_mode, empty_default, error_mode, error_default):
+        """JSON_VALUE(doc, path [RETURNING type] [... ON EMPTY] [... ON ERROR]) before the cast to the type."""
+        if doc is None:
+            return None
+        found, item = walk(loads(doc), json.loads(steps))
+        if not found:
+            if empty_mode == "error":
+                raise errors.make(3966, "No value was found by 'json_value' on the specified path.")
+            return empty_default if empty_mode == "default" else None
+        if isinstance(item, (dict, list)):
+            if error_mode == "error":
+                raise errors.make(3967, "The JSON value at the given path could not be converted to the return type.")
+            return error_default if error_mode == "default" else None
+        text = None if item is None else ("true" if item is True else "false" if item is False else
+                                         item if isinstance(item, str) else json.dumps(item))
+        if text is not None and not converts(text, kind):
+            if error_mode == "error":
+                raise errors.make(3967, "The JSON value at the given path could not be converted to the return type.")
+            return error_default if error_mode == "default" else None
+        return text
+    fn("my_json_value_full", 7, json_value_full)
+
     def json_in(v):
         return None if v is None else dumps(loads(v, column=True))
 
@@ -336,3 +358,27 @@ def install(db, fn):
     fn("my_json_contains", 3, json_contains)
     db.create_aggregate("my_json_arrayagg", 1, ArrayAgg)
     db.create_aggregate("my_json_objectagg", 2, ObjectAgg)
+
+
+def converts(text: str, kind: str) -> bool:
+    """Whether JSON_VALUE's text is a value of the RETURNING type."""
+    import datetime as _dt
+    k = (kind or "").upper()
+    t = text.strip()
+    try:
+        if k in ("SIGNED", "INT", "INTEGER", "BIGINT"):
+            int(t)
+        elif k == "UNSIGNED":
+            return int(t) >= 0
+        elif k.startswith(("DECIMAL", "DOUBLE", "FLOAT", "REAL")):
+            float(t)
+        elif k == "DATE":
+            _dt.date.fromisoformat(t[:10])
+            return len(t) == 10
+        elif k == "DATETIME":
+            _dt.datetime.fromisoformat(t)
+        elif k == "TIME":
+            _dt.time.fromisoformat(t)
+    except ValueError:
+        return False
+    return True

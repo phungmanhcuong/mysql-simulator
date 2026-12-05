@@ -1,0 +1,3201 @@
+[
+ {
+  "name": "fk_non_unique_index_default",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_code' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_code' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_1d9f20054d.c' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_pk_default",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_a' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_a' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_6671b7842c.c' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_6671b7842c.c' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1146,
+      "Table 'public.c' doesn't exist"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_6671b7842c.c' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_unique_alter",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `a` int DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_composite_reversed_order_non_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_rev' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_rev' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c_ok",
+      "CREATE TABLE `c_ok` (\n  `id` int NOT NULL,\n  `a` int DEFAULT NULL,\n  `b` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_ok` (`a`,`b`),\n  CONSTRAINT `fk_ok` FOREIGN KEY (`a`, `b`) REFERENCES `p` (`a`, `b`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_a7b00b2548.c_rev' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "fk_nullable_unique_parent_allowed",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_e69577efce`.`c`, CONSTRAINT `fk_uq` FOREIGN KEY (`p_code`) REFERENCES `p` (`code`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_uq` FOREIGN KEY (`p_code`) REFERENCES `p` (`code`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "p_code"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      "k1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `p_code` varchar(10) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_uq` (`p_code`),\n  CONSTRAINT `fk_uq` FOREIGN KEY (`p_code`) REFERENCES `p` (`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   }
+  ]
+ },
+ {
+  "name": "fk_drop_unique_keeping_non_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1553,
+    "kind": "OperationalError",
+    "message": "(1553, \"Cannot drop index 'uq_k': needed in a foreign key constraint\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1553,
+      "Cannot drop index 'uq_k': needed in a foreign key constraint"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "p",
+      "CREATE TABLE `p` (\n  `id` int NOT NULL,\n  `k` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_k` (`k`),\n  KEY `idx_k` (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `k` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_k` (`k`),\n  CONSTRAINT `fk_k` FOREIGN KEY (`k`) REFERENCES `p` (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_non_unique_under_fk_checks_zero",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_k' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_k' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_6f9ef4101b.c' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "fk_composite_three_col_partial_vs_full",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_part' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c_full",
+      "CREATE TABLE `c_full` (\n  `id` int NOT NULL,\n  `a` int DEFAULT NULL,\n  `b` int DEFAULT NULL,\n  `c` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_full` (`a`,`b`,`c`),\n  CONSTRAINT `fk_full` FOREIGN KEY (`a`, `b`, `c`) REFERENCES `p` (`a`, `b`, `c`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_d2ec4bb885.c_part' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_create_table_explicit_col",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pid` (`pid`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_a8e233b7c9`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_create_table_implicit_pk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pid` (`pid`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_00be99f5d3`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "table_level_fk_implicit_composite_pk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `a` int DEFAULT NULL,\n  `b` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_imp` (`a`,`b`),\n  CONSTRAINT `fk_imp` FOREIGN KEY (`a`, `b`) REFERENCES `p` (`a`, `b`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_a646005348`.`c`, CONSTRAINT `fk_imp` FOREIGN KEY (`a`, `b`) REFERENCES `p` (`a`, `b`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_imp` FOREIGN KEY (`a`, `b`) REFERENCES `p` (`a`, `b`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_on_delete_cascade_set_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `p_del` int DEFAULT NULL,\n  `p_nil` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `p_del` (`p_del`),\n  KEY `p_nil` (`p_nil`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`p_del`) REFERENCES `p` (`id`) ON DELETE CASCADE,\n  CONSTRAINT `c_ibfk_2` FOREIGN KEY (`p_nil`) REFERENCES `p` (`id`) ON DELETE SET NULL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "p_del",
+     "p_nil"
+    ],
+    "rows": [
+     [
+      20,
+      2,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_to_non_unique_parent_trap",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'c_ibfk_1' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'c_ibfk_1' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_9f5bb017a4.c' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_9f5bb017a4.c' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_9f5bb017a4.c' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_type_mismatch_and_missing_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 3780,
+    "kind": "OperationalError",
+    "message": "(3780, \"Referencing column 'pid' and referenced column 'id' in foreign key constraint 'c_type_ibfk_1' are incompatible.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3780,
+      "Referencing column 'pid' and referenced column 'id' in foreign key constraint 'c_type_ibfk_1' are incompatible."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_0c1d460700.c_type' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 1824,
+    "kind": "OperationalError",
+    "message": "(1824, \"Failed to open the referenced table 'nonexistent_tbl'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1824,
+      "Failed to open the referenced table 'nonexistent_tbl'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_0c1d460700.c_miss' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_not_null_set_null_and_check_conflict",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1830,
+    "kind": "OperationalError",
+    "message": "(1830, \"Column 'pid' cannot be NOT NULL: needed in a foreign key constraint 'c_nn_ibfk_1' SET NULL\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1830,
+      "Column 'pid' cannot be NOT NULL: needed in a foreign key constraint 'c_nn_ibfk_1' SET NULL"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_b7802ce890.c_nn' doesn't exist\")"
+   },
+   {
+    "ok": false,
+    "code": 3823,
+    "kind": "OperationalError",
+    "message": "(3823, \"Column 'pid' cannot be used in a check constraint 'chk_p': needed in a foreign key constraint 'c_chk_ibfk_1' referential action.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3823,
+      "Column 'pid' cannot be used in a check constraint 'chk_p': needed in a foreign key constraint 'c_chk_ibfk_1' referential action."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_b7802ce890.c_chk' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_add_column",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pid` (`pid`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_6394da7bc9`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`) ON DELETE CASCADE)')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`) ON DELETE CASCADE)"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_add_column_implicit_pk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pid` (`pid`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_843aedf3c5`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_modify_and_change",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'REFERENCES p(id) ON UPDATE CASCADE' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1064,
+      "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'REFERENCES p(id) ON UPDATE CASCADE' at line 1"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'REFERENCES p(id) ON UPDATE CASCADE' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1064,
+      "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'REFERENCES p(id) ON UPDATE CASCADE' at line 1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  `qid` int DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'qid2' in 'field list'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1054,
+      "Unknown column 'qid2' in 'field list'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'qid2' in 'field list'\")"
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_single_fk_vs_pk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_1604c6131d`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_single_fk_vs_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_f76b7eaf23`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "dup",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_all_four_constraints_ladder",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'req' cannot be null\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1048,
+      "Column 'req' cannot be null"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_v' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3819,
+      "Check constraint 'chk_v' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_76abcac5cc`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'u1' for key 'c.code'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1062,
+      "Duplicate entry 'u1' for key 'c.code'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "req",
+     "val",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "ok",
+      10,
+      "u1",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_multi_row_insert_fk_vs_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_e016b0e095`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "u1",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_ignore_all_four_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ],
+     [
+      "Warning",
+      3819,
+      "Check constraint 'chk_v' is violated."
+     ],
+     [
+      "Warning",
+      1048,
+      "Column 'req' cannot be null"
+     ],
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "req",
+     "val",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "ok",
+      10,
+      "u1",
+      1
+     ],
+     [
+      4,
+      "d",
+      5,
+      "u4",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_update_check_vs_fk_vs_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_v' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3819,
+      "Check constraint 'chk_v' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_f8df89b996`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "val",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      10,
+      "u1",
+      1
+     ],
+     [
+      2,
+      20,
+      "u2",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_update_ignore_fk_vs_unique_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "u1",
+      1
+     ],
+     [
+      2,
+      "u2",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_odku_dup_pk_with_bad_insert_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_0782e0899e`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "note",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "orig",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_odku_update_branch_fk_vs_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_61292899b9`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_v' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3819,
+      "Check constraint 'chk_v' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "val",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "u1",
+      10,
+      1
+     ],
+     [
+      2,
+      "u2",
+      20,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "precedence_replace_into_all_constraints_and_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'req' cannot be null\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1048,
+      "Column 'req' cannot be null"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_v' is violated.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3819,
+      "Check constraint 'chk_v' is violated."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_b122f7b75d`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "name"
+    ],
+    "rows": [
+     [
+      1,
+      "p1_new"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "req",
+     "val",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "r1",
+      10,
+      "u1",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_insert",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_ad12e3d684`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_insert_ignore",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ],
+     [
+      "Warning",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_vs_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_62bd53b19b`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      1
+     ],
+     [
+      2,
+      "b",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_replace_failed_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_25f851c26d`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      "a",
+      1
+     ],
+     [
+      2,
+      "b",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "multi_fk_chain_error_order_beginning_vs_end",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1451,
+    "kind": "IntegrityError",
+    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_c149074ccc`.`c_deep`, CONSTRAINT `fk_deep` FOREIGN KEY (`pid`) REFERENCES `p` (`id`) ON DELETE RESTRICT)')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1451,
+      "Cannot delete or update a parent row: a foreign key constraint fails (`public`.`c_deep`, CONSTRAINT `fk_deep` FOREIGN KEY (`pid`) REFERENCES `p` (`id`) ON DELETE RESTRICT)"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "gpid"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "cascade_delete_and_update_three_level_chain",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "aid"
+    ],
+    "rows": [
+     [
+      20,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "bid"
+    ],
+    "rows": [
+     [
+      100,
+      null
+     ],
+     [
+      200,
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "b",
+      "CREATE TABLE `b` (\n  `id` int NOT NULL,\n  `aid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_ba` (`aid`),\n  CONSTRAINT `fk_ba` FOREIGN KEY (`aid`) REFERENCES `a` (`id`) ON DELETE CASCADE ON UPDATE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `bid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_cb` (`bid`),\n  CONSTRAINT `fk_cb` FOREIGN KEY (`bid`) REFERENCES `b` (`id`) ON DELETE SET NULL ON UPDATE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "cascade_self_referential_update_and_set_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1451,
+    "kind": "IntegrityError",
+    "message": "(1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`simtest_ed1f64dd91`.`nodes`, CONSTRAINT `fk_self` FOREIGN KEY (`parent_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL "
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1451,
+      "Cannot delete or update a parent row: a foreign key constraint fails (`public`.`nodes`, CONSTRAINT `fk_self` FOREIGN KEY (`parent_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE)"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "parent_id"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "parent_id"
+    ],
+    "rows": [
+     [
+      1,
+      null
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "nodes",
+      "CREATE TABLE `nodes` (\n  `id` int NOT NULL,\n  `parent_id` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_self` (`parent_id`),\n  CONSTRAINT `fk_self` FOREIGN KEY (`parent_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_zero_orphan_then_update_after_reenable",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_0ad55cef72`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1452,
+      "Cannot add or update a child row: a foreign key constraint fails (`public`.`c`, CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`))"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "pid",
+     "note"
+    ],
+    "rows": [
+     [
+      1,
+      999,
+      "edited"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_zero_drop_and_recreate_parent_non_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 3730,
+    "kind": "OperationalError",
+    "message": "(3730, \"Cannot drop table 'p' referenced by a foreign key constraint 'fk_p' on table 'c'.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3730,
+      "Cannot drop table 'p' referenced by a foreign key constraint 'fk_p' on table 'c'."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 3780,
+    "kind": "OperationalError",
+    "message": "(3780, \"Referencing column 'pid' and referenced column 'id' in foreign key constraint 'fk_p' are incompatible.\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      3780,
+      "Referencing column 'pid' and referenced column 'id' in foreign key constraint 'fk_p' are incompatible."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_p' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      6125,
+      "Failed to add the foreign key constraint. Missing unique key for constraint 'fk_p' in the referenced table 'p'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `fk_p` (`pid`),\n  CONSTRAINT `fk_p` FOREIGN KEY (`pid`) REFERENCES `p` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_version_sysvars_and_show_create_table_matrix",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@foreign_key_checks"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@innodb_native_foreign_keys"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1681,
+      "The ZEROFILL attribute is deprecated and will be removed in a future release. Use the LPAD function to zero-pad numbers, or store the formatted numbers in a CHAR column."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "p",
+      "CREATE TABLE `p` (\n  `id` int(11) unsigned zerofill NOT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "c",
+      "CREATE TABLE `c` (\n  `id` int NOT NULL,\n  `pid` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pid` (`pid`),\n  CONSTRAINT `c_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `p` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ }
+]

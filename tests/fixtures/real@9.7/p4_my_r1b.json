@@ -1,0 +1,2216 @@
+[
+ {
+  "name": "md5_removed_in_9_7",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_4e5896bd48.MD5 does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_4e5896bd48.MD5 does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_4e5896bd48.MD5 does not exist')"
+   }
+  ]
+ },
+ {
+  "name": "sha1_and_sha_removed_in_9_7",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_f350d081a4.SHA1 does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_f350d081a4.SHA does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_f350d081a4.SHA1 does not exist')"
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_f350d081a4.SHA does not exist')"
+   }
+  ]
+ },
+ {
+  "name": "md5_generated_column_rejected_9_7",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3763,
+    "kind": "OperationalError",
+    "message": "(3763, \"Expression of generated column 'h' contains a disallowed function: `MD5`.\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_0ce755dbce.t_md5_gen' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_0ce755dbce.t_md5_gen' doesn't exist\")"
+   }
+  ]
+ },
+ {
+  "name": "sha2_and_crc32_replacements_edge_args",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "zero_is_256",
+     "l224",
+     "l384",
+     "l512"
+    ],
+    "rows": [
+     [
+      1,
+      56,
+      96,
+      128
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "bad_len",
+     "null_in",
+     "null_len"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "c_hello",
+     "c_empty",
+     "c_null"
+    ],
+    "rows": [
+     [
+      3259397556,
+      0,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "h256",
+     "c32"
+    ],
+    "rows": [
+     [
+      1,
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      891568578
+     ],
+     [
+      2,
+      "5488613c42b0d34d60f7aa9e94be317a3ee102a2bbd91ccc73cc79fbc2269955",
+      2620606616
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lpad_empty_padstr_edge_cases",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pad_needed",
+     "trunc_only",
+     "exact_len"
+    ],
+    "rows": [
+     [
+      "hi",
+      "he",
+      "hi"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "zero_len",
+     "empty_src",
+     "both_empty"
+    ],
+    "rows": [
+     [
+      "",
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "neg_len",
+     "null_src",
+     "null_pad"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rpad_empty_padstr_and_multibyte",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pad_needed",
+     "trunc_only",
+     "exact_len"
+    ],
+    "rows": [
+     [
+      "hi",
+      "he",
+      "hi"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "mb_trunc",
+     "mb_pad",
+     "multi_pad"
+    ],
+    "rows": [
+     [
+      "caf",
+      "cafééé",
+      "hiaba"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "zero_len",
+     "neg_len",
+     "empty_zero"
+    ],
+    "rows": [
+     [
+      "",
+      null,
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_position_accents_and_eszett",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ai_instr",
+     "ai_loc",
+     "ai_pos"
+    ],
+    "rows": [
+     [
+      4,
+      4,
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "as_instr",
+     "bin_instr"
+    ],
+    "rows": [
+     [
+      4,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "eszett_in_str",
+     "ss_in_str",
+     "exact_eszett"
+    ],
+    "rows": [
+     [
+      5,
+      5,
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "emp1",
+     "emp3",
+     "emp4",
+     "emp5"
+    ],
+    "rows": [
+     [
+      1,
+      3,
+      4,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pos0",
+     "pos_neg",
+     "pos_after"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "like_vs_equals_accents_and_eszett",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "w",
+     "eq_cafe",
+     "lk_cafe",
+     "lk_end_e"
+    ],
+    "rows": [
+     [
+      1,
+      "cafe",
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      "café",
+      1,
+      1,
+      1
+     ],
+     [
+      3,
+      "CAFÉ",
+      1,
+      1,
+      1
+     ],
+     [
+      4,
+      "Straße",
+      0,
+      0,
+      1
+     ],
+     [
+      5,
+      "Strasse",
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "id",
+     "w",
+     "eq_ss",
+     "lk_ss",
+     "lk_has_ss"
+    ],
+    "rows": [
+     [
+      1,
+      "cafe",
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      "café",
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      "CAFÉ",
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      "Straße",
+      1,
+      0,
+      0
+     ],
+     [
+      5,
+      "Strasse",
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "w"
+    ],
+    "rows": [
+     [
+      1,
+      "cafe"
+     ],
+     [
+      2,
+      "café"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "insert_func_multibyte_and_bounds",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "mb1",
+     "mb_zero",
+     "mb_neg"
+    ],
+    "rows": [
+     [
+      "cafE",
+      "cafXé",
+      "cafZ"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "jp1",
+     "emoji1",
+     "emoji_over"
+    ],
+    "rows": [
+     [
+      "日★スト",
+      "aXY😀c",
+      "Z"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pos0",
+     "pos_neg",
+     "pos_past",
+     "pos_far"
+    ],
+    "rows": [
+     [
+      "café",
+      "café",
+      "café",
+      "café"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "replace_and_substring_index_edge_args",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "r_acc",
+     "r_case",
+     "r_empty"
+    ],
+    "rows": [
+     [
+      "Café",
+      "Abc",
+      "abc"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "si0",
+     "si2",
+     "sim2"
+    ],
+    "rows": [
+     [
+      "",
+      "a.b",
+      "b.c"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "si_emp",
+     "si_case",
+     "si_acc"
+    ],
+    "rows": [
+     [
+      "",
+      "aA",
+      "café-latt"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "keyword_qualify_reserved_from_8_4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify (id INT PRIMARY KEY, v INT NOT NULL)' at line 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "qualify"
+    ],
+    "rows": [
+     [
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "keyword_tablesample_reserved_from_8_4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'tablesample (id INT PRIMARY KEY, v VARCHAR(10) NOT NULL)'"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'tablesample' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "tablesample"
+    ],
+    "rows": [
+     [
+      "ok"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "keywords_manual_and_parallel_nonreserved_fix",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "parallel"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "manual",
+     "parallel"
+    ],
+    "rows": [
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "keyword_library_reserved_in_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'library (id INT PRIMARY KEY, title VARCHAR(20) NOT NULL)'"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'library' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "library"
+    ],
+    "rows": [
+     [
+      42
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "keyword_external_reserved_in_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'external (id INT PRIMARY KEY, code VARCHAR(10) NOT NULL)'"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'external' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "duality"
+    ],
+    "rows": [
+     [
+      1,
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_parens_from_8_4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 7,
+    "columns": [
+     "region",
+     "prod",
+     "total",
+     "gr",
+     "gp"
+    ],
+    "rows": [
+     [
+      "E",
+      "A",
+      {
+       "$dec": "10"
+      },
+      0,
+      0
+     ],
+     [
+      "E",
+      "B",
+      {
+       "$dec": "20"
+      },
+      0,
+      0
+     ],
+     [
+      "E",
+      null,
+      {
+       "$dec": "30"
+      },
+      0,
+      1
+     ],
+     [
+      "W",
+      "A",
+      {
+       "$dec": "30"
+      },
+      0,
+      0
+     ],
+     [
+      "W",
+      "B",
+      {
+       "$dec": "40"
+      },
+      0,
+      0
+     ],
+     [
+      "W",
+      null,
+      {
+       "$dec": "70"
+      },
+      0,
+      1
+     ],
+     [
+      null,
+      null,
+      {
+       "$dec": "100"
+      },
+      1,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group_by_with_rollup_vs_parens_grouping",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "d",
+     "r",
+     "mask",
+     "s"
+    ],
+    "rows": [
+     [
+      "eng",
+      "dev",
+      0,
+      {
+       "$dec": "100"
+      }
+     ],
+     [
+      "eng",
+      "qa",
+      0,
+      {
+       "$dec": "80"
+      }
+     ],
+     [
+      "eng",
+      "ALL",
+      1,
+      {
+       "$dec": "180"
+      }
+     ],
+     [
+      "ops",
+      "sre",
+      0,
+      {
+       "$dec": "90"
+      }
+     ],
+     [
+      "ops",
+      "ALL",
+      1,
+      {
+       "$dec": "90"
+      }
+     ],
+     [
+      "ALL",
+      "ALL",
+      3,
+      {
+       "$dec": "270"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "d",
+     "r",
+     "mask",
+     "s"
+    ],
+    "rows": [
+     [
+      "eng",
+      "dev",
+      0,
+      {
+       "$dec": "100"
+      }
+     ],
+     [
+      "eng",
+      "qa",
+      0,
+      {
+       "$dec": "80"
+      }
+     ],
+     [
+      "eng",
+      "ALL",
+      1,
+      {
+       "$dec": "180"
+      }
+     ],
+     [
+      "ops",
+      "sre",
+      0,
+      {
+       "$dec": "90"
+      }
+     ],
+     [
+      "ops",
+      "ALL",
+      1,
+      {
+       "$dec": "90"
+      }
+     ],
+     [
+      "ALL",
+      "ALL",
+      3,
+      {
+       "$dec": "270"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_window_count_9_1",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "grp",
+     "s",
+     "part_cnt",
+     "all_cnt",
+     "g"
+    ],
+    "rows": [
+     [
+      "a",
+      {
+       "$dec": "30"
+      },
+      1,
+      2,
+      0
+     ],
+     [
+      "b",
+      {
+       "$dec": "30"
+      },
+      1,
+      2,
+      0
+     ],
+     [
+      null,
+      {
+       "$dec": "60"
+      },
+      0,
+      2,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_9_1",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      20
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "create_or_replace_view_vs_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      16
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_rep AS SELECT id, v * 3 AS v FROM t_vr' a"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "v"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      16
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "vector_column_and_functions_roundtrip_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dim4"
+    ],
+    "rows": [
+     [
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "vec_str"
+    ],
+    "rows": [
+     [
+      "[0.00000e+00,-1.00000e+00]"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "s_null",
+     "d_null",
+     "v_null"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "dim",
+     "s"
+    ],
+    "rows": [
+     [
+      1,
+      3,
+      "[1.50000e+00,-2.25000e+00,0.00000e+00]"
+     ],
+     [
+      2,
+      3,
+      "[5.00000e-01,5.00000e-01,1.00000e+00]"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "vector_dim_mismatch_invalid_and_cast_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'v' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "dim"
+    ],
+    "rows": [
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: '[]'\")"
+   },
+   {
+    "ok": false,
+    "code": 6138,
+    "kind": "OperationalError",
+    "message": "(6138, \"Data cannot be converted to a valid vector: 'not_a_vector'\")"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'VECTOR)' at line 1\")"
+   }
+  ]
+ },
+ {
+  "name": "vector_default_dim_and_key_restriction_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "dim"
+    ],
+    "rows": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 6134,
+    "kind": "OperationalError",
+    "message": "(6134, \"Non-scalar (e.g., vector) column 'v' cannot be used as key.\")"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_valid_and_report_edges",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ok",
+     "bad"
+    ],
+    "rows": [
+     [
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "rep_missing"
+    ],
+    "rows": [
+     [
+      "{\"valid\": false, \"reason\": \"The JSON document location '#' failed requirement 'required' at JSON Schema location '#'\", \"schema-location\": \"#\", \"document-location\": \"#\", \"schema-failed-keyword\": \"required\"}"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "rep_type"
+    ],
+    "rows": [
+     [
+      "{\"valid\": false, \"reason\": \"The JSON document location '#' failed requirement 'type' at JSON Schema location '#'\", \"schema-location\": \"#\", \"document-location\": \"#\", \"schema-failed-keyword\": \"type\"}"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "null_s",
+     "null_d"
+    ],
+    "rows": [
+     [
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_SCHEMA_VALID('{\"type\":\"bogus\"}', '{}')"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_table_clause_order_warning",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1235,
+    "kind": "NotSupportedError",
+    "message": "(1235, \"This version of MySQL doesn't yet support 'non-string DEFAULT value for a column in a JSON_TABLE expression'\")"
+   },
+   {
+    "ok": false,
+    "code": 1235,
+    "kind": "NotSupportedError",
+    "message": "(1235, \"This version of MySQL doesn't yet support 'non-string DEFAULT value for a column in a JSON_TABLE expression'\")"
+   }
+  ]
+ },
+ {
+  "name": "json_value_returning_datetime_and_empty_str",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_ok"
+    ],
+    "rows": [
+     [
+      {
+       "$ts": "2025-05-10T08:30:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_empty"
+    ],
+    "rows": [
+     [
+      {
+       "$ts": "2020-01-01T00:00:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_err"
+    ],
+    "rows": [
+     [
+      {
+       "$ts": "2021-01-01T00:00:00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dec_val",
+     "u_val"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "12.35"
+      },
+      42
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "v",
+     "is_n",
+     "len"
+    ],
+    "rows": [
+     [
+      "",
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tableless_scalar_subquery_limit_offset_9_2",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "off10",
+     "lim0",
+     "off0"
+    ],
+    "rows": [
+     [
+      null,
+      null,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "off1",
+     "is_null"
+    ],
+    "rows": [
+     [
+      null,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_offset_exists_where_derived",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ex_off"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "coal_off"
+    ],
+    "rows": [
+     [
+      -1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dt_cnt"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "matched"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "sysvar_removed_in_8_4_legacy_vars",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'old'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'new'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'avoid_temporal_upgrade'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'show_old_temporals'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'default_authentication_plugin'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'have_ssl'\")"
+   }
+  ]
+ },
+ {
+  "name": "sysvar_removed_in_9_x_temptable_innodb",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'temptable_use_mmap'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'innodb_undo_tablespaces'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'innodb_log_files_in_group'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'innodb_log_file_size'\")"
+   }
+  ]
+ },
+ {
+  "name": "sysvar_defaults_and_additions_in_9_x",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "cbms"
+    ],
+    "rows": [
+     [
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "rounds"
+    ],
+    "rows": [
+     [
+      10000
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "nfk"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ect"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "version_with_update_func_and_sysvar_3way",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "fn_ver"
+    ],
+    "rows": [
+     [
+      "9.7.4.1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "var_ver"
+    ],
+    "rows": [
+     [
+      "9.7.4.1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "same_val"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_as_utf8mb4_ddl",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1366,
+    "kind": "DataError",
+    "message": "(1366, \"Incorrect string value: '\\\\xF0\\\\x9F\\\\x98\\\\x80' for column 's' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "s",
+     "cs",
+     "blen"
+    ],
+    "rows": [
+     [
+      1,
+      "😀",
+      "utf8mb4",
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_introducer_and_modes",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "cs_before",
+     "col_before"
+    ],
+    "rows": [
+     [
+      "utf8mb3",
+      "utf8mb3_general_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "cs_after",
+     "col_after"
+    ],
+    "rows": [
+     [
+      "utf8mb4",
+      "utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "clen",
+     "padded"
+    ],
+    "rows": [
+     [
+      1,
+      5,
+      "[ab   ]"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'NO_AUTO_CREATE_USER'\")"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_zerofill_display_width_float_md",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "code",
+     "zcode",
+     "f",
+     "d"
+    ],
+    "rows": [
+     [
+      1,
+      42,
+      "0042",
+      {
+       "$float": 12.35
+      },
+      {
+       "$float": 99.125
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "deprecated_logical_ops_binary_and_pipes",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a_op"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "o_op"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "bin_old"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "bin_new"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "pipe_concat"
+    ],
+    "rows": [
+     [
+      "foobar"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "deprecated_values_odku_and_sql_calc_found_rows",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "val"
+    ],
+    "rows": [
+     [
+      1,
+      22
+     ],
+     [
+      2,
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "total_rows"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "temporal_dayname_timediff_from_days_9_7",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "dn",
+     "dn_num"
+    ],
+    "rows": [
+     [
+      "Saturday",
+      {
+       "$float": 0.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "td"
+    ],
+    "rows": [
+     [
+      {
+       "$interval": 131400.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "fd100",
+     "fd365",
+     "fd366"
+    ],
+    "rows": [
+     [
+      "0000-04-10",
+      "0000-12-31",
+      {
+       "$date": "0001-01-01"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ad0"
+    ],
+    "rows": [
+     [
+      "0000-01-02"
+     ]
+    ]
+   }
+  ]
+ }
+]

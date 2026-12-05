@@ -93,8 +93,10 @@ def loose_date(text):
 
 
 def install(db, state):
-    def fn(name, n, f):
-        db.create_function(name, n, f, deterministic=False)
+    VOLATILE = {"my_now", "my_rand", "my_uuid", "rand", "uuid", "now", "sysdate", "my_sysdate", "connection_id"}
+
+    def fn(name, n, f):                  # deterministic, so generated columns and indexes may use them
+        db.create_function(name, n, f, deterministic=name.lower() not in VOLATILE)
 
     def fail(number: int, message: str):
         state["pending"] = (number, message)
@@ -523,6 +525,18 @@ def install(db, state):
     fn("version_with_update", 0, lambda: state.get("release", ""))
     fn("json_schema_valid", 2, lambda schema, doc: None if schema is None or doc is None else
        int(not schema_errors(json.loads(schema), json.loads(doc))))
+
+    def report(schema, doc):
+        if schema is None or doc is None:
+            return None
+        found = schema_errors(json.loads(schema), json.loads(doc))
+        if not found:
+            return '{"valid": true}'
+        doc_at, schema_at, keyword = found[0]
+        return json.dumps({"valid": False, "reason": f"The JSON document location '{doc_at}' failed requirement "
+                                                     f"'{keyword}' at JSON Schema location '{schema_at}'",
+                           "schema-location": schema_at, "document-location": doc_at, "schema-failed-keyword": keyword})
+    fn("json_schema_validation_report", 2, report)
     fn("rpad", 3, lambda s, n, f: pad(s, n, f, False))
     fn("reverse", 1, lambda s: None if s is None else str(s)[::-1])
     fn("repeat", 2, lambda s, n: None if s is None or n is None else str(s) * max(0, int(n)))
@@ -659,12 +673,15 @@ def install(db, state):
     fn("my_fixed", 2, lambda v, scale: fmt(v, scale))
 
 
-def schema_errors(schema, doc, path="#") -> list:
-    """JSON Schema (draft 4, as MySQL validates it): the reasons `doc` does not match `schema`."""
+def schema_errors(schema, doc, at="#", schema_at="#") -> list:
+    """JSON Schema (draft 4, as MySQL validates it): (document location, schema location, keyword) of each failure."""
     import re as _re
     out = []
     if not isinstance(schema, dict):
         return out
+
+    def fail(keyword):
+        out.append((at, schema_at, keyword))
     kinds = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
     wanted = schema.get("type")
     if wanted is not None:
@@ -672,61 +689,61 @@ def schema_errors(schema, doc, path="#") -> list:
 
         def is_kind(name):
             if name == "integer":
-                return isinstance(doc, int) and not isinstance(doc, bool) or (isinstance(doc, float) and doc.is_integer())
+                return (isinstance(doc, int) and not isinstance(doc, bool)) or (isinstance(doc, float) and doc.is_integer())
             if name == "number":
                 return isinstance(doc, (int, float)) and not isinstance(doc, bool)
             return isinstance(doc, kinds.get(name, ())) and not (name != "boolean" and isinstance(doc, bool))
         if not any(is_kind(n) for n in names):
-            out.append(f"{path}: type")
+            fail("type")
     if "enum" in schema and doc not in schema["enum"]:
-        out.append(f"{path}: enum")
-    if "const" in schema and doc != schema["const"]:
-        out.append(f"{path}: const")
+        fail("enum")
     if isinstance(doc, (int, float)) and not isinstance(doc, bool):
         if "minimum" in schema and (doc < schema["minimum"] or (schema.get("exclusiveMinimum") is True and doc == schema["minimum"])):
-            out.append(f"{path}: minimum")
+            fail("minimum")
         if "maximum" in schema and (doc > schema["maximum"] or (schema.get("exclusiveMaximum") is True and doc == schema["maximum"])):
-            out.append(f"{path}: maximum")
+            fail("maximum")
+        if "multipleOf" in schema and schema["multipleOf"] and (doc / schema["multipleOf"]) % 1:
+            fail("multipleOf")
     if isinstance(doc, str):
         if "minLength" in schema and len(doc) < schema["minLength"]:
-            out.append(f"{path}: minLength")
+            fail("minLength")
         if "maxLength" in schema and len(doc) > schema["maxLength"]:
-            out.append(f"{path}: maxLength")
+            fail("maxLength")
         if "pattern" in schema and not _re.search(schema["pattern"], doc):
-            out.append(f"{path}: pattern")
+            fail("pattern")
     if isinstance(doc, dict):
-        for key in schema.get("required", []):
-            if key not in doc:
-                out.append(f"{path}: required")
+        if any(key not in doc for key in schema.get("required", [])):
+            fail("required")
         props = schema.get("properties", {})
         for key, value in doc.items():
             if key in props:
-                out += schema_errors(props[key], value, f"{path}/properties/{key}")
+                out += schema_errors(props[key], value, f"{at}/{key}", f"{schema_at}/properties/{key}")
             elif schema.get("additionalProperties") is False:
-                out.append(f"{path}: additionalProperties")
+                fail("additionalProperties")
             elif isinstance(schema.get("additionalProperties"), dict):
-                out += schema_errors(schema["additionalProperties"], value, path)
+                out += schema_errors(schema["additionalProperties"], value, f"{at}/{key}",
+                                     f"{schema_at}/additionalProperties")
         if "minProperties" in schema and len(doc) < schema["minProperties"]:
-            out.append(f"{path}: minProperties")
+            fail("minProperties")
         if "maxProperties" in schema and len(doc) > schema["maxProperties"]:
-            out.append(f"{path}: maxProperties")
+            fail("maxProperties")
     if isinstance(doc, list):
         if "minItems" in schema and len(doc) < schema["minItems"]:
-            out.append(f"{path}: minItems")
+            fail("minItems")
         if "maxItems" in schema and len(doc) > schema["maxItems"]:
-            out.append(f"{path}: maxItems")
+            fail("maxItems")
         items = schema.get("items")
         if isinstance(items, dict):
             for i, x in enumerate(doc):
-                out += schema_errors(items, x, f"{path}/items/{i}")
+                out += schema_errors(items, x, f"{at}/{i}", f"{schema_at}/items")
         if schema.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in doc}) != len(doc):
-            out.append(f"{path}: uniqueItems")
-    for sub in schema.get("allOf", []):
-        out += schema_errors(sub, doc, path)
-    if "anyOf" in schema and all(schema_errors(sub, doc, path) for sub in schema["anyOf"]):
-        out.append(f"{path}: anyOf")
-    if "oneOf" in schema and sum(not schema_errors(sub, doc, path) for sub in schema["oneOf"]) != 1:
-        out.append(f"{path}: oneOf")
-    if "not" in schema and not schema_errors(schema["not"], doc, path):
-        out.append(f"{path}: not")
+            fail("uniqueItems")
+    for k, sub in enumerate(schema.get("allOf", [])):
+        out += schema_errors(sub, doc, at, f"{schema_at}/allOf/{k}")
+    if "anyOf" in schema and all(schema_errors(sub, doc) for sub in schema["anyOf"]):
+        fail("anyOf")
+    if "oneOf" in schema and sum(not schema_errors(sub, doc) for sub in schema["oneOf"]) != 1:
+        fail("oneOf")
+    if "not" in schema and not schema_errors(schema["not"], doc):
+        fail("not")
     return out

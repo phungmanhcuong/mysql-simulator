@@ -1,0 +1,917 @@
+[
+ {
+  "name": "md5_removed_in_9_7",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 return 32-char MD5 hex digests and NULL for NULL; 9.7.4 fails with error 1305 because native MD5() was removed in 9.6.0.",
+  "steps": [
+   {
+    "sql": "SELECT MD5(%s) AS h1",
+    "params": [
+     "hello"
+    ]
+   },
+   {
+    "sql": "SELECT MD5(%s) AS h_empty",
+    "params": [
+     ""
+    ]
+   },
+   {
+    "sql": "SELECT MD5(%s) AS h_null",
+    "params": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "name": "sha1_and_sha_removed_in_9_7",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 return 40-char SHA-1 hex digests for SHA1() and its alias SHA(); 9.7.4 fails with error 1305 because both built-ins were removed in 9.6.0.",
+  "steps": [
+   {
+    "sql": "SELECT SHA1(%s) AS s1",
+    "params": [
+     "hello"
+    ]
+   },
+   {
+    "sql": "SELECT SHA(%s) AS s2",
+    "params": [
+     "hello"
+    ]
+   },
+   {
+    "sql": "SELECT SHA1(%s) AS s_empty",
+    "params": [
+     ""
+    ]
+   },
+   {
+    "sql": "SELECT SHA(%s) AS s_null",
+    "params": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "name": "md5_generated_column_rejected_9_7",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 allow MD5() in a STORED generated column and populate it on INSERT; 9.7.4 rejects the CREATE TABLE because native MD5() does not exist.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_md5_gen (id INT PRIMARY KEY, body VARCHAR(40) NOT NULL, h CHAR(32) GENERATED ALWAYS AS (MD5(body)) STORED)"
+   },
+   {
+    "sql": "INSERT INTO t_md5_gen (id, body) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     "alpha",
+     2,
+     "beta"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, body, h FROM t_md5_gen ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "sha2_and_crc32_replacements_edge_args",
+  "service": "mysql",
+  "expect": "SHA2() and CRC32() remain built-in across 8.0.46, 8.4.13 and 9.7.4 as MD5/SHA1 replacements; traps emulators on bit-length 0 (alias for 256), unsupported bit-length 128 (NULL), and CRC32('') (0).",
+  "steps": [
+   {
+    "sql": "SELECT SHA2(%s, 0) = SHA2(%s, 256) AS zero_is_256, CHAR_LENGTH(SHA2(%s, 224)) AS l224, CHAR_LENGTH(SHA2(%s, 384)) AS l384, CHAR_LENGTH(SHA2(%s, 512)) AS l512",
+    "params": [
+     "hello",
+     "hello",
+     "hello",
+     "hello",
+     "hello"
+    ]
+   },
+   {
+    "sql": "SELECT SHA2(%s, 128) AS bad_len, SHA2(%s, 256) AS null_in, SHA2(%s, NULL) AS null_len",
+    "params": [
+     "hello",
+     null,
+     "hello"
+    ]
+   },
+   {
+    "sql": "SELECT CRC32(%s) AS c_hello, CRC32(%s) AS c_empty, CRC32(%s) AS c_null",
+    "params": [
+     "MySQL",
+     "",
+     null
+    ]
+   },
+   {
+    "sql": "CREATE TABLE t_hash_rep (id INT PRIMARY KEY, v VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_hash_rep (id, v) VALUES (1, %s), (2, %s)",
+    "params": [
+     "abc",
+     "abc "
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, SHA2(v, 256) AS h256, CRC32(v) AS c32 FROM t_hash_rep ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "lpad_empty_padstr_edge_cases",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 differ from 9.7.4 on LPAD() with an empty padstr when len exceeds string length (Bug #117227 fixed in 9.3.0); also tests truncation, len=0, negative len, and NULL.",
+  "steps": [
+   {
+    "sql": "SELECT LPAD('hi', 5, '') AS pad_needed, LPAD('hello', 2, '') AS trunc_only, LPAD('hi', 2, '') AS exact_len"
+   },
+   {
+    "sql": "SELECT LPAD('hi', 0, '') AS zero_len, LPAD('', 3, '') AS empty_src, LPAD('', 0, '') AS both_empty"
+   },
+   {
+    "sql": "SELECT LPAD('hi', -1, '0') AS neg_len, LPAD(NULL, 5, '0') AS null_src, LPAD('hi', 5, NULL) AS null_pad"
+   }
+  ]
+ },
+ {
+  "name": "rpad_empty_padstr_and_multibyte",
+  "service": "mysql",
+  "expect": "Sits on the LPAD/RPAD empty-padstr version boundary (8.0.46/8.4.13 vs 9.7.4) and verifies character-based (not byte-based) multibyte padding and truncation in utf8mb4.",
+  "steps": [
+   {
+    "sql": "SELECT RPAD('hi', 5, '') AS pad_needed, RPAD('hello', 2, '') AS trunc_only, RPAD('hi', 2, '') AS exact_len"
+   },
+   {
+    "sql": "SELECT RPAD('café', 3, '') AS mb_trunc, RPAD('café', 6, 'é') AS mb_pad, RPAD('hi', 5, 'ab') AS multi_pad"
+   },
+   {
+    "sql": "SELECT RPAD('hi', 0, 'x') AS zero_len, RPAD('hi', -2, 'x') AS neg_len, RPAD('', 0, '') AS empty_zero"
+   }
+  ]
+ },
+ {
+  "name": "instr_locate_position_accents_and_eszett",
+  "service": "mysql",
+  "expect": "Consistent across 8.0.46, 8.4.13 and 9.7.4 under utf8mb4_0900_ai_ci vs as_cs/bin, trapping emulators that do raw codepoint search on accents (café vs e), eszett (Straße vs ss), and empty-needle LOCATE pos bounds.",
+  "steps": [
+   {
+    "sql": "SELECT INSTR('café', 'e') AS ai_instr, LOCATE('e', 'café') AS ai_loc, POSITION('e' IN 'café') AS ai_pos"
+   },
+   {
+    "sql": "SELECT INSTR('café' COLLATE utf8mb4_0900_as_cs, 'e') AS as_instr, INSTR('café' COLLATE utf8mb4_bin, 'e') AS bin_instr"
+   },
+   {
+    "sql": "SELECT INSTR('Straße', 'ss') AS eszett_in_str, LOCATE('ß', 'Strasse') AS ss_in_str, INSTR('Straße', 'ß') AS exact_eszett"
+   },
+   {
+    "sql": "SELECT LOCATE('', 'abc', 1) AS emp1, LOCATE('', 'abc', 3) AS emp3, LOCATE('', 'abc', 4) AS emp4, LOCATE('', 'abc', 5) AS emp5"
+   },
+   {
+    "sql": "SELECT LOCATE('b', 'abc', 0) AS pos0, LOCATE('b', 'abc', -1) AS pos_neg, LOCATE('b', 'abc', 3) AS pos_after"
+   }
+  ]
+ },
+ {
+  "name": "like_vs_equals_accents_and_eszett",
+  "service": "mysql",
+  "expect": "Consistent across 8.0.46, 8.4.13 and 9.7.4 under default utf8mb4_0900_ai_ci: '=' matches both café=cafe and Straße=Strasse, whereas LIKE matches café LIKE cafe (1) but rejects Straße LIKE Strasse (0).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_coll (id INT PRIMARY KEY, w VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_coll (id, w) VALUES (1, 'cafe'), (2, 'café'), (3, 'CAFÉ'), (4, 'Straße'), (5, 'Strasse')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, w, (w = 'cafe') AS eq_cafe, (w LIKE 'cafe') AS lk_cafe, (w LIKE '%e') AS lk_end_e FROM t_coll ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, w, (w = 'Strasse') AS eq_ss, (w LIKE 'Strasse') AS lk_ss, (w LIKE '%ss%') AS lk_has_ss FROM t_coll ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, w FROM t_coll WHERE w COLLATE utf8mb4_0900_as_cs LIKE 'caf%' ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "insert_func_multibyte_and_bounds",
+  "service": "mysql",
+  "expect": "Sits on the MySQL 9.7.2 fix for INSERT() with multibyte characters (differing from 8.0.46/8.4.13 on multibyte edge offsets/lengths) and verifies negative len, len=0, and out-of-range pos.",
+  "steps": [
+   {
+    "sql": "SELECT INSERT('café', 4, 1, 'E') AS mb1, INSERT('café', 4, 0, 'X') AS mb_zero, INSERT('café', 4, -1, 'Z') AS mb_neg"
+   },
+   {
+    "sql": "SELECT INSERT('日本語テスト', 2, 3, '★') AS jp1, INSERT('a😀b😀c', 2, 2, 'XY') AS emoji1, INSERT('a😀b', 1, 10, 'Z') AS emoji_over"
+   },
+   {
+    "sql": "SELECT INSERT('café', 0, 2, 'X') AS pos0, INSERT('café', -1, 2, 'X') AS pos_neg, INSERT('café', 5, 1, 'X') AS pos_past, INSERT('café', 6, 1, 'X') AS pos_far"
+   }
+  ]
+ },
+ {
+  "name": "replace_and_substring_index_edge_args",
+  "service": "mysql",
+  "expect": "Consistent across 8.0.46, 8.4.13 and 9.7.4: REPLACE() and SUBSTRING_INDEX() are case- and accent-sensitive even under utf8mb4_0900_ai_ci, empty search string in REPLACE is a no-op, and count=0 in SUBSTRING_INDEX returns empty string.",
+  "steps": [
+   {
+    "sql": "SELECT REPLACE('Café', 'e', 'X') AS r_acc, REPLACE('Abc', 'a', 'X') AS r_case, REPLACE('abc', '', 'X') AS r_empty"
+   },
+   {
+    "sql": "SELECT SUBSTRING_INDEX('a.b.c', '.', 0) AS si0, SUBSTRING_INDEX('a.b.c', '.', 2) AS si2, SUBSTRING_INDEX('a.b.c', '.', -2) AS sim2"
+   },
+   {
+    "sql": "SELECT SUBSTRING_INDEX('a.b.c', '', 1) AS si_emp, SUBSTRING_INDEX('aAbBc', 'b', 1) AS si_case, SUBSTRING_INDEX('café-latte', 'e', 1) AS si_acc"
+   }
+  ]
+ },
+ {
+  "name": "keyword_qualify_reserved_from_8_4",
+  "service": "mysql",
+  "expect": "8.0.46 accepts unquoted QUALIFY as a table name and alias; 8.4.13 and 9.7.4 reject both with syntax error 1064 because QUALIFY became reserved in 8.4.0, while backtick-quoted `qualify` works in all three.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE qualify (id INT PRIMARY KEY, v INT NOT NULL)"
+   },
+   {
+    "sql": "SELECT 1 AS qualify"
+   },
+   {
+    "sql": "CREATE TABLE t_qual (`qualify` INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO t_qual (`qualify`) VALUES (%s)",
+    "params": [
+     7
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT `qualify` FROM t_qual"
+   }
+  ]
+ },
+ {
+  "name": "keyword_tablesample_reserved_from_8_4",
+  "service": "mysql",
+  "expect": "8.0.46 accepts unquoted TABLESAMPLE as a table name and alias; 8.4.13 and 9.7.4 reject both with syntax error 1064 because TABLESAMPLE became reserved in 8.4.0, while backtick-quoted `tablesample` works in all three.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE tablesample (id INT PRIMARY KEY, v VARCHAR(10) NOT NULL)"
+   },
+   {
+    "sql": "SELECT 1 AS tablesample"
+   },
+   {
+    "sql": "CREATE TABLE t_ts (`tablesample` VARCHAR(10) PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO t_ts (`tablesample`) VALUES (%s)",
+    "params": [
+     "ok"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT `tablesample` FROM t_ts"
+   }
+  ]
+ },
+ {
+  "name": "keywords_manual_and_parallel_nonreserved_fix",
+  "service": "mysql",
+  "expect": "Trap for emulators using 8.4.0's initial keyword list: MANUAL and PARALLEL were made non-reserved again in 8.4.11 and 9.7.2 (Bug #114874), so unquoted usage succeeds in 8.0.46, 8.4.13 and 9.7.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE manual (id INT PRIMARY KEY, parallel INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO manual (id, parallel) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     10,
+     2,
+     20
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, parallel FROM manual ORDER BY id"
+   },
+   {
+    "sql": "SELECT 1 AS manual, 2 AS parallel"
+   }
+  ]
+ },
+ {
+  "name": "keyword_library_reserved_in_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 accept unquoted LIBRARY as a table name and alias; 9.7.4 rejects both with syntax error 1064 because LIBRARY became reserved in 9.x, while backtick-quoted `library` works in all three.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE library (id INT PRIMARY KEY, title VARCHAR(20) NOT NULL)"
+   },
+   {
+    "sql": "SELECT 1 AS library"
+   },
+   {
+    "sql": "CREATE TABLE t_lib (`library` INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO t_lib (`library`) VALUES (%s)",
+    "params": [
+     42
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT `library` FROM t_lib"
+   }
+  ]
+ },
+ {
+  "name": "keyword_external_reserved_in_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 accept unquoted EXTERNAL; 9.7.4 rejects it with error 1064 because EXTERNAL is reserved in 9.x, while new non-reserved keywords VECTOR and DUALITY remain valid unquoted in all three.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE external (id INT PRIMARY KEY, code VARCHAR(10) NOT NULL)"
+   },
+   {
+    "sql": "SELECT 1 AS external"
+   },
+   {
+    "sql": "CREATE TABLE vector (id INT PRIMARY KEY, duality INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO vector (id, duality) VALUES (1, 9)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, duality FROM vector"
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_parens_from_8_4",
+  "service": "mysql",
+  "expect": "8.0.46 rejects SQL-standard GROUP BY ROLLUP (region, prod) with syntax error 1064; 8.4.13 (added in 8.4.3) and 9.7.4 (added in 9.1.0) accept it and compute rollup subtotals with GROUPING().",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_sales (id INT PRIMARY KEY, region VARCHAR(10) NOT NULL, prod VARCHAR(10) NOT NULL, amt INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_sales (id, region, prod, amt) VALUES (1, 'E', 'A', 10), (2, 'E', 'B', 20), (3, 'W', 'A', 30), (4, 'W', 'B', 40)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT region, prod, SUM(amt) AS total, GROUPING(region) AS gr, GROUPING(prod) AS gp FROM t_sales GROUP BY ROLLUP (region, prod) ORDER BY gr, region, gp, prod"
+   }
+  ]
+ },
+ {
+  "name": "group_by_with_rollup_vs_parens_grouping",
+  "service": "mysql",
+  "expect": "GROUP BY dept, role WITH ROLLUP with multi-arg GROUPING(dept, role) succeeds in 8.0.46, 8.4.13 and 9.7.4; the equivalent GROUP BY ROLLUP (dept, role) fails 1064 in 8.0.46 and matches identically in 8.4.13 and 9.7.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_emp_r (id INT PRIMARY KEY, dept VARCHAR(10) NOT NULL, role VARCHAR(10) NOT NULL, sal INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_emp_r (id, dept, role, sal) VALUES (1, 'eng', 'dev', 100), (2, 'eng', 'qa', 80), (3, 'ops', 'sre', 90)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT IF(GROUPING(dept), 'ALL', dept) AS d, IF(GROUPING(role), 'ALL', role) AS r, GROUPING(dept, role) AS mask, SUM(sal) AS s FROM t_emp_r GROUP BY dept, role WITH ROLLUP ORDER BY GROUPING(dept), dept, GROUPING(role), role"
+   },
+   {
+    "sql": "SELECT IF(GROUPING(dept), 'ALL', dept) AS d, IF(GROUPING(role), 'ALL', role) AS r, GROUPING(dept, role) AS mask, SUM(sal) AS s FROM t_emp_r GROUP BY ROLLUP (dept, role) ORDER BY GROUPING(dept), dept, GROUPING(role), role"
+   }
+  ]
+ },
+ {
+  "name": "group_by_rollup_window_count_9_1",
+  "service": "mysql",
+  "expect": "Tests Bug #36750571 (fixed in 9.1.0): COUNT(grp) as a window function over a GROUP BY expression with WITH ROLLUP returned NULL instead of 0 on the super-aggregate partition in older 8.0/8.4 vs 9.7.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_rw (id INT PRIMARY KEY, grp VARCHAR(10) NOT NULL, amt INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_rw (id, grp, amt) VALUES (1, 'a', 10), (2, 'a', 20), (3, 'b', 30)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT grp, SUM(amt) AS s, COUNT(grp) OVER (PARTITION BY grp) AS part_cnt, COUNT(grp) OVER () AS all_cnt, GROUPING(grp) AS g FROM t_rw GROUP BY grp WITH ROLLUP ORDER BY g, grp"
+   }
+  ]
+ },
+ {
+  "name": "create_view_if_not_exists_9_1",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 reject CREATE VIEW IF NOT EXISTS with error 1064; 9.7.4 (added in 9.1.0) creates v_vw, warns 1050 on duplicate view or base-table collision without overwriting either.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_vw (id INT PRIMARY KEY, v INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_vw (id, v) VALUES (1, 10), (2, 20)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_vw AS SELECT id, v FROM t_vw"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_vw AS SELECT id, v * 10 AS v FROM t_vw"
+   },
+   {
+    "sql": "SELECT id, v FROM v_vw ORDER BY id"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS t_vw AS SELECT 99 AS id, 99 AS v"
+   },
+   {
+    "sql": "SELECT id, v FROM t_vw ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "create_or_replace_view_vs_if_not_exists",
+  "service": "mysql",
+  "expect": "CREATE OR REPLACE VIEW works and updates the definition in 8.0.46, 8.4.13 and 9.7.4, whereas combining OR REPLACE with IF NOT EXISTS fails with error 1064 in all three versions including 9.7.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_vr (id INT PRIMARY KEY, v INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_vr (id, v) VALUES (1, 5), (2, 8)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "CREATE VIEW v_rep AS SELECT id, v FROM t_vr"
+   },
+   {
+    "sql": "CREATE OR REPLACE VIEW v_rep AS SELECT id, v * 2 AS v FROM t_vr"
+   },
+   {
+    "sql": "SELECT id, v FROM v_rep ORDER BY id"
+   },
+   {
+    "sql": "CREATE OR REPLACE VIEW IF NOT EXISTS v_rep AS SELECT id, v * 3 AS v FROM t_vr"
+   },
+   {
+    "sql": "SELECT id, v FROM v_rep ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "vector_column_and_functions_roundtrip_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 fail with error 1305 on STRING_TO_VECTOR/VECTOR_DIM/VECTOR_TO_STRING and error 1064 on VECTOR(3) DDL; 9.7.4 supports VECTOR storage and roundtrip functions.",
+  "steps": [
+   {
+    "sql": "SELECT VECTOR_DIM(STRING_TO_VECTOR('[1, 2, 3, 4]')) AS dim4"
+   },
+   {
+    "sql": "SELECT VECTOR_TO_STRING(STRING_TO_VECTOR('[0, -1]')) AS vec_str"
+   },
+   {
+    "sql": "SELECT STRING_TO_VECTOR(NULL) AS s_null, VECTOR_DIM(NULL) AS d_null, VECTOR_TO_STRING(NULL) AS v_null"
+   },
+   {
+    "sql": "CREATE TABLE t_vec (id INT PRIMARY KEY, v VECTOR(3) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_vec (id, v) VALUES (1, STRING_TO_VECTOR(%s)), (2, STRING_TO_VECTOR(%s))",
+    "params": [
+     "[1.5, -2.25, 0]",
+     "[0.5, 0.5, 1]"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, VECTOR_DIM(v) AS dim, VECTOR_TO_STRING(v) AS s FROM t_vec ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "vector_dim_mismatch_invalid_and_cast_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 fail with error 1064/1305 because VECTOR does not exist; 9.7.4 rejects 4-dim insert into VECTOR(3), empty/malformed STRING_TO_VECTOR strings, and CAST(... AS VECTOR) (error 1064 in all versions).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_vec3 (id INT PRIMARY KEY, v VECTOR(3) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_vec3 (id, v) VALUES (1, STRING_TO_VECTOR('[1, 2, 3, 4]'))"
+   },
+   {
+    "sql": "INSERT INTO t_vec3 (id, v) VALUES (2, STRING_TO_VECTOR('[1, 2]'))"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, VECTOR_DIM(v) AS dim FROM t_vec3 ORDER BY id"
+   },
+   {
+    "sql": "SELECT STRING_TO_VECTOR('[]')"
+   },
+   {
+    "sql": "SELECT STRING_TO_VECTOR('not_a_vector')"
+   },
+   {
+    "sql": "SELECT CAST('[1,2]' AS VECTOR)"
+   }
+  ]
+ },
+ {
+  "name": "vector_default_dim_and_key_restriction_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 fail with syntax error 1064 on VECTOR column type; 9.7.4 accepts VECTOR without explicit dimension (default max 2048) and rejects VECTOR as a PRIMARY KEY.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_vec_def (id INT PRIMARY KEY, v VECTOR NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_vec_def (id, v) VALUES (1, STRING_TO_VECTOR('[1, 2]')), (2, STRING_TO_VECTOR('[3, 4, 5]'))"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, VECTOR_DIM(v) AS dim FROM t_vec_def ORDER BY id"
+   },
+   {
+    "sql": "CREATE TABLE t_vec_pk (v VECTOR(2) PRIMARY KEY)"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_valid_and_report_edges",
+  "service": "mysql",
+  "expect": "Consistent across 8.0.46, 8.4.13 and 9.7.4: checks JSON_SCHEMA_VALID() and exact JSON_SCHEMA_VALIDATION_REPORT() structure on valid, wrong-type, missing-required, NULL, and invalid-schema inputs.",
+  "steps": [
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID('{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"integer\"}}}', '{\"id\":5}') AS ok, JSON_SCHEMA_VALID('{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"integer\"}}}', '{\"id\":\"x\"}') AS bad"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALIDATION_REPORT('{\"type\":\"object\",\"required\":[\"id\"]}', '{}') AS rep_missing"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALIDATION_REPORT('{\"type\":\"integer\"}', '\"abc\"') AS rep_type"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID(NULL, '{}') AS null_s, JSON_SCHEMA_VALID('{}', NULL) AS null_d"
+   },
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID('{\"type\":\"bogus\"}', '{}')"
+   }
+  ]
+ },
+ {
+  "name": "json_table_clause_order_warning",
+  "service": "mysql",
+  "expect": "Consistent across 8.0.46, 8.4.13 and 9.7.4: JSON_TABLE with ON EMPTY before ON ERROR emits 0 warnings, while reversed ON ERROR before ON EMPTY succeeds with deprecation warning 1287.",
+  "steps": [
+   {
+    "sql": "SELECT jt.ord, jt.val, jt.has_b FROM JSON_TABLE('[{\"a\":1,\"b\":true},{\"a\":\"bad\"},{\"b\":false}]', '$[*]' COLUMNS (ord FOR ORDINALITY, val INT PATH '$.a' DEFAULT -1 ON EMPTY DEFAULT -2 ON ERROR, has_b INT EXISTS PATH '$.b')) AS jt ORDER BY jt.ord"
+   },
+   {
+    "sql": "SELECT jt.ord, jt.val FROM JSON_TABLE('[{\"a\":1},{\"a\":\"bad\"},{}]', '$[*]' COLUMNS (ord FOR ORDINALITY, val INT PATH '$.a' DEFAULT -2 ON ERROR DEFAULT -1 ON EMPTY)) AS jt ORDER BY jt.ord"
+   }
+  ]
+ },
+ {
+  "name": "json_value_returning_datetime_and_empty_str",
+  "service": "mysql",
+  "expect": "Sits on the 9.7.2 fix for JSON_VALUE() RETURNING DATETIME with DEFAULT and the 8.1.0 fix for assigning empty-string JSON_VALUE() to a user variable (8.0.46 vs 8.4.13 vs 9.7.4).",
+  "steps": [
+   {
+    "sql": "SELECT JSON_VALUE('{\"d\":\"2025-05-10 08:30:00\"}', '$.d' RETURNING DATETIME) AS dt_ok"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{}', '$.d' RETURNING DATETIME DEFAULT '2020-01-01 00:00:00' ON EMPTY DEFAULT '2021-01-01 00:00:00' ON ERROR) AS dt_empty"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{\"d\":\"not-a-date\"}', '$.d' RETURNING DATETIME DEFAULT '2020-01-01 00:00:00' ON EMPTY DEFAULT '2021-01-01 00:00:00' ON ERROR) AS dt_err"
+   },
+   {
+    "sql": "SELECT JSON_VALUE('{\"n\":\"12.345\"}', '$.n' RETURNING DECIMAL(8,2)) AS dec_val, JSON_VALUE('{\"u\":42}', '$.u' RETURNING UNSIGNED) AS u_val"
+   },
+   {
+    "sql": "SET @jv = JSON_VALUE('{\"a\":\"\"}', '$.a')"
+   },
+   {
+    "sql": "SELECT @jv AS v, @jv IS NULL AS is_n, CHAR_LENGTH(@jv) AS len"
+   }
+  ]
+ },
+ {
+  "name": "tableless_scalar_subquery_limit_offset_9_2",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 suffer from Bug #37293822 and return 1/42 for a table-less scalar subquery with LIMIT 1 OFFSET > 0; 9.7.4 (fixed in 9.2.0) returns NULL.",
+  "steps": [
+   {
+    "sql": "SELECT (SELECT 1 LIMIT 1 OFFSET 10) AS off10, (SELECT 1 LIMIT 0) AS lim0, (SELECT 1 LIMIT 1 OFFSET 0) AS off0"
+   },
+   {
+    "sql": "SELECT (SELECT 42 LIMIT 1 OFFSET 1) AS off1, (SELECT 42 LIMIT 1 OFFSET 1) IS NULL AS is_null"
+   }
+  ]
+ },
+ {
+  "name": "tableless_subquery_offset_exists_where_derived",
+  "service": "mysql",
+  "expect": "Exercises Bug #37293822 (8.0.46 and 8.4.13 vs 9.7.4 fixed in 9.2.0) across EXISTS, COALESCE, WHERE scalar subquery, and derived table without a FROM clause.",
+  "steps": [
+   {
+    "sql": "SELECT EXISTS(SELECT 1 LIMIT 1 OFFSET 5) AS ex_off"
+   },
+   {
+    "sql": "SELECT COALESCE((SELECT 7 LIMIT 1 OFFSET 3), -1) AS coal_off"
+   },
+   {
+    "sql": "SELECT COUNT(*) AS dt_cnt FROM (SELECT 1 AS x LIMIT 1 OFFSET 5) AS dt"
+   },
+   {
+    "sql": "SELECT 1 AS matched WHERE 1 = (SELECT 1 LIMIT 1 OFFSET 2)"
+   }
+  ]
+ },
+ {
+  "name": "sysvar_removed_in_8_4_legacy_vars",
+  "service": "mysql",
+  "expect": "8.0.46 returns values for old, new, avoid_temporal_upgrade, show_old_temporals, default_authentication_plugin and have_ssl; 8.4.13 and 9.7.4 fail with error 1193 because all six were removed in 8.4.0.",
+  "steps": [
+   {
+    "sql": "SELECT @@old AS v_old"
+   },
+   {
+    "sql": "SELECT @@new AS v_new"
+   },
+   {
+    "sql": "SELECT @@avoid_temporal_upgrade AS v_atu"
+   },
+   {
+    "sql": "SELECT @@show_old_temporals AS v_sot"
+   },
+   {
+    "sql": "SELECT @@default_authentication_plugin AS v_dap"
+   },
+   {
+    "sql": "SELECT @@have_ssl IN ('YES', 'DISABLED') AS v_ssl"
+   }
+  ]
+ },
+ {
+  "name": "sysvar_removed_in_9_x_temptable_innodb",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 expose temptable_use_mmap, innodb_undo_tablespaces, innodb_log_files_in_group and innodb_log_file_size; 9.7.4 fails with error 1193 because they were removed in 9.3.0-9.4.0.",
+  "steps": [
+   {
+    "sql": "SELECT @@temptable_use_mmap AS v_mmap"
+   },
+   {
+    "sql": "SELECT @@innodb_undo_tablespaces AS v_undo"
+   },
+   {
+    "sql": "SELECT @@innodb_log_files_in_group AS v_lfig"
+   },
+   {
+    "sql": "SELECT @@innodb_log_file_size > 0 AS v_lfs_pos"
+   }
+  ]
+ },
+ {
+  "name": "sysvar_defaults_and_additions_in_9_x",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 have innodb_change_buffer_max_size=25, caching_sha2_password_digest_rounds=5000, and error 1193 for innodb_native_foreign_keys/enable_cascade_triggers; 9.7.4 has 5, 10000, and both new variables.",
+  "steps": [
+   {
+    "sql": "SELECT @@innodb_change_buffer_max_size AS cbms"
+   },
+   {
+    "sql": "SELECT @@caching_sha2_password_digest_rounds AS rounds"
+   },
+   {
+    "sql": "SELECT @@innodb_native_foreign_keys AS nfk"
+   },
+   {
+    "sql": "SELECT @@enable_cascade_triggers AS ect"
+   }
+  ]
+ },
+ {
+  "name": "version_with_update_func_and_sysvar_3way",
+  "service": "mysql",
+  "expect": "Three-way split: 8.0.46 fails with error 1305/1193; 8.4.13 (added in 8.4.13) returns '8.4.13.0'; 9.7.4 (added in 9.7.4) returns '9.7.4.0', with function matching @@version_with_update.",
+  "steps": [
+   {
+    "sql": "SELECT SUBSTRING_INDEX(VERSION_WITH_UPDATE(), '-', 1) AS fn_ver"
+   },
+   {
+    "sql": "SELECT SUBSTRING_INDEX(@@version_with_update, '-', 1) AS var_ver"
+   },
+   {
+    "sql": "SELECT VERSION_WITH_UPDATE() = @@version_with_update AS same_val"
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_as_utf8mb4_ddl",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 reject SET sql_mode with INTERPRET_UTF8_AS_UTF8MB4 (error 1231); 9.7.4 (added in 9.5.0) accepts it, making CHARACTER SET utf8 resolve to utf8mb4 so 4-byte emoji inserts succeed.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_u8_off (id INT PRIMARY KEY, s VARCHAR(10) CHARACTER SET utf8 NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_u8_off (id, s) VALUES (1, %s)",
+    "params": [
+     "😀"
+    ]
+   },
+   {
+    "sql": "SET SESSION sql_mode = CONCAT(@@sql_mode, ',INTERPRET_UTF8_AS_UTF8MB4')"
+   },
+   {
+    "sql": "CREATE TABLE t_u8_on (id INT PRIMARY KEY, s VARCHAR(10) CHARACTER SET utf8 NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_u8_on (id, s) VALUES (1, %s)",
+    "params": [
+     "😀"
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, s, CHARSET(s) AS cs, OCTET_LENGTH(s) AS blen FROM t_u8_on"
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_introducer_and_modes",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 fail error 1231 on INTERPRET_UTF8_AS_UTF8MB4 so _utf8 stays utf8mb3; 9.7.4 flips CHARSET(_utf8'abc') to utf8mb4; all three warn 3090 on PAD_CHAR_TO_FULL_LENGTH and error 1231 on NO_AUTO_CREATE_USER.",
+  "steps": [
+   {
+    "sql": "SELECT CHARSET(_utf8'abc') AS cs_before, COLLATION(_utf8'abc') AS col_before"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'INTERPRET_UTF8_AS_UTF8MB4'"
+   },
+   {
+    "sql": "SELECT CHARSET(_utf8'abc') AS cs_after, COLLATION(_utf8'abc') AS col_after"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'PAD_CHAR_TO_FULL_LENGTH'"
+   },
+   {
+    "sql": "CREATE TABLE t_pad (id INT PRIMARY KEY, c CHAR(5) NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_pad (id, c) VALUES (1, 'ab')"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, CHAR_LENGTH(c) AS clen, CONCAT('[', c, ']') AS padded FROM t_pad"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'NO_AUTO_CREATE_USER'"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_zerofill_display_width_float_md",
+  "service": "mysql",
+  "expect": "Emits deprecation warnings (1681) for integer display width, ZEROFILL, FLOAT(M,D)/DOUBLE(M,D), and UNSIGNED on floating-point columns across 8.0.46, 8.4.13 and 9.7.4, trapping emulators that omit DDL warnings.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_num_dep (id INT(5) PRIMARY KEY, code INT(4) ZEROFILL NOT NULL, f FLOAT(7,2) NOT NULL, d DOUBLE(9,3) UNSIGNED NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_num_dep (id, code, f, d) VALUES (1, 42, 12.345, 99.125)"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT id, code, CONCAT(code, '') AS zcode, f, d FROM t_num_dep"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_logical_ops_binary_and_pipes",
+  "service": "mysql",
+  "expect": "Emits warning 1287 for &&, || (without PIPES_AS_CONCAT), and BINARY expr across 8.0.46, 8.4.13 and 9.7.4; enabling PIPES_AS_CONCAT makes || concatenate strings with 0 warnings, and CAST(... AS BINARY) replaces BINARY cleanly.",
+  "steps": [
+   {
+    "sql": "SELECT 1 && 1 AS a_op"
+   },
+   {
+    "sql": "SELECT 0 || 1 AS o_op"
+   },
+   {
+    "sql": "SELECT BINARY 'a' = 'A' AS bin_old"
+   },
+   {
+    "sql": "SELECT CAST('a' AS BINARY) = 'A' AS bin_new"
+   },
+   {
+    "sql": "SET SESSION sql_mode = CONCAT(@@sql_mode, ',PIPES_AS_CONCAT')"
+   },
+   {
+    "sql": "SELECT 'foo' || 'bar' AS pipe_concat"
+   }
+  ]
+ },
+ {
+  "name": "deprecated_values_odku_and_sql_calc_found_rows",
+  "service": "mysql",
+  "expect": "Emits warning 1287 for VALUES() in ON DUPLICATE KEY UPDATE and for SQL_CALC_FOUND_ROWS/FOUND_ROWS() across 8.0.46, 8.4.13 and 9.7.4, while the modern row-alias form AS new_r produces 0 warnings.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_dep_dml (id INT PRIMARY KEY, val INT NOT NULL)"
+   },
+   {
+    "sql": "INSERT INTO t_dep_dml (id, val) VALUES (1, 10), (2, 20), (3, 30)"
+   },
+   {
+    "sql": "INSERT INTO t_dep_dml (id, val) VALUES (1, 5) ON DUPLICATE KEY UPDATE val = val + VALUES(val)"
+   },
+   {
+    "sql": "INSERT INTO t_dep_dml (id, val) VALUES (1, 7) AS new_r ON DUPLICATE KEY UPDATE val = t_dep_dml.val + new_r.val"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS id, val FROM t_dep_dml ORDER BY id LIMIT 2"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS() AS total_rows"
+   }
+  ]
+ },
+ {
+  "name": "temporal_dayname_timediff_from_days_9_7",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 differ from 9.7.4 (WL #16895 fixes in 9.7.0) on DAYNAME()+0 returning day number vs 0, TIMEDIFF(DATETIME, DATE), FROM_DAYS(<366), and ADDDATE on year 0000.",
+  "steps": [
+   {
+    "sql": "SELECT DAYNAME('2025-05-10') AS dn, DAYNAME('2025-05-10') + 0 AS dn_num"
+   },
+   {
+    "sql": "SELECT TIMEDIFF(CAST('2025-05-10 12:30:00' AS DATETIME), CAST('2025-05-09' AS DATE)) AS td"
+   },
+   {
+    "sql": "SELECT FROM_DAYS(100) AS fd100, FROM_DAYS(365) AS fd365, FROM_DAYS(366) AS fd366"
+   },
+   {
+    "sql": "SELECT ADDDATE('0000-01-01', INTERVAL 1 DAY) AS ad0"
+   }
+  ]
+ }
+]

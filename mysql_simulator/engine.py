@@ -131,6 +131,9 @@ class Typer:
         return None
 
     def of(self, e) -> tuple:
+        if isinstance(e, exp.JSONValue) and isinstance(e.args.get("returning"), exp.DataType):
+            col = datatype(e.args["returning"])
+            return col.kind, col.scale
         if e is None:
             return None, None
         if "mytype" in e.meta:
@@ -1168,6 +1171,11 @@ class Database:
                     elif isinstance(k, exp.CheckColumnConstraint):
                         checks += 1
                         text += f' CONSTRAINT "{name}_chk_{checks}" CHECK (' + self._expr(k.this, {name: cols}) + ")"
+                    elif isinstance(k, exp.ComputedColumnConstraint):   # GENERATED ALWAYS AS (...) [STORED|VIRTUAL]
+                        meta.setdefault("generated", {})[item.name] = k.this.copy()
+                        text += " GENERATED ALWAYS AS (" + self._expr(k.this, {name: cols}) + ") " + \
+                            ("STORED" if k.args.get("persisted") else "VIRTUAL")
+                        continue
                     elif isinstance(k, exp.OnUpdateColumnConstraint):
                         meta.setdefault("on_update", []).append(item.name)
                         col.extra = "on update CURRENT_TIMESTAMP"
@@ -1821,6 +1829,27 @@ class Database:
             import json as _json
             return exp.Literal.string(_json.dumps([p.this for p in path.expressions[1:]]))
 
+        def json_value_full(node):
+            """JSON_VALUE with RETURNING, ON EMPTY and ON ERROR: the text, then a cast to the type."""
+            cond = node.args.get("on_condition")
+            modes = []
+            for part in ("empty", "error"):
+                v = cond.args.get(part) if cond is not None else None
+                if v is None:
+                    modes += [exp.Literal.string("null"), exp.null()]
+                elif isinstance(v, str):
+                    modes += [exp.Literal.string("error" if v.upper().startswith("ERROR") else "null"), exp.null()]
+                else:
+                    modes += [exp.Literal.string("default"), v]
+            returning = node.args.get("returning")
+            kind = returning.sql(dialect="mysql") if isinstance(returning, exp.DataType) else ""
+            path = node.args["path"]
+            steps = steps_of(path) if isinstance(path, exp.JSONPath) else call("my_json_steps", path)
+            out = call("my_json_value_full", node.this, steps, exp.Literal.string(kind), *modes)
+            if isinstance(returning, exp.DataType):
+                return exp.Cast(this=out, to=returning)
+            return out
+
         def enum_index(col_node):
             import json as _json
             col = typer.column(col_node) if isinstance(col_node, exp.Column) else None
@@ -1829,6 +1858,8 @@ class Database:
             return None
 
         def rewrite_json(node):
+            if isinstance(node, exp.JSONValue):
+                return json_value_full(node)
             if isinstance(node, (exp.JSONExtract, exp.JSONExtractScalar)):
                 scalar = exp.Literal.number(1 if isinstance(node, exp.JSONExtractScalar) else 0)
                 if isinstance(node.expression, exp.JSONPath):
@@ -2334,6 +2365,11 @@ class Database:
             if isinstance(target, exp.Table) and target.name in self.meta:
                 return errors.make(1452, self._child_row_message(target.name, tree))
             return errors.make(1452, "Cannot add or update a child row: a foreign key constraint fails")
+        m = re.search(r'cannot (?:INSERT into|UPDATE) generated column "(\w+)"', msg)
+        if m:
+            target = tree.find(exp.Table)
+            return errors.make(3105, f"The value specified for generated column '{m.group(1)}' in table "
+                                     f"'{target.name if target is not None else ''}' is not allowed.")
         m = re.match(r"no such table: (?:main\.)?(\w+)", msg)
         if m:
             return errors.make(1146, f"Table '{self.name}.{m.group(1)}' doesn't exist")

@@ -1,0 +1,1872 @@
+[
+ {
+  "name": "fk_non_unique_index_default",
+  "service": "mysql",
+  "expect": "8.0 allows FK to non-unique index silently; 8.4 and 9.7 fail CREATE TABLE with error 6125 (restrict_fk_on_non_standard_key=ON) so SHOW CREATE TABLE c then fails 1146.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, code INT, KEY idx_code (code))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p_code INT, CONSTRAINT fk_code FOREIGN KEY (p_code) REFERENCES p(code))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_pk_default",
+  "service": "mysql",
+  "expect": "8.0 allows FK to leftmost prefix (a) of composite PK (a, b) silently and enforces it; 8.4 and 9.7 reject CREATE TABLE c with error 6125.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (a INT, b INT, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, a INT, CONSTRAINT fk_a FOREIGN KEY (a) REFERENCES p(a))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO p (a, b) VALUES (%s, %s)",
+    "params": [
+     1,
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, a) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, a) VALUES (%s, %s)",
+    "params": [
+     2,
+     99
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_unique_alter",
+  "service": "mysql",
+  "expect": "8.0 allows ALTER TABLE ADD FOREIGN KEY referencing prefix (a) of UNIQUE (a, b) silently; 8.4 and 9.7 fail ALTER TABLE with error 6125 and leave SHOW CREATE TABLE c without FK.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, a INT, b INT, UNIQUE KEY uq_ab (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, a INT)"
+   },
+   {
+    "sql": "ALTER TABLE c ADD CONSTRAINT fk_part FOREIGN KEY (a) REFERENCES p(a)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "fk_composite_reversed_order_non_unique",
+  "service": "mysql",
+  "expect": "c_ok referencing UNIQUE (a, b) succeeds on 8.0, 8.4, and 9.7; c_rev referencing (b, a) succeeds on 8.0 via non-unique idx_ba but fails with error 6125 on 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, a INT, b INT, UNIQUE KEY uq_ab (a, b), KEY idx_ba (b, a))"
+   },
+   {
+    "sql": "CREATE TABLE c_ok (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT fk_ok FOREIGN KEY (a, b) REFERENCES p(a, b))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE c_rev (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT fk_rev FOREIGN KEY (b, a) REFERENCES p(b, a))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_ok"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_rev"
+   }
+  ]
+ },
+ {
+  "name": "fk_nullable_unique_parent_allowed",
+  "service": "mysql",
+  "expect": "Boundary test: nullable UNIQUE key is a standard unique key so CREATE TABLE succeeds with zero warnings on 8.0, 8.4, and 9.7; NULL child FK is accepted and missing value fails 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, code VARCHAR(10), UNIQUE KEY uq_code (code))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p_code VARCHAR(10), CONSTRAINT fk_uq FOREIGN KEY (p_code) REFERENCES p(code))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO p (id, code) VALUES (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     null,
+     2,
+     null,
+     3,
+     "k1"
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, p_code) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     null,
+     2,
+     "k1"
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, p_code) VALUES (%s, %s)",
+    "params": [
+     3,
+     "missing"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, p_code FROM c ORDER BY id"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "commit": true
+   }
+  ]
+ },
+ {
+  "name": "fk_drop_unique_keeping_non_unique",
+  "service": "mysql",
+  "expect": "8.0 allows DROP INDEX uq_k because non-unique idx_k still backs the FK; 8.4 and 9.7 reject DROP INDEX uq_k because restrict_fk_on_non_standard_key=ON forbids falling back to idx_k.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, k INT, UNIQUE KEY uq_k (k), KEY idx_k (k))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, k INT, CONSTRAINT fk_k FOREIGN KEY (k) REFERENCES p(k))"
+   },
+   {
+    "sql": "ALTER TABLE p DROP INDEX uq_k"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE p"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "fk_non_unique_under_fk_checks_zero",
+  "service": "mysql",
+  "expect": "8.0 creates FK to non-unique key silently under foreign_key_checks=0; 8.4 and 9.7 still enforce restrict_fk_on_non_standard_key=ON and fail CREATE TABLE c with error 6125.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, k INT, KEY idx_k (k))"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 0"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, k INT, CONSTRAINT fk_k FOREIGN KEY (k) REFERENCES p(k))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 1"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "fk_composite_three_col_partial_vs_full",
+  "service": "mysql",
+  "expect": "c_full referencing full composite PK (a, b, c) succeeds on 8.0, 8.4, and 9.7; c_part referencing 2-column prefix (a, b) succeeds silently on 8.0 but fails error 6125 on 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (a INT, b INT, c INT, PRIMARY KEY (a, b, c))"
+   },
+   {
+    "sql": "CREATE TABLE c_full (id INT PRIMARY KEY, a INT, b INT, c INT, CONSTRAINT fk_full FOREIGN KEY (a, b, c) REFERENCES p(a, b, c))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE c_part (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT fk_part FOREIGN KEY (a, b) REFERENCES p(a, b))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_full"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_part"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_create_table_explicit_col",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 silently ignore inline REFERENCES (no FK/index in SHOW CREATE TABLE, orphan 999 inserts); 9.7 creates a real FK, shows it in SHOW CREATE TABLE, and rejects 999 with error 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT REFERENCES p(id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     2,
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_create_table_implicit_pk",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail CREATE TABLE c with syntax error 1064 when parent column list is omitted; 9.7 resolves REFERENCES p to p(id) implicitly and rejects orphan 999 with error 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT NOT NULL REFERENCES p)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     2,
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "table_level_fk_implicit_composite_pk",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail table-level FOREIGN KEY (a, b) REFERENCES p with syntax error 1064; 9.7 accepts implicit composite parent PK, renders explicit (a, b) in SHOW CREATE TABLE, and enforces error 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (a INT, b INT, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT fk_imp FOREIGN KEY (a, b) REFERENCES p)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO p (a, b) VALUES (%s, %s)",
+    "params": [
+     1,
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, a, b) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     1,
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, a, b) VALUES (%s, %s, %s)",
+    "params": [
+     2,
+     1,
+     9
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, a, b FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_on_delete_cascade_set_null",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore both inline REFERENCES so DELETE FROM p leaves child rows unchanged; 9.7 creates real FKs so row 10 is cascade-deleted and row 20 gets p_nil set to NULL.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p_del INT REFERENCES p(id) ON DELETE CASCADE, p_nil INT REFERENCES p(id) ON DELETE SET NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s), (%s)",
+    "params": [
+     1,
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, p_del, p_nil) VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     10,
+     1,
+     2,
+     20,
+     2,
+     1
+    ]
+   },
+   {
+    "sql": "DELETE FROM p WHERE id = %s",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, p_del, p_nil FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_to_non_unique_parent_trap",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore inline REFERENCES so CREATE TABLE c succeeds without error 6125 even on 8.4 and accepts orphan 999; 9.7 enforces inline REFERENCES and fails CREATE TABLE c with error 6125.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, code INT, KEY idx_code (code))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, code INT REFERENCES p(code))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO c (id, code) VALUES (%s, %s)",
+    "params": [
+     1,
+     999
+    ]
+   },
+   {
+    "sql": "SELECT id, code FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_type_mismatch_and_missing_parent",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore inline REFERENCES so both CREATE TABLEs succeed silently; 9.7 rejects signed/unsigned mismatch with error 3780 and missing parent table with error 1824.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c_type (id INT PRIMARY KEY, pid INT UNSIGNED REFERENCES p(id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_type"
+   },
+   {
+    "sql": "CREATE TABLE c_miss (id INT PRIMARY KEY, pid INT REFERENCES nonexistent_tbl(id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_miss"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_not_null_set_null_and_check_conflict",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore inline REFERENCES so both CREATE TABLEs succeed; 9.7 enforces inline FKs and fails c_nn with error 1830 (NOT NULL + SET NULL) and c_chk with error 3823 (CHECK + FK action).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c_nn (id INT PRIMARY KEY, pid INT NOT NULL REFERENCES p(id) ON DELETE SET NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_nn"
+   },
+   {
+    "sql": "CREATE TABLE c_chk (id INT PRIMARY KEY, pid INT REFERENCES p(id) ON DELETE SET NULL, CONSTRAINT chk_p CHECK (pid > 0))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c_chk"
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_add_column",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore inline REFERENCES in ALTER TABLE ADD COLUMN so UPDATE to orphan 999 succeeds; 9.7 adds a real FK visible in SHOW CREATE TABLE and rejects UPDATE to 999 with error 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "ALTER TABLE c ADD COLUMN pid INT REFERENCES p(id) ON DELETE CASCADE"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "UPDATE c SET pid = %s WHERE id = %s",
+    "params": [
+     999,
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_add_column_implicit_pk",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail ALTER TABLE ADD COLUMN ... REFERENCES p with syntax error 1064; 9.7 accepts implicit parent PK, shows FK in SHOW CREATE TABLE, and rejects orphan 999 with error 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "ALTER TABLE c ADD COLUMN pid INT REFERENCES p"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     2,
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_ref_alter_table_modify_and_change",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 ignore inline REFERENCES in MODIFY and CHANGE COLUMN so UPDATE p does not cascade and orphan 999 inserts; 9.7 creates both FKs, cascades pid and qid2 to 10, and fails 999 with 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT, qid INT)"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, qid) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "ALTER TABLE c MODIFY COLUMN pid INT REFERENCES p(id) ON UPDATE CASCADE"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "ALTER TABLE c CHANGE COLUMN qid qid2 INT REFERENCES p(id) ON UPDATE CASCADE"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   },
+   {
+    "sql": "UPDATE p SET id = %s WHERE id = %s",
+    "params": [
+     10,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, qid2) VALUES (%s, %s, %s)",
+    "params": [
+     2,
+     10,
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid, qid2 FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_single_fk_vs_pk",
+  "service": "mysql",
+  "expect": "Single-row INSERT violating PK and FK at once: 8.0 and 8.4 check PK first in InnoDB (error 1062); 9.7 checks FK first in SQL layer (error 1452).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_single_fk_vs_unique",
+  "service": "mysql",
+  "expect": "Single-row INSERT violating secondary UNIQUE key and FK at once: 8.0 and 8.4 raise error 1062 (InnoDB UNIQUE before FK); 9.7 raises error 1452 (SQL-layer FK before UNIQUE).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, code, pid) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     "dup",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, code, pid) VALUES (%s, %s, %s)",
+    "params": [
+     2,
+     "dup",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_all_four_constraints_ladder",
+  "service": "mysql",
+  "expect": "All versions report NOT NULL (1048) first and CHECK (3819) second; on FK+PK+UNIQUE without NOT NULL/CHECK failures, 8.0 and 8.4 report 1062 whereas 9.7 reports 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, req VARCHAR(10) NOT NULL, val INT, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT chk_v CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "ok",
+     10,
+     "u1",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     null,
+     -1,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "ok",
+     -1,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "ok",
+     5,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     2,
+     "ok",
+     5,
+     "u1",
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, req, val, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_multi_row_insert_fk_vs_unique",
+  "service": "mysql",
+  "expect": "Multi-row INSERT where row 2 breaks UNIQUE and FK: 8.0 and 8.4 abort with error 1062 while 9.7 aborts with error 1452; all versions atomically roll back valid row 1.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, code, pid) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     "u1",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, code, pid) VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     2,
+     "u2",
+     1,
+     3,
+     "u1",
+     999,
+     4,
+     "u4",
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_insert_ignore_all_four_warnings",
+  "service": "mysql",
+  "expect": "INSERT IGNORE succeeds inserting row 4 on all versions, but SHOW WARNINGS differs for row 1 (PK+UNIQUE+FK): 8.0 and 8.4 log warning 1062 while 9.7 logs warning 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, req VARCHAR(10) NOT NULL, val INT, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT chk_v CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "ok",
+     10,
+     "u1",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT IGNORE INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s), (%s, %s, %s, %s, %s), (%s, %s, %s, %s, %s), (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "a",
+     5,
+     "u1",
+     999,
+     2,
+     "b",
+     -1,
+     "u1",
+     999,
+     3,
+     null,
+     5,
+     "u3",
+     999,
+     4,
+     "d",
+     5,
+     "u4",
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, req, val, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_update_check_vs_fk_vs_unique",
+  "service": "mysql",
+  "expect": "UPDATE breaking CHECK+UNIQUE+FK fails 3819 on all versions; UPDATE breaking UNIQUE+FK fails 1062 on 8.0 and 8.4 (InnoDB UNIQUE first) vs 1452 on 9.7 (SQL-layer FK first).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, val INT, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT chk_v CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, val, code, pid) VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     1,
+     10,
+     "u1",
+     1,
+     2,
+     20,
+     "u2",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE c SET val = %s, code = %s, pid = %s WHERE id = %s",
+    "params": [
+     -5,
+     "u1",
+     999,
+     2
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "UPDATE c SET code = %s, pid = %s WHERE id = %s",
+    "params": [
+     "u1",
+     999,
+     2
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, val, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_update_ignore_fk_vs_unique_warnings",
+  "service": "mysql",
+  "expect": "UPDATE IGNORE leaves row 2 unchanged on all versions, but SHOW WARNINGS reports warning 1062 on 8.0 and 8.4 vs warning 1452 on 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, code, pid) VALUES (%s, %s, %s), (%s, %s, %s)",
+    "params": [
+     1,
+     "u1",
+     1,
+     2,
+     "u2",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE IGNORE c SET code = %s, pid = %s WHERE id = %s",
+    "params": [
+     "u1",
+     999,
+     2
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_odku_dup_pk_with_bad_insert_fk",
+  "service": "mysql",
+  "expect": "ON DUPLICATE KEY UPDATE with duplicate PK and invalid insert FK (UPDATE leaves pid valid): 8.0 and 8.4 hit PK duplicate first and succeed updating note; 9.7 SQL-layer FK check sits right on this boundary and may fail 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, note VARCHAR(20), pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, note, pid) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     "orig",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, note, pid) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE note = %s",
+    "params": [
+     1,
+     "ins",
+     999,
+     "upd"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, note, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_odku_update_branch_fk_vs_unique",
+  "service": "mysql",
+  "expect": "ODKU whose UPDATE branch breaks UNIQUE u2 and FK 999 fails error 1062 on 8.0 and 8.4 vs error 1452 on 9.7; second ODKU breaking CHECK on insert row fails 3819 on all versions.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, code VARCHAR(10) UNIQUE, val INT, pid INT, CONSTRAINT chk_v CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, code, val, pid) VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+    "params": [
+     1,
+     "u1",
+     10,
+     1,
+     2,
+     "u2",
+     20,
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO c (id, code, val, pid) VALUES (%s, %s, %s, %s) ON DUPLICATE KEY UPDATE code = %s, pid = %s",
+    "params": [
+     3,
+     "u1",
+     30,
+     1,
+     "u2",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (id, code, val, pid) VALUES (%s, %s, %s, %s) ON DUPLICATE KEY UPDATE val = %s",
+    "params": [
+     3,
+     "u1",
+     -5,
+     999,
+     15
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, code, val, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "precedence_replace_into_all_constraints_and_parent",
+  "service": "mysql",
+  "expect": "REPLACE INTO c enforces NOT NULL (1048), then CHECK (3819), then FK (1452) without losing existing row; REPLACE INTO p fails 1451 on referenced parent across 8.0, 8.4, and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, req VARCHAR(10) NOT NULL, val INT, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT chk_v CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id, name) VALUES (%s, %s)",
+    "params": [
+     1,
+     "p1"
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "r1",
+     10,
+     "u1",
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "REPLACE INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     null,
+     -1,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "REPLACE INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "r2",
+     -1,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "REPLACE INTO c (id, req, val, code, pid) VALUES (%s, %s, %s, %s, %s)",
+    "params": [
+     1,
+     "r2",
+     5,
+     "u1",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "REPLACE INTO p (id, name) VALUES (%s, %s)",
+    "params": [
+     1,
+     "p1_new"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, name FROM p ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, req, val, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_insert",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 InnoDB native FK consumes AUTO_INCREMENT id=2 on the failed FK insert so next valid row gets id=3; 9.7 SQL-layer FK rejects before InnoDB so next valid row gets id=2.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT AUTO_INCREMENT PRIMARY KEY, pid INT NOT NULL, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (pid) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (pid) VALUES (%s)",
+    "params": [
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (pid) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_insert_ignore",
+  "service": "mysql",
+  "expect": "In multi-row INSERT IGNORE with two invalid FK rows, 8.0 and 8.4 consume id=2 and id=3 so valid rows are (1, 1) and (4, 1); 9.7 does not consume auto_inc for failed FK rows so rows are (1, 1) and (2, 1).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT AUTO_INCREMENT PRIMARY KEY, pid INT NOT NULL, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT IGNORE INTO c (pid) VALUES (%s), (%s), (%s), (%s)",
+    "params": [
+     1,
+     999,
+     998,
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_failed_fk_vs_unique",
+  "service": "mysql",
+  "expect": "8.0 and 8.4 fail ('a', 999) with error 1062 and consume id=2 so ('b', 1) gets id=3; 9.7 fails with error 1452 before InnoDB and does not consume id=2 so ('b', 1) gets id=2.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "a",
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "a",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "b",
+     1
+    ]
+   },
+   {
+    "sql": "SELECT id, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "auto_inc_on_replace_failed_fk",
+  "service": "mysql",
+  "expect": "REPLACE INTO c ('a', 999) fails error 1452 on all versions, but 8.0 and 8.4 consume id=2 inside InnoDB so ('b', 1) gets id=3 whereas 9.7 rejects FK in SQL layer first so ('b', 1) gets id=2.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(10) UNIQUE, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "a",
+     1
+    ]
+   },
+   {
+    "sql": "REPLACE INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "a",
+     999
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO c (code, pid) VALUES (%s, %s)",
+    "params": [
+     "b",
+     1
+    ]
+   },
+   {
+    "sql": "SELECT id, code, pid FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "multi_fk_chain_error_order_beginning_vs_end",
+  "service": "mysql",
+  "expect": "DELETE FROM gp hits both direct RESTRICT (fk_direct) and cascaded RESTRICT (fk_deep): all versions fail 1451 and keep rows intact, but 8.0/8.4 (InnoDB end-of-chain) and 9.7 (SQL-layer beginning-of-chain) can report different constraint names.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE gp (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, gpid INT, CONSTRAINT fk_p_gp FOREIGN KEY (gpid) REFERENCES gp(id) ON DELETE CASCADE)"
+   },
+   {
+    "sql": "CREATE TABLE c_deep (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_deep FOREIGN KEY (pid) REFERENCES p(id) ON DELETE RESTRICT)"
+   },
+   {
+    "sql": "CREATE TABLE c_direct (id INT PRIMARY KEY, gpid INT, CONSTRAINT fk_direct FOREIGN KEY (gpid) REFERENCES gp(id) ON DELETE RESTRICT)"
+   },
+   {
+    "sql": "INSERT INTO gp (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO p (id, gpid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c_deep (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO c_direct (id, gpid) VALUES (%s, %s)",
+    "params": [
+     1,
+     1
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "DELETE FROM gp WHERE id = %s",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id FROM gp ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, gpid FROM p ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "cascade_delete_and_update_three_level_chain",
+  "service": "mysql",
+  "expect": "3-level ON UPDATE CASCADE and ON DELETE CASCADE -> ON DELETE SET NULL chain executed by InnoDB in 8.0/8.4 vs SQL layer in 9.7; tests cascaded state, row counts, warnings, and SHOW CREATE TABLE.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE b (id INT PRIMARY KEY, aid INT, CONSTRAINT fk_ba FOREIGN KEY (aid) REFERENCES a(id) ON UPDATE CASCADE ON DELETE CASCADE)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, bid INT, CONSTRAINT fk_cb FOREIGN KEY (bid) REFERENCES b(id) ON UPDATE CASCADE ON DELETE SET NULL)"
+   },
+   {
+    "sql": "INSERT INTO a (id) VALUES (%s), (%s)",
+    "params": [
+     1,
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO b (id, aid) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     10,
+     1,
+     20,
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO c (id, bid) VALUES (%s, %s), (%s, %s)",
+    "params": [
+     100,
+     10,
+     200,
+     20
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE a SET id = %s WHERE id = %s",
+    "params": [
+     11,
+     1
+    ]
+   },
+   {
+    "sql": "UPDATE b SET id = %s WHERE id = %s",
+    "params": [
+     110,
+     10
+    ]
+   },
+   {
+    "sql": "DELETE FROM a WHERE id = %s",
+    "params": [
+     11
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id FROM a ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, aid FROM b ORDER BY id"
+   },
+   {
+    "sql": "SELECT id, bid FROM c ORDER BY id"
+   },
+   {
+    "sql": "SHOW CREATE TABLE b"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "cascade_self_referential_update_and_set_null",
+  "service": "mysql",
+  "expect": "Self-referential ON UPDATE CASCADE and ON DELETE SET NULL chain handled by InnoDB in 8.0/8.4 vs SQL layer in 9.7; verifies root rename cascades to child and root delete nulls child parent_id.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nodes (id INT PRIMARY KEY, parent_id INT, CONSTRAINT fk_self FOREIGN KEY (parent_id) REFERENCES nodes(id) ON UPDATE CASCADE ON DELETE SET NULL)"
+   },
+   {
+    "sql": "INSERT INTO nodes (id, parent_id) VALUES (%s, %s), (%s, %s), (%s, %s)",
+    "params": [
+     1,
+     null,
+     2,
+     1,
+     3,
+     2
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "UPDATE nodes SET id = %s WHERE id = %s",
+    "params": [
+     10,
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, parent_id FROM nodes ORDER BY id"
+   },
+   {
+    "sql": "DELETE FROM nodes WHERE id = %s",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, parent_id FROM nodes ORDER BY id"
+   },
+   {
+    "sql": "SHOW CREATE TABLE nodes"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_zero_orphan_then_update_after_reenable",
+  "service": "mysql",
+  "expect": "Orphan row inserted under foreign_key_checks=0 survives re-enabling; tests whether 9.7 SQL-layer FK differs from 8.0/8.4 InnoDB when UPDATE touches only note or assigns unchanged pid=999 vs new bad pid=998.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT, note VARCHAR(20), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 0"
+   },
+   {
+    "sql": "INSERT INTO c (id, pid, note) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     999,
+     "orphan"
+    ]
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 1"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "UPDATE c SET note = %s WHERE id = %s",
+    "params": [
+     "edited",
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "UPDATE c SET pid = %s WHERE id = %s",
+    "params": [
+     999,
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "UPDATE c SET pid = %s WHERE id = %s",
+    "params": [
+     998,
+     1
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, pid, note FROM c ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_zero_drop_and_recreate_parent_non_unique",
+  "service": "mysql",
+  "expect": "DROP TABLE p fails 3730 normally; under foreign_key_checks=0 incompatible VARCHAR p fails on all versions, while recreating p with non-unique KEY(id) succeeds on 8.0 but hits error 6125 on 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "DROP TABLE p"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 0"
+   },
+   {
+    "sql": "DROP TABLE p"
+   },
+   {
+    "sql": "CREATE TABLE p (id VARCHAR(10) PRIMARY KEY)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE p (id INT, KEY idx_id (id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 1"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ },
+ {
+  "name": "fk_version_sysvars_and_show_create_table_matrix",
+  "service": "mysql",
+  "expect": "3-way split: @@restrict_fk_on_non_standard_key is 1193 on 8.0 vs 1 on 8.4/9.7; @@innodb_native_foreign_keys is 1193 on 8.0/8.4 vs 0 on 9.7; ZEROFILL emits warning 1681; inline REFERENCES appears in SHOW CREATE TABLE c only on 9.7.",
+  "steps": [
+   {
+    "sql": "SELECT @@foreign_key_checks"
+   },
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @@innodb_native_foreign_keys"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE p (id INT(11) UNSIGNED ZEROFILL PRIMARY KEY)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE p"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT UNSIGNED REFERENCES p(id))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE c"
+   }
+  ]
+ }
+]
