@@ -1,0 +1,713 @@
+[
+ {
+  "name": "insert_alias_and_set",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE kv (k VARCHAR(10) PRIMARY KEY, v INT NOT NULL DEFAULT 0, n INT)"
+   },
+   {
+    "sql": "INSERT INTO kv VALUES ('a', 1, 1)"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v) VALUES ('a', 5), ('b', 6) AS new ON DUPLICATE KEY UPDATE v = kv.v + new.v"
+   },
+   {
+    "sql": "SELECT * FROM kv ORDER BY k"
+   },
+   {
+    "sql": "INSERT INTO kv (k, v) VALUES ('a', 7) AS new(kk, vv) ON DUPLICATE KEY UPDATE v = vv"
+   },
+   {
+    "sql": "INSERT INTO kv SET k = 'c', v = 3"
+   },
+   {
+    "sql": "INSERT INTO kv SET k = 'c', v = 9 ON DUPLICATE KEY UPDATE v = VALUES(v) + 1"
+   },
+   {
+    "sql": "SELECT * FROM kv ORDER BY k"
+   },
+   {
+    "sql": "INSERT INTO kv SET k = 'd', nosuch = 1"
+   },
+   {
+    "sql": "REPLACE INTO kv SET k = 'a', v = 100"
+   },
+   {
+    "sql": "SELECT * FROM kv ORDER BY k"
+   }
+  ]
+ },
+ {
+  "name": "multi_table_update_delete",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO t (g, v, price) VALUES ('a', 1, 1.50), ('a', 3, 2.25), ('b', 2, 10.00), (NULL, 5, NULL), ('b', 2, 0.05)"
+   },
+   {
+    "sql": "CREATE TABLE d (g VARCHAR(10), delta INT)"
+   },
+   {
+    "sql": "INSERT INTO d VALUES ('a', 10), ('b', 20), ('q', 30)"
+   },
+   {
+    "sql": "UPDATE t JOIN d ON d.g = t.g SET t.v = t.v + d.delta"
+   },
+   {
+    "sql": "SELECT id, v FROM t ORDER BY id"
+   },
+   {
+    "sql": "UPDATE t, d SET t.v = 0, d.delta = d.delta + 1 WHERE d.g = t.g AND d.g = 'b'"
+   },
+   {
+    "sql": "SELECT id, v FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT * FROM d ORDER BY g"
+   },
+   {
+    "sql": "UPDATE t JOIN d ON d.g = t.g SET t.v = t.v"
+   },
+   {
+    "sql": "DELETE t FROM t JOIN d ON d.g = t.g WHERE d.delta > 15"
+   },
+   {
+    "sql": "SELECT id FROM t ORDER BY id"
+   },
+   {
+    "sql": "DELETE t, d FROM t JOIN d ON d.g = t.g"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "SELECT count(*) FROM d"
+   },
+   {
+    "sql": "DELETE FROM d USING d JOIN t ON t.g = d.g"
+   }
+  ]
+ },
+ {
+  "name": "insert_ignore_and_warnings",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, pid INT, name VARCHAR(3) NOT NULL, qty TINYINT, FOREIGN KEY (pid) REFERENCES p(id))"
+   },
+   {
+    "sql": "INSERT INTO p VALUES (1)"
+   },
+   {
+    "sql": "INSERT IGNORE INTO c VALUES (1, 1, 'abc', 5), (1, 1, 'dup', 6), (2, 99, 'fk', 1), (3, 1, 'toolong', 300), (4, 1, NULL, NULL)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT * FROM c ORDER BY id"
+   },
+   {
+    "sql": "INSERT IGNORE INTO c VALUES (5, 1, 'x', 'abc')"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT id, qty FROM c WHERE id = 5"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (6, 1, 'ok', 1)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "UPDATE IGNORE c SET id = 1 WHERE id = 6"
+   },
+   {
+    "sql": "SELECT count(*) FROM c"
+   },
+   {
+    "sql": "SELECT 1/0"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW COUNT(*) WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "auto_increment_rules",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT AUTO_INCREMENT PRIMARY KEY, u VARCHAR(5) UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('x'), ('y')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('z'), ('x')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('w')"
+   },
+   {
+    "sql": "SELECT id, u FROM a ORDER BY id"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO a (id, u) VALUES (50, 'e')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('f')"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID(), max(id) FROM a"
+   },
+   {
+    "sql": "TRUNCATE TABLE a"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('g')"
+   },
+   {
+    "sql": "SELECT id FROM a"
+   },
+   {
+    "sql": "DELETE FROM a"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('h')"
+   },
+   {
+    "sql": "SELECT id FROM a"
+   },
+   {
+    "sql": "INSERT INTO a (id, u) VALUES (0, 'zero'), (NULL, 'null')"
+   },
+   {
+    "sql": "SELECT id, u FROM a ORDER BY id"
+   },
+   {
+    "sql": "ALTER TABLE a AUTO_INCREMENT = 100"
+   },
+   {
+    "sql": "INSERT INTO a (u) VALUES ('i')"
+   },
+   {
+    "sql": "SELECT max(id) FROM a"
+   },
+   {
+    "sql": "CREATE TABLE tiny (id TINYINT AUTO_INCREMENT PRIMARY KEY, x INT)"
+   },
+   {
+    "sql": "INSERT INTO tiny (id, x) VALUES (126, 1)"
+   },
+   {
+    "sql": "INSERT INTO tiny (x) VALUES (2)"
+   },
+   {
+    "sql": "INSERT INTO tiny (x) VALUES (3)"
+   },
+   {
+    "sql": "SELECT id FROM tiny ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "having_rollup_xor",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO t (g, v, price) VALUES ('a', 1, 1.50), ('a', 3, 2.25), ('b', 2, 10.00), (NULL, 5, NULL), ('b', 2, 0.05)"
+   },
+   {
+    "sql": "SELECT g, v FROM t HAVING v > 2 ORDER BY id"
+   },
+   {
+    "sql": "SELECT count(*) AS n FROM t HAVING n > 3"
+   },
+   {
+    "sql": "SELECT g, sum(v) FROM t GROUP BY g WITH ROLLUP"
+   },
+   {
+    "sql": "SELECT g, v, count(*) FROM t GROUP BY g, v WITH ROLLUP"
+   },
+   {
+    "sql": "SELECT g, GROUPING(g), sum(v) FROM t GROUP BY g WITH ROLLUP"
+   },
+   {
+    "sql": "SELECT 1 XOR 1, 1 XOR 0, NULL XOR 1, 0 XOR 0"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE (v > 2) XOR (g = 'a') ORDER BY id"
+   },
+   {
+    "sql": "SELECT (NULL = 1) IS UNKNOWN, (1 = 1) IS NOT UNKNOWN, NULL IS TRUE, 0 IS FALSE, 2 IS TRUE"
+   },
+   {
+    "sql": "SELECT g <=> NULL, v <=> 5 FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT 5 DIV 2, -5 DIV 2, 5 MOD 3, 5 / 2, 5 % 0, 2 + '3', '2' + '3', 'a' + 1, '3abc' * 2"
+   }
+  ]
+ },
+ {
+  "name": "strict_checks",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE s (id INT PRIMARY KEY, d DECIMAL(5,2), n TINYINT, u TINYINT UNSIGNED, name VARCHAR(4), dt DATE, ts DATETIME)"
+   },
+   {
+    "sql": "INSERT INTO s (id, d) VALUES (1, 999.994)"
+   },
+   {
+    "sql": "INSERT INTO s (id, d) VALUES (2, 999.995)"
+   },
+   {
+    "sql": "INSERT INTO s (id, d) VALUES (3, 1.005), (4, 1.015), (5, -1.005)"
+   },
+   {
+    "sql": "SELECT id, d FROM s ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO s (id, n) VALUES (6, 128)"
+   },
+   {
+    "sql": "INSERT INTO s (id, u) VALUES (7, -1)"
+   },
+   {
+    "sql": "INSERT INTO s (id, u) VALUES (8, 255)"
+   },
+   {
+    "sql": "INSERT INTO s (id, n) VALUES (9, 1.5), (10, 2.5), (11, '7')"
+   },
+   {
+    "sql": "SELECT id, n FROM s WHERE id > 8 ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO s (id, name) VALUES (12, 'abcd  ')"
+   },
+   {
+    "sql": "INSERT INTO s (id, name) VALUES (13, 'abcde')"
+   },
+   {
+    "sql": "SELECT id, name, length(name) FROM s WHERE id = 12"
+   },
+   {
+    "sql": "INSERT INTO s (id, dt) VALUES (14, '2024-02-30')"
+   },
+   {
+    "sql": "INSERT INTO s (id, dt) VALUES (15, '0000-00-00')"
+   },
+   {
+    "sql": "INSERT INTO s (id, dt, ts) VALUES (16, '2024-02-29', '2024-02-29 25:00:00')"
+   },
+   {
+    "sql": "INSERT INTO s (id, dt, ts) VALUES (17, 20240229, '2024-02-29T10:11:12')"
+   },
+   {
+    "sql": "SELECT id, dt, ts FROM s WHERE id = 17"
+   },
+   {
+    "sql": "INSERT INTO s (id, n) VALUES (18, 'abc')"
+   },
+   {
+    "sql": "CREATE TABLE tx (id INT PRIMARY KEY, body TEXT DEFAULT 'x')"
+   },
+   {
+    "sql": "CREATE TABLE tx2 (id INT PRIMARY KEY, body TEXT DEFAULT ('x'), j JSON)"
+   },
+   {
+    "sql": "INSERT INTO tx2 (id) VALUES (1)"
+   },
+   {
+    "sql": "SELECT * FROM tx2"
+   }
+  ]
+ },
+ {
+  "name": "result_details",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO t (g, v, price) VALUES ('a', 1, 1.50), ('a', 3, 2.25), ('b', 2, 10.00), (NULL, 5, NULL), ('b', 2, 0.05)"
+   },
+   {
+    "sql": "SELECT CAST(price AS CHAR), CAST(v AS CHAR), CAST(1.50 AS CHAR), CONCAT(price, '!'), CONCAT(v, g) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT v FROM t WHERE id = 1 UNION SELECT g FROM t WHERE id = 1"
+   },
+   {
+    "sql": "SELECT 1 UNION ALL SELECT 'a' UNION ALL SELECT 2.5"
+   },
+   {
+    "sql": "SELECT 1 UNION SELECT 1.0"
+   },
+   {
+    "sql": "CREATE TABLE u (id INT PRIMARY KEY, extra INT)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (1, 100), (2, 200)"
+   },
+   {
+    "sql": "SELECT * FROM t JOIN u USING (id) ORDER BY id"
+   },
+   {
+    "sql": "SELECT * FROM u NATURAL JOIN t ORDER BY id"
+   },
+   {
+    "sql": "ALTER TABLE u ADD COLUMN first_col INT DEFAULT 7 FIRST, ADD COLUMN mid INT AFTER id"
+   },
+   {
+    "sql": "SELECT * FROM u ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (9, 3, NULL, 300)"
+   },
+   {
+    "sql": "SELECT * FROM u ORDER BY id"
+   },
+   {
+    "sql": "SELECT TIMESTAMPDIFF(SECOND, '2024-01-01 00:00:00', '2024-01-02 00:00:01'), DATEDIFF('2024-03-01', '2024-02-01'), TIMEDIFF('10:00:00', '08:30:00')"
+   },
+   {
+    "sql": "SELECT IF(1 > 0, 'y', 'n'), IFNULL(NULL, 5), NULLIF(1, 1), COALESCE(NULL, NULL, 'z'), GREATEST(1, 2, NULL), LEAST('b', 'a')"
+   },
+   {
+    "sql": "SELECT GROUP_CONCAT(g ORDER BY id SEPARATOR '|'), GROUP_CONCAT(DISTINCT g ORDER BY g DESC) FROM t"
+   },
+   {
+    "sql": "SELECT avg(v), sum(v), sum(price), avg(price), count(DISTINCT g), min(g), max(price) FROM t"
+   },
+   {
+    "sql": "SELECT 7 / 2, 7 / 2.0, 1 / 3, 10 / 4 * 2, 2 * 1.5, 1e2, 0.1 + 0.2, 0.1 + 0.2 = 0.3"
+   }
+  ]
+ },
+ {
+  "name": "savepoints_and_ddl_commit",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "INSERT INTO t (g) VALUES ('x')"
+   },
+   {
+    "sql": "SAVEPOINT s1"
+   },
+   {
+    "sql": "INSERT INTO t (g) VALUES ('y')"
+   },
+   {
+    "sql": "ROLLBACK TO SAVEPOINT s1"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "RELEASE SAVEPOINT s1"
+   },
+   {
+    "sql": "ROLLBACK TO SAVEPOINT s1"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "SAVEPOINT s2"
+   },
+   {
+    "sql": "CREATE TABLE made (x INT)"
+   },
+   {
+    "sql": "ROLLBACK TO SAVEPOINT s2"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "INSERT INTO t (id, g) VALUES (1, 'dup')"
+   },
+   {
+    "sql": "INSERT INTO t (g) VALUES ('after_error')"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "BEGIN"
+   },
+   {
+    "sql": "INSERT INTO t (g) VALUES ('z')"
+   },
+   {
+    "sql": "ROLLBACK"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "START TRANSACTION"
+   },
+   {
+    "sql": "INSERT INTO t (g) VALUES ('z')"
+   },
+   {
+    "sql": "COMMIT"
+   },
+   {
+    "rollback": true
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "views_mysql",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO t (g, v, price) VALUES ('a', 1, 1.50), ('a', 3, 2.25), ('b', 2, 10.00), (NULL, 5, NULL), ('b', 2, 0.05)"
+   },
+   {
+    "sql": "CREATE VIEW big AS SELECT id, g, v * 2 AS dbl FROM t WHERE v >= 2"
+   },
+   {
+    "sql": "SELECT * FROM big ORDER BY id"
+   },
+   {
+    "sql": "CREATE VIEW big AS SELECT 1"
+   },
+   {
+    "sql": "CREATE OR REPLACE VIEW big AS SELECT id, g FROM t WHERE v >= 3"
+   },
+   {
+    "sql": "SELECT * FROM big ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO t (g, v) VALUES ('n', 50)"
+   },
+   {
+    "sql": "SELECT count(*) FROM big"
+   },
+   {
+    "sql": "DROP TABLE t"
+   },
+   {
+    "sql": "SELECT * FROM big"
+   },
+   {
+    "sql": "DROP VIEW big"
+   },
+   {
+    "sql": "DROP VIEW big"
+   },
+   {
+    "sql": "DROP VIEW IF EXISTS big"
+   },
+   {
+    "sql": "SHOW TABLES"
+   }
+  ]
+ },
+ {
+  "name": "enum_and_timestamp",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE e (id INT PRIMARY KEY, st ENUM('draft', 'paid', 'shipped') NOT NULL DEFAULT 'draft', created TIMESTAMP DEFAULT '2024-01-01 00:00:00', b BOOLEAN, y YEAR)"
+   },
+   {
+    "sql": "INSERT INTO e (id) VALUES (1)"
+   },
+   {
+    "sql": "INSERT INTO e (id, st, b) VALUES (2, 'shipped', TRUE), (3, 'paid', FALSE)"
+   },
+   {
+    "sql": "INSERT INTO e (id, st) VALUES (4, 'nope')"
+   },
+   {
+    "sql": "INSERT INTO e (id, st) VALUES (5, 2)"
+   },
+   {
+    "sql": "INSERT INTO e (id, st) VALUES (6, 'PAID')"
+   },
+   {
+    "sql": "SELECT id, st, st + 0, b, created FROM e ORDER BY st, id"
+   },
+   {
+    "sql": "SELECT id FROM e WHERE st > 'paid' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM e WHERE st = 'Paid' ORDER BY id"
+   },
+   {
+    "sql": "SELECT st, count(*) FROM e GROUP BY st ORDER BY st DESC"
+   },
+   {
+    "sql": "SELECT min(st), max(st) FROM e"
+   }
+  ]
+ },
+ {
+  "name": "json_mysql",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE j (id INT PRIMARY KEY, doc JSON)"
+   },
+   {
+    "sql": "INSERT INTO j VALUES (1, '{\"b\": 2, \"a\": 1, \"tags\": [\"x\", \"y\"], \"n\": {\"k\": true}, \"price\": 1.50}'), (2, '[1, 2, {\"q\": \"w\"}]'), (3, NULL)"
+   },
+   {
+    "sql": "SELECT id, doc FROM j ORDER BY id"
+   },
+   {
+    "sql": "SELECT doc->'$.a', doc->>'$.a', doc->'$.tags[0]', doc->>'$.tags[1]', doc->'$.n.k', doc->'$.missing' FROM j ORDER BY id"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(doc, '$.a'), JSON_UNQUOTE(JSON_EXTRACT(doc, '$.tags[0]')), JSON_EXTRACT(doc, '$[2].q') FROM j ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM j WHERE doc->>'$.a' = '1'"
+   },
+   {
+    "sql": "SELECT id FROM j WHERE doc->'$.a' = 1"
+   },
+   {
+    "sql": "SELECT JSON_OBJECT('k', 1, 'b', 'x', 'n', NULL), JSON_ARRAY(1, 'a', NULL, TRUE)"
+   },
+   {
+    "sql": "SELECT JSON_LENGTH(doc), JSON_TYPE(doc), JSON_VALID('{bad'), JSON_KEYS(doc) FROM j ORDER BY id"
+   },
+   {
+    "sql": "SELECT JSON_CONTAINS(doc, '1', '$.a'), JSON_CONTAINS(doc, '\"x\"', '$.tags') FROM j WHERE id = 1"
+   },
+   {
+    "sql": "SELECT JSON_SET(doc, '$.a', 100, '$.new', 'v'), JSON_REMOVE(doc, '$.b') FROM j WHERE id = 1"
+   },
+   {
+    "sql": "INSERT INTO j VALUES (4, '{bad')"
+   },
+   {
+    "sql": "SELECT JSON_ARRAYAGG(id), JSON_OBJECTAGG(id, id * 2) FROM j WHERE id < 3"
+   },
+   {
+    "sql": "UPDATE j SET doc = JSON_SET(doc, '$.a', 5) WHERE id = 1"
+   },
+   {
+    "sql": "SELECT doc->'$.a' FROM j WHERE id = 1"
+   }
+  ]
+ },
+ {
+  "name": "delete_same_table_and_misc",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, g VARCHAR(10), v INT, price DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO t (g, v, price) VALUES ('a', 1, 1.50), ('a', 3, 2.25), ('b', 2, 10.00), (NULL, 5, NULL), ('b', 2, 0.05)"
+   },
+   {
+    "sql": "DELETE FROM t WHERE v = (SELECT max(v) FROM t)"
+   },
+   {
+    "sql": "DELETE FROM t WHERE id IN (SELECT id FROM (SELECT id FROM t WHERE v = 5) x)"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "UPDATE t SET v = (SELECT count(*) FROM t) WHERE id = 1"
+   },
+   {
+    "sql": "UPDATE t SET v = v + 1 ORDER BY id DESC LIMIT 2"
+   },
+   {
+    "sql": "SELECT id, v FROM t ORDER BY id"
+   },
+   {
+    "sql": "DELETE FROM t ORDER BY v DESC LIMIT 1"
+   },
+   {
+    "sql": "SELECT id FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT g FROM t WHERE id = 1 GROUP BY v"
+   },
+   {
+    "sql": "SELECT id, g, count(*) FROM t WHERE id = 1"
+   },
+   {
+    "sql": "SELECT g, id FROM t GROUP BY g"
+   },
+   {
+    "sql": "CREATE TABLE fk (id INT PRIMARY KEY, tid INT REFERENCES t(id))"
+   },
+   {
+    "sql": "INSERT INTO fk VALUES (1, 999)"
+   },
+   {
+    "sql": "SELECT count(*) FROM fk"
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS id FROM t LIMIT 1"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS()"
+   },
+   {
+    "sql": "SELECT ROW_COUNT()"
+   }
+  ]
+ }
+]

@@ -1,0 +1,365 @@
+[
+ {
+  "name": "set_and_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET NAMES utf8mb4"
+   },
+   {
+    "sql": "SET time_zone = '+00:00'"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'STRICT_TRANS_TABLES'"
+   },
+   {
+    "sql": "SET FOREIGN_KEY_CHECKS = 0"
+   },
+   {
+    "sql": "SET FOREIGN_KEY_CHECKS = 1"
+   },
+   {
+    "sql": "SET @x = 5"
+   },
+   {
+    "sql": "SET @y := @x * 2, @s = 'str'"
+   },
+   {
+    "sql": "SELECT @x + 1, @y, @s, @undefined"
+   },
+   {
+    "sql": "SELECT @n := 3"
+   },
+   {
+    "sql": "SELECT @n + 1"
+   },
+   {
+    "sql": "SET nosuch_variable = 1"
+   },
+   {
+    "sql": "SELECT DATABASE() IS NOT NULL, VERSION() LIKE '8.%', CONNECTION_ID() > 0, @@autocommit IN (0, 1)"
+   }
+  ]
+ },
+ {
+  "name": "date_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), qty INT, price DECIMAL(8,2) NOT NULL DEFAULT 0, d DATE, ts DATETIME)"
+   },
+   {
+    "sql": "INSERT INTO t (name, qty, price, d, ts) VALUES ('alpha', 1, 1.50, '2024-01-31', '2024-01-31 23:30:00'), ('beta', 2, 2.25, '2024-02-29', '2024-02-29 00:00:00'), ('Gamma', NULL, 10.00, NULL, NULL)"
+   },
+   {
+    "sql": "SELECT DATE_ADD('2024-01-31', INTERVAL 1 MONTH), DATE_SUB('2024-03-01', INTERVAL 1 DAY), DATE_ADD('2024-01-31 10:00:00', INTERVAL 90 MINUTE), '2024-01-31' + INTERVAL 1 DAY"
+   },
+   {
+    "sql": "SELECT DATE_ADD(d, INTERVAL 1 MONTH), DATE_ADD(ts, INTERVAL 1 DAY), DATE_ADD(d, INTERVAL 2 HOUR), d + INTERVAL 1 YEAR, ADDDATE(d, 10) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT DATE_FORMAT(ts, '%Y-%m-%d %H:%i:%s'), DATE_FORMAT(ts, '%W %M %e, %y %b %a %j %h:%i %p'), DATE_FORMAT(d, '%d/%m/%Y') FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT DAYNAME(d), MONTHNAME(d), WEEK(d), WEEKOFYEAR(d), LAST_DAY(d), YEAR(d), MONTH(d), DAY(d), DAYOFMONTH(d) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT HOUR(ts), MINUTE(ts), SECOND(ts), DATE(ts), TIME(ts), TIME_TO_SEC('01:01:01'), SEC_TO_TIME(3661) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT STR_TO_DATE('05/03/2024', '%d/%m/%Y'), STR_TO_DATE('2024-03-05 10:11:12', '%Y-%m-%d %H:%i:%s'), STR_TO_DATE('bad', '%Y')"
+   },
+   {
+    "sql": "SELECT UNIX_TIMESTAMP('2024-01-01 00:00:00'), FROM_UNIXTIME(1704067200), FROM_UNIXTIME(1704067200, '%Y')"
+   },
+   {
+    "sql": "SELECT TIMESTAMPDIFF(MONTH, '2024-01-31', '2024-03-30'), TIMESTAMPDIFF(DAY, d, '2024-03-01'), DATEDIFF(ts, d) FROM t ORDER BY id"
+   },
+   {
+    "sql": "INSERT INTO t (name, d, ts) VALUES ('lenient', '2024-1-5', '2024/01/05 10:00:00')"
+   },
+   {
+    "sql": "INSERT INTO t (name, d) VALUES ('lenient2', '24-01-05'), ('lenient3', '20240105')"
+   },
+   {
+    "sql": "SELECT name, d, ts FROM t WHERE name LIKE 'lenient%' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE d BETWEEN '2024-01-01' AND '2024-01-31' ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE YEAR(d) = 2024 AND MONTH(d) = 2"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE ts >= '2024-02-01' ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "string_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), qty INT, price DECIMAL(8,2) NOT NULL DEFAULT 0, d DATE, ts DATETIME)"
+   },
+   {
+    "sql": "INSERT INTO t (name, qty, price, d, ts) VALUES ('alpha', 1, 1.50, '2024-01-31', '2024-01-31 23:30:00'), ('beta', 2, 2.25, '2024-02-29', '2024-02-29 00:00:00'), ('Gamma', NULL, 10.00, NULL, NULL)"
+   },
+   {
+    "sql": "SELECT FIELD('b', 'a', 'b'), FIND_IN_SET('b', 'a,b,c'), SUBSTRING_INDEX('a.b.c', '.', 2), SUBSTRING_INDEX('a.b.c', '.', -1), ELT(2, 'x', 'y'), CONCAT_WS('-', 'a', NULL, 'b')"
+   },
+   {
+    "sql": "SELECT LPAD('7', 3, '0'), RPAD('7', 3, '0'), REPEAT('ab', 2), REVERSE('abc'), INSTR('abc', 'c'), LOCATE('b', 'abcb', 3), UPPER('a'), LCASE('A'), TRIM('  x '), LTRIM(' x'), RTRIM('x '), TRIM(BOTH 'x' FROM 'xaxx')"
+   },
+   {
+    "sql": "SELECT REPLACE('aaa', 'a', 'b'), CHAR_LENGTH('\u00e9'), LENGTH('\u00e9'), LEFT('abc', 2), RIGHT('abc', 2), MID('abcdef', 2, 3), SUBSTR('abcdef', -3), SUBSTRING('abcdef' FROM 2 FOR 2), SPACE(2), STRCMP('a', 'b'), ASCII('A'), HEX(255), HEX('a'), UNHEX('61'), BIN(5)"
+   },
+   {
+    "sql": "SELECT name REGEXP '^[ab]', name RLIKE 'a$', REGEXP_LIKE(name, 'ET'), REGEXP_REPLACE(name, 'a', 'z'), REGEXP_SUBSTR(name, '[a-z]+'), name <=> NULL, name LIKE 'A%' FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT MD5('a'), SHA1('a'), SHA2('a', 256), CRC32('a'), LENGTH(UUID()), TO_BASE64('a'), FROM_BASE64('YQ==')"
+   },
+   {
+    "sql": "SELECT FORMAT(1234567.891, 2), FORMAT(0.5, 0), ROUND(2.5), ROUND(-2.5), ROUND(1.005, 2), TRUNCATE(1.999, 1), CEIL(1.2), FLOOR(-1.2), ABS(-3), SIGN(-2), POW(2, 10), SQRT(16), MOD(10, 3), GREATEST(1, 5, 3), LEAST(1, 5, 3), PI() > 3"
+   },
+   {
+    "sql": "SELECT CONCAT('a', 1, 2.50, NULL), CONCAT('a', 1, 2.50), CONCAT(name, '-', qty) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT ISNULL(qty), IFNULL(qty, -1), NULLIF(qty, 2), IF(qty > 1, 'big', 'small'), qty IS NULL, COALESCE(qty, 0), CAST(qty AS UNSIGNED), CAST('12' AS SIGNED), CAST('1.5' AS DECIMAL(5,2)), CONVERT('7', SIGNED), CAST(price AS SIGNED), CAST(12.7 AS UNSIGNED) FROM t ORDER BY id"
+   },
+   {
+    "sql": "SELECT name FROM t ORDER BY FIELD(name, 'beta', 'alpha', 'Gamma')"
+   },
+   {
+    "sql": "SELECT name FROM t ORDER BY name"
+   },
+   {
+    "sql": "SELECT name FROM t WHERE name = 'ALPHA' OR name = 'gamma' ORDER BY id"
+   },
+   {
+    "sql": "SELECT name FROM t WHERE name LIKE BINARY 'G%'"
+   },
+   {
+    "sql": "SELECT BINARY 'a' = 'A', 'a' = 'A', 'a' = 'a ', '\u00e9' = 'e'"
+   }
+  ]
+ },
+ {
+  "name": "alter_table_forms",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), qty INT, price DECIMAL(8,2) NOT NULL DEFAULT 0, d DATE, ts DATETIME)"
+   },
+   {
+    "sql": "INSERT INTO t (name, qty, price, d, ts) VALUES ('alpha', 1, 1.50, '2024-01-31', '2024-01-31 23:30:00'), ('beta', 2, 2.25, '2024-02-29', '2024-02-29 00:00:00'), ('Gamma', NULL, 10.00, NULL, NULL)"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY COLUMN name VARCHAR(50) NOT NULL"
+   },
+   {
+    "sql": "INSERT INTO t (name, price) VALUES (NULL, 1)"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY name VARCHAR(3)"
+   },
+   {
+    "sql": "ALTER TABLE t CHANGE COLUMN qty amount BIGINT NOT NULL DEFAULT 7"
+   },
+   {
+    "sql": "SELECT id, name, amount FROM t ORDER BY id"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY amount INT NULL"
+   },
+   {
+    "sql": "ALTER TABLE t RENAME COLUMN name TO label"
+   },
+   {
+    "sql": "SELECT label FROM t ORDER BY id LIMIT 1"
+   },
+   {
+    "sql": "SELECT name FROM t"
+   },
+   {
+    "sql": "ALTER TABLE t ADD INDEX idx_q (amount)"
+   },
+   {
+    "sql": "ALTER TABLE t ADD UNIQUE KEY uq_l (label)"
+   },
+   {
+    "sql": "INSERT INTO t (label, price) VALUES ('alpha', 1)"
+   },
+   {
+    "sql": "ALTER TABLE t DROP INDEX uq_l"
+   },
+   {
+    "sql": "INSERT INTO t (label, price) VALUES ('alpha', 1)"
+   },
+   {
+    "sql": "ALTER TABLE t DROP INDEX nosuch"
+   },
+   {
+    "sql": "ALTER TABLE t ADD CONSTRAINT chk_price CHECK (price >= 0)"
+   },
+   {
+    "sql": "INSERT INTO t (label, price) VALUES ('neg', -1)"
+   },
+   {
+    "sql": "ALTER TABLE t ADD CONSTRAINT chk_bad CHECK (price > 5)"
+   },
+   {
+    "sql": "ALTER TABLE t DROP CHECK chk_price"
+   },
+   {
+    "sql": "INSERT INTO t (label, price) VALUES ('neg', -1)"
+   },
+   {
+    "sql": "ALTER TABLE t ADD COLUMN note VARCHAR(10) NOT NULL"
+   },
+   {
+    "sql": "SELECT label, note FROM t ORDER BY id LIMIT 1"
+   },
+   {
+    "sql": "ALTER TABLE t DROP COLUMN note, ADD COLUMN flag TINYINT(1) NOT NULL DEFAULT 1"
+   },
+   {
+    "sql": "RENAME TABLE t TO t2"
+   },
+   {
+    "sql": "SELECT count(*) FROM t2"
+   },
+   {
+    "sql": "SELECT count(*) FROM t"
+   },
+   {
+    "sql": "ALTER TABLE t2 RENAME TO t3"
+   },
+   {
+    "sql": "SELECT count(*), sum(flag) FROM t3"
+   },
+   {
+    "sql": "INSERT INTO t3 (label, price) VALUES ('after', 2)"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID() = max(id) FROM t3"
+   },
+   {
+    "sql": "ALTER TABLE t3 ALTER COLUMN amount SET DEFAULT 99"
+   },
+   {
+    "sql": "INSERT INTO t3 (label, price) VALUES ('dflt', 2)"
+   },
+   {
+    "sql": "SELECT amount FROM t3 WHERE label = 'dflt'"
+   },
+   {
+    "sql": "ALTER TABLE t3 DROP PRIMARY KEY"
+   },
+   {
+    "sql": "ALTER TABLE t3 ADD PRIMARY KEY (id)"
+   }
+  ]
+ },
+ {
+  "name": "show_and_information_schema",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(120) NOT NULL UNIQUE, name VARCHAR(50), age INT DEFAULT 18, balance DECIMAL(10,2) NOT NULL DEFAULT 0.00, ok BOOLEAN NOT NULL DEFAULT TRUE, born DATE, seen DATETIME, st ENUM('a','b') DEFAULT 'a', doc JSON, body TEXT, f DOUBLE, t TINYINT, c CHAR(2), ts TIMESTAMP NULL, KEY idx_name (name))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, uid BIGINT UNSIGNED, FOREIGN KEY (uid) REFERENCES u(id))"
+   },
+   {
+    "sql": "CREATE VIEW v AS SELECT id, email FROM u"
+   },
+   {
+    "sql": "SHOW TABLES"
+   },
+   {
+    "sql": "SHOW FULL TABLES"
+   },
+   {
+    "sql": "SHOW COLUMNS FROM u"
+   },
+   {
+    "sql": "DESCRIBE o"
+   },
+   {
+    "sql": "DESC o"
+   },
+   {
+    "sql": "SHOW COLUMNS FROM u LIKE 'e%'"
+   },
+   {
+    "sql": "SHOW INDEX FROM u"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY TABLE_NAME"
+   },
+   {
+    "sql": "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'u'"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'nope'"
+   },
+   {
+    "sql": "SELECT COLUMN_NAME, ORDINAL_POSITION, IS_NULLABLE, DATA_TYPE, COLUMN_TYPE, COLUMN_KEY, EXTRA, COLUMN_DEFAULT, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'u' ORDER BY ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'o' ORDER BY ordinal_position"
+   },
+   {
+    "sql": "SHOW COLUMNS FROM nope"
+   },
+   {
+    "sql": "SHOW DATABASES LIKE 'nosuchdb%'"
+   }
+  ]
+ },
+ {
+  "name": "now_and_on_update",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a (id INT PRIMARY KEY, v INT, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, fixed DATETIME DEFAULT '2000-01-01 00:00:00' ON UPDATE CURRENT_TIMESTAMP)"
+   },
+   {
+    "sql": "INSERT INTO a (id, v) VALUES (1, 1), (2, 2)"
+   },
+   {
+    "sql": "SELECT id, created IS NOT NULL, updated IS NOT NULL, created = updated, fixed FROM a ORDER BY id"
+   },
+   {
+    "sql": "UPDATE a SET v = v WHERE id = 1"
+   },
+   {
+    "sql": "UPDATE a SET v = 10 WHERE id = 2"
+   },
+   {
+    "sql": "SELECT id, fixed = '2000-01-01 00:00:00', fixed > '2020-01-01' FROM a ORDER BY id"
+   },
+   {
+    "sql": "UPDATE a SET v = 11, fixed = '2001-01-01 00:00:00' WHERE id = 2"
+   },
+   {
+    "sql": "SELECT id, fixed FROM a ORDER BY id"
+   },
+   {
+    "sql": "SELECT NOW() IS NOT NULL, CURRENT_TIMESTAMP IS NOT NULL, CURDATE() = DATE(NOW()), CURRENT_DATE() IS NOT NULL, UTC_TIMESTAMP() IS NOT NULL, LENGTH(NOW()), LENGTH(CURDATE()), LENGTH(CURTIME()), NOW() > '2020-01-01', SYSDATE() IS NOT NULL, UNIX_TIMESTAMP() > 1700000000"
+   },
+   {
+    "sql": "SELECT YEAR(NOW()) >= 2024, DATEDIFF(NOW(), NOW()), TIMESTAMPDIFF(SECOND, NOW(), NOW()), NOW() + INTERVAL 1 DAY > NOW(), DATE_SUB(NOW(), INTERVAL 7 DAY) < NOW()"
+   },
+   {
+    "sql": "INSERT INTO a (id, v, created) VALUES (3, 3, NOW())"
+   },
+   {
+    "sql": "SELECT count(*) FROM a WHERE created >= CURDATE() - INTERVAL 1 DAY AND created <= NOW() + INTERVAL 1 DAY"
+   }
+  ]
+ }
+]

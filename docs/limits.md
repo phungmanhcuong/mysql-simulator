@@ -4,39 +4,61 @@ This is MySQL's behaviour reproduced on SQLite for the SQL that application code
 
 ## Not simulated
 
-Raises `NotSimulated` or error 1064: `ENUM`, `SET`, `JSON`, `BLOB`, `TIMESTAMP` with time zones, unsigned and
-generated columns, storage engines and table options, views, triggers, stored routines, user variables, `SET` /
-`SHOW` / `USE`, `information_schema`, full-text search, partitions, multi-table `UPDATE` / `DELETE`, `LOCK TABLES`.
+Raises `NotSimulated` or error 1064: the `SET` column type, generated columns, spatial types, storage engines and
+partitions (table options are accepted and ignored), triggers, stored routines and events, `LOCK TABLES`, full-text
+search, `LATERAL`, `EXCEPT` / `INTERSECT`, window frames with `RANGE ... INTERVAL`, `> ALL` / `= ANY` with a subquery,
+`SELECT ... INTO @var`, `RENAME TABLE` of several tables at once, `information_schema` beyond `tables` and `columns`,
+`SHOW` forms other than those in the [reference](reference.md), `EXPLAIN`, users and privileges.
 
 ## Simulated with a difference
 
 | Topic | Difference |
 |---|---|
-| Concurrency | One connection is one database. No locks, no isolation levels |
-| `DECIMAL` arithmetic | Computed in 64-bit floats and formatted at MySQL's scale; exact for money-sized values, not for 30-digit arithmetic |
-| Collation | Text compares without case, as `utf8mb4_0900_ai_ci` does for ASCII; accents are not folded (`'e' = 'é'` is false here, true there) |
-| sql_mode | Only the default strict mode. Non-strict truncation with warnings is not simulated; there are no warnings |
-| `AUTO_INCREMENT` | Continues after the highest id ever used in the table; a failed insert does not use a number, as it does in MySQL |
-| Row count of `ON DUPLICATE KEY UPDATE` | An update that leaves the row as it was counts 2 here, 0 there |
-| Error messages | Error numbers follow the recordings; the texts are shorter than MySQL's |
+| Concurrency | One connection is one database. No locks, no isolation levels; `FOR UPDATE` is accepted and does nothing |
+| `DECIMAL` arithmetic | Computed in 64-bit floats and formatted at MySQL's scale: right to 15 significant digits, so money-sized sums and rounding agree, 30-digit arithmetic does not |
+| `BIGINT UNSIGNED` | Values up to 9223372036854775807; larger ones are refused. Unsigned subtraction below zero gives a negative number where MySQL raises error 1690 |
+| sql_mode | The default strict mode only. `SET sql_mode` is accepted and changes nothing |
+| Collations | The default (`utf8mb4_0900_ai_ci`: no case, no accents) for all text; `COLLATE` with the common names works in comparisons; `BINARY` compares by bytes |
+| Time zones | The clock is UTC; `SET time_zone` is accepted and changes nothing. `TIMESTAMP` accepts any date, where MySQL refuses those outside 1970 to 2038 |
+| Warnings | `SHOW WARNINGS` reports what `INSERT IGNORE` / `UPDATE IGNORE` adjusted or left out, rounded decimals, cut spaces, strings used as numbers and division by zero. Other warnings of MySQL (deprecations, "no data") are not produced |
+| Multi-table `UPDATE` / `DELETE` | The rows are read with one `SELECT` over the join and then written; a row matched twice is changed once, as in MySQL |
+| `UPDATE ... ORDER BY` on a unique column | Each row is checked as it is written: shifting a unique sequence up by one in descending order fails with 1062 where MySQL succeeds |
+| Views | Read like the query they stand for; a view of one table with plain columns can be written through |
+| `ALTER TABLE` | `MODIFY`, `CHANGE`, `RENAME COLUMN`, constraints and keys rebuild the table. Several actions in one statement run one after the other, so a later action sees an earlier rename |
+| Error messages | Error numbers follow the recordings; the texts are MySQL's for the common cases and shorter elsewhere |
+| JSON | Stored normalised as MySQL does; the functions in the [reference](reference.md#json). Comparing two JSON values compares their text (`10` and `10.0` differ), and JSON values sort as text |
 | Performance | meant for unit tests, not for load |
 
 ## Differences the held-out scenarios found
 
-The held-out file was scored once and the engine was not changed afterwards: 13 of 40 scenarios agree, and about 80%
-of the statements. What it found, by kind:
+The held-out file for 0.2.0 (40 scenarios, 412 statements, written by Gemini after the engine was frozen) was scored
+once and the engine was not changed afterwards: 18 of 40 scenarios agree, 93.4% of the statements have the same
+outcome and 86.9% the same result. Many scenarios end with `SELECT ROW_COUNT(), LAST_INSERT_ID()` or `SHOW WARNINGS`,
+so one wrong counter costs the scenario. What it found:
 
-| Kind | What the scenarios used | Here |
+| What the scenario used | Real MySQL 8.0 | Here |
 |---|---|---|
-| SQL that is not covered | `INSERT ... AS new ON DUPLICATE KEY UPDATE`, `INSERT ... SET`, multi-table `UPDATE`, `WITH ROLLUP` / `GROUPING`, `XOR`, `IS UNKNOWN`, inline `REFERENCES` on a column, `UPDATE ... ORDER BY` relied on to avoid a duplicate | error 1064 or 1054, or `NotSimulated`; the ordered update fails with 1062 |
-| `INSERT IGNORE` | skips rows that break a foreign key, and stores adjusted values with warnings for others | fails on the foreign key; adjusted values are not simulated |
-| `AUTO_INCREMENT` | `LAST_INSERT_ID()` after a failed multi-row insert, the counter after `TRUNCATE`, the end of a `TINYINT` range (1062 on the last value again) | the counter is not reset by `TRUNCATE`; the range check answers 1264 |
-| Strict-mode checks | `999.995` into `DECIMAL(5,2)` (out of range after rounding), `MOD(5, 0)` in an `INSERT`, a `TEXT` column with a `DEFAULT` (error 1101), a string too long in a recursive CTE | accepted |
-| Trailing spaces | a value with trailing spaces that fits without them is stored | refused as too long |
-| `only_full_group_by` | a column fixed by `WHERE id = 1` is accepted | refused with 1055 |
-| `HAVING` without `GROUP BY` | filters by the alias | an error of the engine underneath |
-| Result details | `CAST(decimal AS CHAR)` keeps the scale (`2.50`); a `UNION` of a number and a string gives strings; `SELECT *` with `USING` puts the join column first; a column added with `FIRST` comes first; datetime minus datetime as numbers | `2.5`; the number stays a number; table order; the column is added last; 0 |
-| A delete whose subquery reads the same table | error 1093 | runs |
+| `LAST_INSERT_ID()` after an upsert with a row alias, and after `REPLACE` | the id MySQL reserved for the statement | another id; the counter also moves differently when `INSERT IGNORE` leaves rows out |
+| `REPLACE` of a row that a foreign key points to | 1451 (the delete is refused) | 1452 |
+| `UPDATE ... SET pos = pos + 1 ORDER BY pos DESC` on a unique column | succeeds | 1062 |
+| `ALTER TABLE ... RENAME COLUMN a TO b, MODIFY COLUMN b ...` | 1054: the actions of one statement do not see each other | runs |
+| `BIGINT UNSIGNED` above 2^63 - 1, unsigned subtraction below zero | stored; error 1690 | refused; a negative number |
+| An `ENUM` compared with a number (`prio = 3`) | compares the position | no rows |
+| `EXCEPT`, `EXCEPT ALL` | supported since 8.0.31 | `NotSimulated` |
+| `SUM(...) OVER (... RANGE BETWEEN INTERVAL 2 DAY PRECEDING ...)` | supported | error 1064 |
+| `> ALL (subquery)`, `= ANY (subquery)` | supported | error 1064 |
+| `SELECT ... INTO @var` | sets the variable; warning 1329 for no row | refused |
+| `SET @b = @a + 5` when `@a` is a string, `||` in an expression | NULL or a deprecation warning | computed; no warning |
+| `WEEKDAY(d)`, `WEEK(d, 3)`, `EXTRACT(YEAR_MONTH FROM d)` | values | `WEEKDAY` is missing as a function; `WEEK` ignores its mode |
+| JSON: `j->'$.flag' = TRUE`, `CAST('10' AS JSON) = CAST('10.0' AS JSON)`, `ORDER BY` a JSON column, `JSON_SET` on a path that makes an array | compared and ordered by JSON type | compared as text; `JSON_SET` does not wrap a scalar into an array |
+| `JSON_OBJECTAGG` with a NULL key; an aggregate inside `JSON_LENGTH(...)` with `GROUP BY` | 3158; allowed | 1105; 1055 |
+| `TIMESTAMP` outside 1970 to 2038; comparing a `DATE` with `'0000-00-00'` | 1292; 1525 | accepted; 0 |
+| `INSERT IGNORE` of a `DECIMAL` out of range | stores the nearest value with warning 1264 | 1264 as an error |
+| A recursive CTE whose text column grows past the anchor's width | 1406 | runs |
+| `RENAME TABLE a TO tmp, b TO a, tmp TO b` | swaps | error 1064 |
+
+The held-out file of 0.1.0 found 27 scenarios that differed. It was used to correct the engine for 0.2.0 (34 of its
+40 scenarios agree now; that is no longer a held-out number).
 
 ## What "checked against real MySQL" covers
 

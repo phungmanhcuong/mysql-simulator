@@ -30,7 +30,9 @@ Every behaviour in the test suite was recorded from a real MySQL 8.0 server.
 | 🔌 **DB-API 2.0** | `connect()`, cursors, `%s` parameters, `rowcount`, `lastrowid`, `commit` / `rollback`, `autocommit` |
 | 🎯 **Recorded from real MySQL** | Scenarios run on MySQL 8.0 through PyMySQL, kept as fixtures; the tests replay every one |
 | 🔢 **MySQL's types and row counts** | `7 / 2` is `Decimal('3.5000')`, booleans are integers, an unchanged row is not counted, an upsert update counts twice |
-| 🧯 **Its errors** | Error numbers of strict mode: 1062, 1048, 1364, 1406, 1452, 3819, 1146, 1054, ... |
+| 🧯 **Its errors and warnings** | Error numbers of strict mode (1062, 1048, 1364, 1406, 1452, 3819, ...); `INSERT IGNORE` adjusts or leaves out as MySQL does, and `SHOW WARNINGS` says what happened |
+| 🧱 **MySQL's SQL** | upserts with row aliases, multi-table `UPDATE` / `DELETE`, `ALTER TABLE` forms, views, savepoints, `ENUM`, `JSON`, user variables, `SHOW COLUMNS`, `information_schema` |
+| 🕒 **A clock you set** | `conn.set_time(...)` fixes `NOW()`, `CURDATE()` and `ON UPDATE CURRENT_TIMESTAMP` for a test |
 | 🚫 **No silent guesses** | A statement the rewriter does not cover raises `NotSimulated` |
 
 ## Installation
@@ -108,17 +110,17 @@ Details: [how it works](docs/how-it-works.md) and [what real MySQL does](docs/re
 ## How close is it to real MySQL?
 
 <!-- scores -->
-Held-out scenarios (40 scenarios, 328 statements; the engine was frozen before they were written and not changed after):
+Held-out scenarios (40 scenarios, 412 statements; the engine was frozen before they were written and not changed after):
 
 | | mysql-simulator |
 |---|---|
-| Scenarios that agree with real MySQL | 13 of 40 |
-| Statements with the same outcome (success, or the same error) | 89.3% |
-| Statements with the same outcome and the same result | 80.5% |
+| Scenarios that agree with real MySQL | 18 of 40 |
+| Statements with the same outcome (success, or the same error) | 93.5% |
+| Statements with the same outcome and the same result | 86.9% |
 <!-- /scores -->
 
 > [!NOTE]
-> On SQL written to break it, only 13 of 40 held-out scenarios agreed with MySQL: it fits tests of plain application SQL (tables, CRUD, joins, aggregates, constraints, transactions), not SQL that leans on MySQL's own features. It is an emulation on another engine, not MySQL: storage engines, locking, isolation levels, JSON, `ENUM`, full-text search and much more are outside; see [limits](docs/limits.md).
+> The held-out file is SQL written to break an emulator: upserts with row aliases inside savepoints, multi-table updates after `ALTER TABLE`, JSON compared across types. Version 0.1.0 agreed on 13 of 40 such scenarios, this version on 18 of 40 of a new file, with 93.4% of the single statements. It fits tests of application SQL; it is an emulation on another engine, not MySQL: locking, isolation levels, storage engines, exact 30-digit decimals and more are outside. What the held-out file found is listed in [limits](docs/limits.md).
 
 ## Documentation
 
@@ -130,6 +132,7 @@ Held-out scenarios (40 scenarios, 328 statements; the engine was frozen before t
 | [Comparison](docs/comparison.md) | Agreement with real MySQL, per scenario file, first run and now |
 | [Real findings](docs/real-findings.md) | Behaviours of real MySQL the recordings showed |
 | [Limits](docs/limits.md) | What is not simulated or only approximate |
+| [Related projects](docs/related.md) | go-mysql-server, mysql-mimic and real servers in containers, and what was learned from them |
 
 ## Contributing
 

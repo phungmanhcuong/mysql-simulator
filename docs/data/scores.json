@@ -18,14 +18,29 @@
    "values": 1.0
   },
   {
+   "file": "features_0_2.json",
+   "label": "0.2.0 features (hand-written; first run = before the features existed)",
+   "held_out": false,
+   "scenarios": 12,
+   "steps": 213,
+   "agree": 12,
+   "outcome": 1.0,
+   "values": 1.0,
+   "first": {
+    "agree": 0,
+    "outcome": 0.549,
+    "values": 0.376
+   }
+  },
+  {
    "file": "gemini_r1.json",
    "label": "Round 1 (written by Gemini)",
    "held_out": false,
    "scenarios": 39,
    "steps": 343,
-   "agree": 32,
-   "outcome": 0.9796,
-   "values": 0.9621,
+   "agree": 37,
+   "outcome": 0.9971,
+   "values": 0.9942,
    "first": {
     "agree": 14,
     "outcome": 0.901,
@@ -33,18 +48,78 @@
    }
   },
   {
+   "file": "gemini_r2a.json",
+   "label": "0.2.0 round a (written by Gemini)",
+   "held_out": false,
+   "scenarios": 40,
+   "steps": 458,
+   "agree": 33,
+   "outcome": 0.9913,
+   "values": 0.976,
+   "first": {
+    "agree": 15,
+    "outcome": 0.943,
+    "values": 0.81
+   }
+  },
+  {
+   "file": "gemini_r2b.json",
+   "label": "0.2.0 round b (written by Gemini)",
+   "held_out": false,
+   "scenarios": 39,
+   "steps": 300,
+   "agree": 33,
+   "outcome": 0.9833,
+   "values": 0.9633,
+   "first": {
+    "agree": 15,
+    "outcome": 0.953,
+    "values": 0.853
+   }
+  },
+  {
    "file": "holdout_a.json",
-   "label": "Held-out (written by Gemini, scored once)",
-   "held_out": true,
+   "label": "Held-out of 0.1.0 (first run = its one held-out score; corrected for 0.2.0)",
+   "held_out": false,
    "scenarios": 40,
    "steps": 328,
-   "agree": 13,
-   "outcome": 0.8933,
-   "values": 0.8049,
+   "agree": 34,
+   "outcome": 0.9756,
+   "values": 0.9604,
    "first": {
     "agree": 13,
     "outcome": 0.893,
     "values": 0.805
+   }
+  },
+  {
+   "file": "holdout_b.json",
+   "label": "Held-out for 0.2.0 (written by Gemini, scored once)",
+   "held_out": true,
+   "scenarios": 40,
+   "steps": 412,
+   "agree": 18,
+   "outcome": 0.9345,
+   "values": 0.8689,
+   "first": {
+    "agree": 18,
+    "outcome": 0.934,
+    "values": 0.869
+   }
+  },
+  {
+   "file": "more_0_2.json",
+   "label": "0.2.0 more features (hand-written; first run = before they existed)",
+   "held_out": false,
+   "scenarios": 6,
+   "steps": 109,
+   "agree": 6,
+   "outcome": 1.0,
+   "values": 1.0,
+   "first": {
+    "agree": 0,
+    "outcome": 0.229,
+    "values": 0.202
    }
   }
  ]

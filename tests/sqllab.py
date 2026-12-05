@@ -13,7 +13,9 @@ import uuid
 
 
 def plain(v):
-    if v is None or isinstance(v, (bool, int, str)):
+    if isinstance(v, str):
+        return re.sub(r"simtest_[0-9a-f]{10}\b", "public", v)      # the schema of the run
+    if v is None or isinstance(v, (bool, int)):
         return v
     if isinstance(v, float):
         return {"$float": float(f"{v:.12g}")} if v == v and abs(v) != float("inf") else {"$float": str(v)}
@@ -67,7 +69,7 @@ def run(scenario: dict, conn) -> dict:
             cur.execute(st["sql"], tuple(st["params"]) if st.get("params") else None)
             row = {"ok": True, "rowcount": cur.rowcount}
             if cur.description is not None:
-                row["columns"] = [d[0] for d in cur.description]
+                row["columns"] = [plain(d[0]) for d in cur.description]
                 rows = [plain(list(r)) for r in cur.fetchall()]
                 row["rows"] = rows
             steps.append(row)

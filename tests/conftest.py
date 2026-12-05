@@ -19,7 +19,7 @@ def scenario_files() -> list:
 
 def replay(scenario: dict) -> dict:
     """Run one scenario on a fresh simulated connection and return its recording."""
-    conn = mysql_simulator.connect()
+    conn = mysql_simulator.connect(database="public")      # the recordings show their test database under this name
     try:
         return json.loads(json.dumps(sqllab.run(scenario, conn)))
     finally:
