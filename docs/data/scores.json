@@ -1,0 +1,21 @@
+{
+ "name": "mysql-simulator",
+ "unit": "statements",
+ "real": "real MySQL",
+ "real_detail": "version 8.0, the official Docker image, default sql_mode, through PyMySQL",
+ "error_note": " number",
+ "result_note": "the same rows with the same Python types and values (a `Decimal` with the same digits, dates), the same column names, and the same row count for INSERT / UPDATE / DELETE; rows are compared without order when the statement has no ORDER BY",
+ "footer": "No other emulator is compared here: the usual alternatives are SQLite as it is, or a real MySQL container.",
+ "files": [
+  {
+   "file": "base.json",
+   "label": "Base set (hand-written; the engine was built on it)",
+   "held_out": false,
+   "scenarios": 12,
+   "steps": 166,
+   "agree": 12,
+   "outcome": 1.0,
+   "values": 1.0
+  }
+ ]
+}

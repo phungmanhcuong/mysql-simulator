@@ -1,1 +1,134 @@
-# mysql-simulator
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img alt="mysql-simulator" src="docs/assets/logo-light.svg" width="380">
+  </picture>
+</p>
+
+<p align="center"><em>A MySQL-shaped DB-API connection without a server: SQL, types, row counts and error numbers checked against recordings of real MySQL 8.0.</em></p>
+
+<p align="center">
+  <a href="https://github.com/phungmanhcuong/mysql-simulator/actions/workflows/tests.yml"><img src="https://github.com/phungmanhcuong/mysql-simulator/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.13%20%7C%203.14-3776AB?logo=python&logoColor=white" alt="Python 3.10 | 3.13 | 3.14">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff"></a>
+</p>
+
+---
+
+mysql-simulator gives your tests `connect()`, a connection and cursors that behave like PyMySQL's, with no server
+behind them. Each statement is parsed as MySQL, rewritten where SQLite would answer differently (division, text used
+as numbers, case-insensitive text, dates), run on an in-memory SQLite database, and the rows are converted to the
+Python types PyMySQL returns. Row counts follow MySQL's rules (an update that changes nothing counts 0, an upsert
+that updates counts 2), errors carry MySQL's error numbers in its default strict mode, and DDL commits implicitly.
+Every behaviour in the test suite was recorded from a real MySQL 8.0 server.
+
+## Highlights
+
+| | |
+|---|---|
+| 🔌 **DB-API 2.0** | `connect()`, cursors, `%s` parameters, `rowcount`, `lastrowid`, `commit` / `rollback`, `autocommit` |
+| 🎯 **Recorded from real MySQL** | Scenarios run on MySQL 8.0 through PyMySQL, kept as fixtures; the tests replay every one |
+| 🔢 **MySQL's types and row counts** | `7 / 2` is `Decimal('3.5000')`, booleans are integers, an unchanged row is not counted, an upsert update counts twice |
+| 🧯 **Its errors** | Error numbers of strict mode: 1062, 1048, 1364, 1406, 1452, 3819, 1146, 1054, ... |
+| 🚫 **No silent guesses** | A statement the rewriter does not cover raises `NotSimulated` |
+
+## Installation
+
+```bash
+pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator"
+```
+
+Python 3.10+. One dependency: `sqlglot`.
+
+## A 30-second example
+
+<!-- file: examples/quickstart.py -->
+```python
+import mysql_simulator
+
+conn = mysql_simulator.connect()                    # a new, empty database; no server
+cur = conn.cursor()
+cur.execute("CREATE TABLE accounts (id INT AUTO_INCREMENT PRIMARY KEY, owner VARCHAR(20) NOT NULL UNIQUE, "
+            "balance DECIMAL(10,2) DEFAULT 0)")
+cur.execute("INSERT INTO accounts (owner, balance) VALUES (%s, %s), (%s, %s)", ["ann", 10.5, "bob", 3])
+print(cur.rowcount, cur.lastrowid)
+conn.commit()
+
+cur.execute("SELECT owner, balance, balance / 3, 7 / 2 FROM accounts WHERE owner = %s", ["ANN"])
+print(cur.fetchall())
+
+print(cur.execute("INSERT INTO accounts (owner, balance) VALUES ('ann', 1) ON DUPLICATE KEY UPDATE balance = balance + 1"))
+try:
+    cur.execute("INSERT INTO accounts (owner) VALUES (%s)", ["ann"])
+except mysql_simulator.IntegrityError as e:
+    print(type(e).__name__, e.args[0])
+cur.execute("SELECT owner, balance FROM accounts ORDER BY id")
+print(cur.fetchall())
+```
+
+<!-- output: examples/quickstart.py -->
+```text
+2 1
+[('ann', Decimal('10.50'), Decimal('3.500000'), Decimal('3.5000'))]
+2
+IntegrityError 1062
+[('ann', Decimal('11.50')), ('bob', Decimal('3.00'))]
+```
+
+In pytest:
+
+```python
+import pytest
+import mysql_simulator
+
+@pytest.fixture()
+def db():
+    conn = mysql_simulator.connect()
+    yield conn
+    conn.close()
+```
+
+Pass the connection to the code under test where it would get one from PyMySQL or mysqlclient.
+
+## How it works
+
+```mermaid
+flowchart LR
+    C["your code<br/>cursor.execute(sql, params)"] --> P["parse as MySQL<br/>(sqlglot)"]
+    P --> W["rewrite: division · text as numbers<br/>dates · case-insensitive text"]
+    W --> S[("SQLite in memory")]
+    S --> T["convert rows to MySQL's<br/>Python types and scales"]
+    T --> C
+    R[("recordings of real MySQL<br/>tests/fixtures/real")] -. "tests replay every scenario" .-> S
+```
+
+Details: [how it works](docs/how-it-works.md) and [what real MySQL does](docs/real-findings.md).
+
+## How close is it to real MySQL?
+
+<!-- scores -->
+<!-- /scores -->
+
+> [!NOTE]
+> The first-run numbers in the [comparison](docs/comparison.md) are the ones to expect on SQL nobody has recorded yet. It is an emulation on another engine, not MySQL: storage engines, locking, isolation levels, JSON, `ENUM`, full-text search and much more are outside; see [limits](docs/limits.md).
+
+## Documentation
+
+| Guide | What is in it |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install, first use, what to know before relying on it |
+| [Reference](docs/reference.md) | Everything that is covered |
+| [How it works](docs/how-it-works.md) | The engine, and how the recordings become tests |
+| [Comparison](docs/comparison.md) | Agreement with real MySQL, per scenario file, first run and now |
+| [Real findings](docs/real-findings.md) | Behaviours of real MySQL the recordings showed |
+| [Limits](docs/limits.md) | What is not simulated or only approximate |
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[Apache-2.0](LICENSE). Not affiliated with the project or company behind MySQL; see [NOTICE](NOTICE).
