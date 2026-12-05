@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format is based on
   a NULL key is error 3158; `JSON_ARRAYAGG` and `JSON_OBJECTAGG` count as aggregates for `ONLY_FULL_GROUP_BY`.
 - Index keys with a length (`body(10)`) key on that prefix, also for `UNIQUE` (0.2.0 ignored such a column); a TEXT
   or BLOB column without a length is error 1170.
+- `EXCEPT` and `INTERSECT` (MySQL 8.0.31 and later), with distinct rows as MySQL gives them; `EXCEPT ALL` and
+  `INTERSECT ALL` are not simulated.
 
 ## [0.2.0] - 2026-12-05
 

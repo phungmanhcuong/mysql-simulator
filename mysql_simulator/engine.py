@@ -519,7 +519,7 @@ class Database:
                     self.auto.pop(t.name, None)             # TRUNCATE starts the counter again; DELETE does not
             return NO_TX
         self.begin()
-        if isinstance(tree, (exp.Select, exp.Union, exp.With, exp.Subquery)):
+        if isinstance(tree, (exp.Select, exp.SetOperation, exp.With, exp.Subquery)):
             return self._select(tree, shown)
         if isinstance(tree, exp.Insert):
             return self._insert(tree, replace)
@@ -642,7 +642,7 @@ class Database:
             query = self.views[table]
             typer = Typer(self.schema, self._sources(query))
             first = query
-            while isinstance(first, (exp.Union, exp.Subquery)):
+            while isinstance(first, (exp.SetOperation, exp.Subquery)):
                 first = first.this
             rows = []
             for s in first.selects:
@@ -964,7 +964,7 @@ class Database:
             self._expand_views(probe)
             names, _, _ = self._select(probe, query.sql(dialect="mysql"))       # the query must be valid now
             first = query
-            while isinstance(first, (exp.Union, exp.Subquery)):
+            while isinstance(first, (exp.SetOperation, exp.Subquery)):
                 first = first.this
             if isinstance(first, exp.Select) and any(isinstance(s, exp.Star) for s in first.selects):
                 scope = self._scope(first)                        # SELECT * means the columns of today
@@ -1512,7 +1512,7 @@ class Database:
                 return call("my_weekday", node.this)
             if isinstance(node, exp.Subquery) and not node.alias and isinstance(node.this, exp.Select) \
                     and len(node.this.selects) == 1 and node.parent is not None and not isinstance(
-                        node.parent, (exp.From, exp.Join, exp.In, exp.Exists, exp.Union, exp.CTE, exp.Insert, exp.With,
+                        node.parent, (exp.From, exp.Join, exp.In, exp.Exists, exp.SetOperation, exp.CTE, exp.Insert, exp.With,
                                       exp.Subquery, exp.Any, exp.All, exp.Create, exp.Table, exp.Values)):
                 inner = node.this
                 first = inner.selects[0]
@@ -1858,19 +1858,19 @@ class Database:
         for one in tree.find_all(exp.Select):
             self._check_select(one)
         select = tree.this if isinstance(tree, exp.With) else tree
-        while isinstance(select, (exp.Union, exp.Subquery)):
+        while isinstance(select, (exp.SetOperation, exp.Subquery)):
             select = select.this
         sources = self._sources(tree)
         for cte in tree.find_all(exp.CTE):
             inner = cte.this
-            while isinstance(inner, (exp.Union, exp.Subquery)):
+            while isinstance(inner, (exp.SetOperation, exp.Subquery)):
                 inner = inner.this
             if isinstance(inner, exp.Select):
                 typer = Typer(self.schema, sources)
                 sources[cte.alias] = {s.alias_or_name: Column(*typer.of(s)) for s in inner.selects}
         for sub in reversed(list(tree.find_all(exp.Subquery))):       # derived tables, the innermost first
             body = sub.this
-            while isinstance(body, (exp.Union, exp.Subquery)):
+            while isinstance(body, (exp.SetOperation, exp.Subquery)):
                 body = body.this
             if sub.alias and isinstance(body, exp.Select):
                 typer, cols = Typer(self.schema, sources), {}
@@ -1926,7 +1926,7 @@ class Database:
             else:
                 names.append(texts[i] if i < len(texts) and len(texts) == len(select.selects) else s.sql(dialect="mysql"))
             kinds.append(typer.of(s))
-        if isinstance(tree, exp.Union):                           # a UNION has the widest type of its branches
+        if isinstance(tree, exp.SetOperation):                           # a UNION has the widest type of its branches
             for branch in tree.find_all(exp.Select):
                 if branch is select or len(branch.selects) != len(kinds) or any(isinstance(x, exp.Star) for x in branch.selects):
                     continue
