@@ -22,7 +22,7 @@ discussed most name what an emulator gets wrong first. Each was checked here aga
 |---|---|
 | `LastInsertId` always returns 0 (12) | `LAST_INSERT_ID()` and `cursor.lastrowid` are recorded: first id of a multi-row insert, kept after an explicit id, changed by a failed multi-row insert whose first row went in |
 | Unique indexes do not work in the in-memory implementation (12) | unique keys, also added by `ALTER TABLE` and `CREATE UNIQUE INDEX`, raise 1062 as recorded |
-| Missing index for foreign key error (12) | foreign keys raise 1451 / 1452 as recorded; `SHOW INDEX` lists the key of a foreign key column as `MUL` in `SHOW COLUMNS` |
+| Missing index for foreign key error (12) | foreign keys raise 1451 / 1452 as recorded; `SHOW COLUMNS` marks a foreign key column `MUL`, as MySQL does |
 | Unbound variables in subqueries (17) | correlated subqueries are recorded; a scalar subquery with two rows raises 1242 |
 | `utf8mb4_0900_ai_ci`-style collations not implemented (13) | text compares without case and accents, as the default collation does; other collations are not simulated |
 | `EXISTS` expects a single column (6) | `EXISTS (SELECT a, b ...)` works |
