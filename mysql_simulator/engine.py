@@ -907,6 +907,26 @@ class Database:
                 total += self._sqlite(f'DELETE FROM "{names[x.name]}" WHERE rowid IN (' + ", ".join(map(str, chunk)) + ")", tree).rowcount
         return None, [], total
 
+    def _key_parts(self, table: str, parts: list) -> tuple:
+        """The columns of an index and their SQLite key expressions: body(10) keys on its first 10 characters; a TEXT
+        or BLOB column without a length is error 1170, as on MySQL."""
+        cols, keys = [], []
+        for part in parts:
+            part = part.this if isinstance(part, exp.Ordered) else part
+            length = None
+            if isinstance(part, exp.ColumnPrefix):
+                length = int(part.expression.name)
+            elif isinstance(part, exp.Anonymous) and part.expressions:
+                length = int(part.expressions[0].name)
+            name = part.name
+            if name not in self.schema[table]:
+                raise errors.make(1072, f"Key column '{name}' doesn't exist in table")
+            if length is None and re.search(r"(text|blob)$", self.schema[table][name].sqltype or ""):
+                raise errors.make(1170, f"BLOB/TEXT column '{name}' used in key specification without a key length")
+            cols.append(name)
+            keys.append(f'substr("{name}", 1, {length})' if length is not None else f'"{name}"')
+        return cols, keys
+
     def _need(self, name: str, drop: bool = False):
         if name in self.views and not drop:
             return
@@ -927,12 +947,11 @@ class Database:
             index = tree.this
             table = index.args["table"].name
             self._need(table)
-            cols = [c.name for c in index.find_all(exp.Column)]
-            for c in cols:
-                if c not in self.schema[table]:
-                    raise errors.make(1072, f"Key column '{c}' doesn't exist in table")
+            params = index.args.get("params")
+            parts = list(params.args.get("columns") or []) if params else list(index.find_all(exp.Column))
+            cols, keys = self._key_parts(table, parts)
             unique = "UNIQUE " if tree.args.get("unique") else ""
-            self._sqlite(f'CREATE {unique}INDEX "{table}:{index.name}" ON "{table}" (' + ", ".join(f'"{c}"' for c in cols) + ")", tree)
+            self._sqlite(f'CREATE {unique}INDEX "{table}:{index.name}" ON "{table}" (' + ", ".join(keys) + ")", tree)
             if unique:
                 self.meta[table]["unique"][tuple(cols)] = index.name
             return
@@ -1168,20 +1187,14 @@ class Database:
                 for item in action.expressions:
                     inner = item.expressions[0] if isinstance(item, exp.Constraint) and item.expressions else item
                     if isinstance(inner, exp.IndexColumnConstraint):
-                        cols = [c.name for c in inner.expressions]
-                        for c in cols:
-                            if c not in self.schema[table]:
-                                raise errors.make(1072, f"Key column '{c}' doesn't exist in table")
+                        cols, keys = self._key_parts(table, list(inner.expressions))
                         label = inner.name or cols[0]
-                        self._sqlite(f'CREATE INDEX "{table}:{label}" ON "{table}" (' + ", ".join(f'"{c}"' for c in cols) + ")", tree)
+                        self._sqlite(f'CREATE INDEX "{table}:{label}" ON "{table}" (' + ", ".join(keys) + ")", tree)
                         meta.setdefault("indexes", {})[label] = cols
                     elif isinstance(inner, exp.UniqueColumnConstraint):
-                        cols = [c.name for c in inner.this.expressions]
-                        for c in cols:
-                            if c not in self.schema[table]:
-                                raise errors.make(1072, f"Key column '{c}' doesn't exist in table")
+                        cols, keys = self._key_parts(table, list(inner.this.expressions))
                         label = inner.this.name or (item.name if isinstance(item, exp.Constraint) else "") or cols[0]
-                        self._sqlite(f'CREATE UNIQUE INDEX "{table}:{label}" ON "{table}" (' + ", ".join(f'"{c}"' for c in cols) + ")", tree)
+                        self._sqlite(f'CREATE UNIQUE INDEX "{table}:{label}" ON "{table}" (' + ", ".join(keys) + ")", tree)
                         meta["unique"][tuple(cols)] = label
                     elif isinstance(inner, exp.PrimaryKey):
                         if meta["pk"]:
@@ -1705,6 +1718,9 @@ class Database:
             number, text = self.state["pending"]
             self.state["pending"] = None
             return errors.make(number, text)
+        m = re.match(r"UNIQUE constraint failed: index '(\w+):(\w+)'", msg)       # a prefix (expression) key
+        if m:
+            return errors.make(1062, f"Duplicate entry for key '{m.group(1)}.{m.group(2)}'")
         m = re.match(r"UNIQUE constraint failed: (\w+)\.(.+)", msg)
         if m:
             table, cols = m.group(1), tuple(c.split(".")[-1] for c in m.group(2).split(", "))

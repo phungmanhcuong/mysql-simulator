@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format is based on
 - Found by the 0.2.0 held-out file, each from its recording of MySQL 8.0: `WEEKDAY`, `DAYOFYEAR`, `QUARTER` by name;
   `EXTRACT(YEAR_MONTH ...)`; `WEEK(date, mode)` in all eight modes (MySQL's own calculation); `JSON_OBJECTAGG` with
   a NULL key is error 3158; `JSON_ARRAYAGG` and `JSON_OBJECTAGG` count as aggregates for `ONLY_FULL_GROUP_BY`.
+- Index keys with a length (`body(10)`) key on that prefix, also for `UNIQUE` (0.2.0 ignored such a column); a TEXT
+  or BLOB column without a length is error 1170.
 
 ## [0.2.0] - 2026-12-05
 
