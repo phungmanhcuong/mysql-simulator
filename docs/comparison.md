@@ -12,5 +12,7 @@ The engine was corrected on each file after its first run on it, except the held
 | File | Scenarios | Statements | First run: scenarios | First run: outcome | First run: result | Now: scenarios | Now: outcome | Now: result |
 |---|---|---|---|---|---|---|---|---|
 | Base set (hand-written; the engine was built on it) | 12 | 166 | - | - | - | 12 of 12 | 100.0% | 100.0% |
+| Round 1 (written by Gemini) | 39 | 343 | 14 of 39 | 90.1% | 81.9% | 32 of 39 | 98.0% | 96.2% |
+| Held-out (written by Gemini, scored once) | 40 | 328 | 13 of 40 | 89.3% | 80.5% | 13 of 40 | 89.3% | 80.5% |
 
 No other emulator is compared here: the usual alternatives are SQLite as it is, or a real MySQL container.

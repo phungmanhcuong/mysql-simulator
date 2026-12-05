@@ -16,6 +16,36 @@
    "agree": 12,
    "outcome": 1.0,
    "values": 1.0
+  },
+  {
+   "file": "gemini_r1.json",
+   "label": "Round 1 (written by Gemini)",
+   "held_out": false,
+   "scenarios": 39,
+   "steps": 343,
+   "agree": 32,
+   "outcome": 0.9796,
+   "values": 0.9621,
+   "first": {
+    "agree": 14,
+    "outcome": 0.901,
+    "values": 0.819
+   }
+  },
+  {
+   "file": "holdout_a.json",
+   "label": "Held-out (written by Gemini, scored once)",
+   "held_out": true,
+   "scenarios": 40,
+   "steps": 328,
+   "agree": 13,
+   "outcome": 0.8933,
+   "values": 0.8049,
+   "first": {
+    "agree": 13,
+    "outcome": 0.893,
+    "values": 0.805
+   }
   }
  ]
 }

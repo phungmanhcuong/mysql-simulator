@@ -108,10 +108,17 @@ Details: [how it works](docs/how-it-works.md) and [what real MySQL does](docs/re
 ## How close is it to real MySQL?
 
 <!-- scores -->
+Held-out scenarios (40 scenarios, 328 statements; the engine was frozen before they were written and not changed after):
+
+| | mysql-simulator |
+|---|---|
+| Scenarios that agree with real MySQL | 13 of 40 |
+| Statements with the same outcome (success, or the same error) | 89.3% |
+| Statements with the same outcome and the same result | 80.5% |
 <!-- /scores -->
 
 > [!NOTE]
-> The first-run numbers in the [comparison](docs/comparison.md) are the ones to expect on SQL nobody has recorded yet. It is an emulation on another engine, not MySQL: storage engines, locking, isolation levels, JSON, `ENUM`, full-text search and much more are outside; see [limits](docs/limits.md).
+> On SQL written to break it, only 13 of 40 held-out scenarios agreed with MySQL: it fits tests of plain application SQL (tables, CRUD, joins, aggregates, constraints, transactions), not SQL that leans on MySQL's own features. It is an emulation on another engine, not MySQL: storage engines, locking, isolation levels, JSON, `ENUM`, full-text search and much more are outside; see [limits](docs/limits.md).
 
 ## Documentation
 
