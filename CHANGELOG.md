@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- From the 0.3.0 held-out file, each from its recording of MySQL 8.0, 8.4 and 9.7:
+  - the deprecation warnings of `VALUES()` in ON DUPLICATE KEY UPDATE, `SQL_CALC_FOUND_ROWS`, `FOUND_ROWS()`, `utf8`
+    (3719), `utf8mb3` and its collations (1287, 3778);
+  - a column's own character set and collation in SHOW CREATE TABLE, `CHARSET()` and `COLLATION()`;
+  - AUTO_INCREMENT on FLOAT or DOUBLE: warning 3856 on 8.0, error 1063 from 8.4;
+  - `GROUPING()` without ROLLUP (1111 from 8.4); `LIMIT` in an IN / ANY / ALL subquery (1235); `FROM DUAL` in a
+    subquery;
+  - `JSON_EXTRACT` with several paths; `JSON_VALUE ... RETURNING SIGNED ... ERROR ON ERROR` (1690); invalid JSON in
+    the schema functions (3141).
+
 ## [0.3.0] - 2026-12-06
 
 ### Added
