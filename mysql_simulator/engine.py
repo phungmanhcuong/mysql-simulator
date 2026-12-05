@@ -39,7 +39,7 @@ TIME_NAMES = {"now": "timestamp", "sysdate": "timestamp", "localtime": "timestam
               "utc_timestamp": "timestamp", "curdate": "date", "utc_date": "date", "curtime": "time", "sec_to_time": "time",
               "unix_timestamp": "int"}
 JSON_NAMES = {"json_array": JSON, "json_arrayagg": JSON, "json_unquote": TEXT, "json_contains": INT, "json_length": INT,
-              "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "timediff": TIME}
+              "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "from_days": DATE, "timediff": TIME}
 KINDS = {"INT": INT, "INTEGER": INT, "BIGINT": INT, "SMALLINT": INT, "TINYINT": INT, "MEDIUMINT": INT, "BOOLEAN": INT,
          "BIT": INT, "UDOUBLE": FLOAT, "UFLOAT": FLOAT, "UDECIMAL": NUM, "UBIGINT": INT, "UINT": INT, "UTINYINT": INT, "USMALLINT": INT, "UMEDIUMINT": INT, "YEAR": INT, "DECIMAL": NUM, "NUMERIC": NUM, "FLOAT": FLOAT, "DOUBLE": FLOAT,
          "REAL": FLOAT, "TEXT": TEXT, "VARCHAR": TEXT, "CHAR": TEXT, "LONGTEXT": TEXT, "MEDIUMTEXT": TEXT, "TINYTEXT": TEXT,
@@ -354,7 +354,8 @@ class Database:
         self.major = tuple(int(x) for x in version.split("."))           # (8, 0), (8, 4), (9, 7)
         self.db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
         self.db.execute("PRAGMA foreign_keys = ON")
-        self.state = {"last_insert_id": 0, "major": self.major, "release": RELEASES.get(version, "")}
+        self.state = {"last_insert_id": 0, "major": self.major, "release": RELEASES.get(version, ""),
+                      "with_update": versions.WITH_UPDATE.get(self.major, "")}
         functions.install(self.db, self.state)
         self.db.create_function("my_fk_first", -1, self._fk_first)
         self.schema: dict = {}
@@ -457,6 +458,7 @@ class Database:
         if shown_version is not None:
             return shown_version
         stripped = versions.rewrite(stripped, self.major)
+        stripped = versions.introducers(stripped, str(self.sysvars.get("sql_mode", "")))
         self._replacing = False                      # set by REPLACE for its own statement only
         for piece in re.split(f"({QUOTED})", stripped):        # || and && outside quotes: deprecated (warning 1287)
             if piece[:1] in ("'", '"', "`"):
@@ -1190,6 +1192,11 @@ class Database:
                         continue                               # 8.x parses and ignores REFERENCES on a column
                     elif type(k).__name__ == "ZeroFillColumnConstraint":
                         continue                               # the values are the same; the warning is below
+                    elif type(k).__name__ == "CharacterSetColumnConstraint":
+                        wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
+                        if k.this.name.lower() in ("utf8", "utf8mb3") and not (wide and k.this.name.lower() == "utf8"):
+                            meta.setdefault("utf8mb3", []).append(item.name)
+                        continue
                     else:
                         raise errors.NotSimulated(f"column option {k.sql(dialect='mysql')} is not simulated")
                 if not_null and not has_default and not auto:
@@ -1275,6 +1282,19 @@ class Database:
             if given is None:
                 auto_number += 1
                 names[i] = f"{name}_ibfk_{auto_number}"
+        for item in tree.this.expressions:                 # checks of utf8mb3 and VECTOR(n) columns
+            if not isinstance(item, exp.ColumnDef) or item.kind is None:
+                continue
+            if item.name in meta.get("utf8mb3", []):
+                tail.append(f'CHECK ("{item.name}" IS NULL OR my_utf8mb3("{item.name}", \'{item.name}\') IS NOT NULL)')
+            if item.kind.this == exp.DataType.Type.VECTOR:
+                keyed = item.name in (meta.get("pk") or []) or any(item.name in k for k in meta.get("unique", {})) or any(
+                    isinstance(c.kind, (exp.PrimaryKeyColumnConstraint, exp.UniqueColumnConstraint))
+                    for c in item.args.get("constraints") or [])
+                if keyed:
+                    raise errors.make(6134, f"Non-scalar (e.g., vector) column '{item.name}' cannot be used as key.")
+                dim = int(item.kind.expressions[0].name) if item.kind.expressions else 2048
+                tail.append(f'CHECK ("{item.name}" IS NULL OR my_vector_fit("{item.name}", {dim}, \'{item.name}\') IS NOT NULL)')
         self._compatible_keys(name, cols, meta)
         self._action_rules(name, cols, meta, tree)
         self._standard_keys(name, meta.get("fk_defs", []), cols, meta)

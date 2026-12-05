@@ -29,7 +29,8 @@ SYSVARS = {
     "innodb_log_file_size": ((8, 0), (8, 4), 50331648),
     "temptable_use_mmap": ((8, 0), (8, 4), 0), "innodb_undo_tablespaces": ((8, 0), (8, 4), 2),
     "innodb_log_files_in_group": ((8, 0), (8, 4), 2), "innodb_change_buffer_max_size": ((8, 0), (99, 0), None),
-    "caching_sha2_password_digest_rounds": ((8, 0), (99, 0), 5000), "version_with_update": ((8, 4), (99, 0), None),
+    "caching_sha2_password_digest_rounds": ((8, 0), (99, 0), None), "version_with_update": ((8, 4), (99, 0), None),
+    "innodb_native_foreign_keys": ((9, 6), (99, 0), 0), "enable_cascade_triggers": ((9, 7), (99, 0), 0),
 }
 
 
@@ -44,6 +45,8 @@ def sysvar(name: str, major: tuple):
         value = 2 if major >= (9, 0) else 1
     if name == "innodb_change_buffer_max_size":
         value = 5 if major >= (9, 4) else 25
+    if name == "caching_sha2_password_digest_rounds":
+        value = 10000 if major >= (9, 0) else 5000
     if name == "version_with_update":
         value = WITH_UPDATE[major]
     return True, value
@@ -82,6 +85,7 @@ REMOVED = [  # (pattern, first version without it, error)
     (r"\b(MD5|SHA1|SHA)\s*\(", (9, 6), lambda m, t, db: errors.make(1305, f"FUNCTION {db}.{m.group(1).upper()} does not exist")),
     (r"\bQUALIFY\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
     (r"\bTABLESAMPLE\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
+    (r"\b(LIBRARY|EXTERNAL)\b", (9, 2), lambda m, t, db: _syntax(t, m.start())),
 ]
 
 
@@ -89,6 +93,20 @@ def gate(text: str, major: tuple, db: str):
     """Raise the syntax error the version gives for something it does not have (or no longer has); return the
     unknown-function error instead, which the server reports after it has found the tables."""
     missing = None
+    words = outside(text)
+    if major >= (9, 6):                     # MD5 in a generated column is refused before it is looked up
+        m = re.search(r"`?(\w+)`?\s+[^,]*?\bGENERATED\s+ALWAYS\s+AS\s*\((?:[^()]|\([^()]*\))*?\b(MD5|SHA1|SHA)\s*\(",
+                      words, re.I)
+        if m:
+            raise errors.make(3763, f"Expression of generated column '{m.group(1)}' contains a disallowed function: "
+                                    f"`{m.group(2).upper()}`.")
+    m = re.search(r"\bCAST\s*\([^()]*\bAS\s+(VECTOR)\b", words, re.I)      # no CAST to VECTOR
+    if m:
+        raise _syntax(text, m.start(1))
+    m = re.search(r"\bJSON_TABLE\s*\(.*\bDEFAULT\s+-?\d", words, re.I | re.S)
+    if m:
+        raise errors.make(1235, "This version of MySQL doesn't yet support 'non-string DEFAULT value for a column in a "
+                                "JSON_TABLE expression'")
     words = outside(text)
     if re.search(r"\bCREATE\s+OR\s+REPLACE\s+VIEW\s+IF\s+NOT\s+EXISTS\b", words, re.I):
         raise _syntax(text, words.upper().index("IF NOT"))
@@ -137,6 +155,8 @@ def rewrite(text: str, major: tuple) -> str:
             if re.search(r"(?i)(\bEXISTS|\bFROM|\bJOIN|\bIN)$", before):
                 continue
             edits.append((m.start(1), m.end(1), ""))
+    for m in re.finditer(r"\b(ADDDATE|SUBDATE)(\s*\()", words, re.I):        # the same as DATE_ADD / DATE_SUB
+        edits.append((m.start(1), m.end(1), "DATE_ADD" if m.group(1).upper() == "ADDDATE" else "DATE_SUB"))
     for m in re.finditer(r"\b(TABLE|INTO|FROM|UPDATE|JOIN)(\s+)(vector|duality)\b", words, re.I):    # names, not words
         edits.append((m.start(3), m.end(3), "`" + text[m.start(3):m.end(3)] + "`"))
     for start, end, new in sorted(edits):
@@ -178,3 +198,27 @@ RESERVED = {"ACCESSIBLE", "ADD", "ALL", "ALTER", "ANALYZE", "AND", "AS", "ASC", 
 
 FOLLOWERS = {"IGNORE", "LOW_PRIORITY", "HIGH_PRIORITY", "DELAYED", "DUAL", "LATERAL", "JSON_TABLE", "STRAIGHT_JOIN",
              "SELECT", "WITH", "VALUES", "TABLE", "IF"}          # keywords that may follow UPDATE / INTO / FROM / JOIN
+
+
+CHARSETS = {"utf8": ("utf8mb3", "utf8mb3_general_ci"), "utf8mb3": ("utf8mb3", "utf8mb3_general_ci"),
+            "utf8mb4": ("utf8mb4", "utf8mb4_0900_ai_ci"), "latin1": ("latin1", "latin1_swedish_ci"),
+            "ascii": ("ascii", "ascii_general_ci"), "binary": ("binary", "binary")}
+
+
+def introducers(text: str, sql_mode: str) -> str:
+    """_utf8'x' and the like: CHARSET() and COLLATION() of such a literal, then the literal on its own."""
+    wide = "INTERPRET_UTF8_AS_UTF8MB4" in (sql_mode or "").upper()
+
+    def charset(name):
+        name = name.lower()
+        if name == "utf8" and wide:
+            name = "utf8mb4"
+        return CHARSETS.get(name, (name, name + "_general_ci"))
+
+    def named(m):
+        cs, coll = charset(m.group(2))
+        return "'" + (cs if m.group(1).upper() == "CHARSET" else coll) + "'"
+    text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*_(\w+)\s*'(?:[^'\\]|\\.|'')*'\s*\)", named, text)
+    text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*'(?:[^'\\]|\\.|'')*'\s*\)",
+                  lambda m: "'utf8mb4'" if m.group(1).upper() == "CHARSET" else "'utf8mb4_0900_ai_ci'", text)
+    return re.sub(r"(?i)(?<![\w'])_(utf8mb4|utf8mb3|utf8|latin1|ascii|binary)\s*(?=')", "", text)

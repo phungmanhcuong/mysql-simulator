@@ -505,13 +505,35 @@ def install(db, state):
         if text is None:
             return None
         body = str(text).strip()
-        if not (body.startswith("[") and body.endswith("]")):
-            raise errors.make(6138, f"Data cannot be converted to a valid vector: '{text}'")
-        try:
-            values = [float(x) for x in body[1:-1].split(",")] if body[1:-1].strip() else []
-        except ValueError:
-            raise errors.make(6138, f"Data cannot be converted to a valid vector: '{text}'") from None
+        values = None
+        if body.startswith("[") and body.endswith("]") and body[1:-1].strip():
+            try:
+                values = [float(x) for x in body[1:-1].split(",")]
+            except ValueError:
+                values = None
+        if not values:
+            fail(6138, f"Data cannot be converted to a valid vector: '{text}'")
         return json.dumps(values)
+
+    def vector_fit(v, dim, column):
+        """A VECTOR(n) column takes at most n numbers: more is 1406, as recorded."""
+        if v is None:
+            return None
+        if len(json.loads(v)) > int(dim):
+            fail(1406, f"Data too long for column '{column}' at row 1")
+        return v
+    fn("my_vector_fit", 3, vector_fit)
+
+    def utf8mb3(v, column):
+        """A utf8 (utf8mb3) column takes no character beyond three bytes: 1366 with the bytes of the first one."""
+        if v is None:
+            return None
+        for ch in str(v):
+            if ord(ch) > 0xFFFF:
+                shown = "".join(f"\\x{b:02X}" for b in ch.encode())
+                fail(1366, f"Incorrect string value: '{shown}' for column '{column}' at row 1")
+        return v
+    fn("my_utf8mb3", 2, utf8mb3)
 
     def from_vector(v):
         if v is None:
@@ -522,7 +544,7 @@ def install(db, state):
     for name in ("vector_to_string", "from_vector"):
         fn(name, 1, from_vector)
     fn("vector_dim", 1, lambda v: None if v is None else len(json.loads(v)))
-    fn("version_with_update", 0, lambda: state.get("release", ""))
+    fn("version_with_update", 0, lambda: state.get("with_update", ""))
     fn("json_schema_valid", 2, lambda schema, doc: None if schema is None or doc is None else
        int(not schema_errors(json.loads(schema), json.loads(doc))))
 
@@ -640,6 +662,9 @@ def install(db, state):
     def timediff(a, b):
         def seconds(x):
             m = re.search(r"(-?)(\d{1,3}):(\d{2})(?::(\d{2})(\.\d+)?)?$", str(x))
+            if not m and state.get("major", (8, 4)) >= (9, 7) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(x).strip()):
+                d = datetime.date.fromisoformat(str(x).strip())      # 9.7: a date is its midnight
+                return d.toordinal() * 86400.0
             if not m:
                 return None
             day = 0.0

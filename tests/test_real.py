@@ -16,8 +16,8 @@ FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "m
 # are not simulated; on 9.7 REPLACE does not cascade to child rows, which SQLite does
 VERSION_FLOORS = {("8.0", "versions_0_3.json"): 0.9, ("8.4", "versions_0_3.json"): 0.9, ("9.7", "versions_0_3.json"): 0.9,
                   # Gemini round 1 of 0.3.0 (keys and constraints; functions, syntax and variables): measured
-                  ("8.0", "p4_my_r1a.json"): 0.89, ("8.4", "p4_my_r1a.json"): 0.92, ("9.7", "p4_my_r1a.json"): 0.71,
-                  ("8.0", "p4_my_r1b.json"): 0.71, ("8.4", "p4_my_r1b.json"): 0.73, ("9.7", "p4_my_r1b.json"): 0.57}
+                  ("8.0", "p4_my_r1a.json"): 0.89, ("8.4", "p4_my_r1a.json"): 0.92, ("9.7", "p4_my_r1a.json"): 0.73,
+                  ("8.0", "p4_my_r1b.json"): 0.76, ("8.4", "p4_my_r1b.json"): 0.81, ("9.7", "p4_my_r1b.json"): 0.76}
 
 
 @pytest.mark.parametrize("version,name", scenario_files())
