@@ -3146,7 +3146,7 @@ def convert(v, kind, scale):
     if kind == TEXT and isinstance(v, (int, float)) and not isinstance(v, bool):
         return str(int(v)) if float(v) == int(v) and isinstance(v, int) else str(v)
     if kind in (DATE, TS) and str(v).startswith("0000-00-00"):
-        return None                                     # a zero date, as PyMySQL gives it
+        return str(v)                                   # a zero date: PyMySQL cannot make a date of it, the text stays
     if kind == DATE:
         return datetime.date.fromisoformat(str(v)[:10])
     if kind == TIME:
