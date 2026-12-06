@@ -216,7 +216,9 @@ def install(db, fn, state, to_stamp, fold):
         text, pos, length = str(s), int(pos), int(length)
         if pos < 1 or pos > len(text) + 1 or not text:  # nothing to insert into: the string as it is
             return text
-        if pos == len(text) + 1 and text:              # just after the end: the new text is added ('' stays '')
+        if pos == len(text) + 1 and (not text or state.get("major", (8, 4)) >= (9, 0)):
+            return text                                # 9.x, or '': just after the end changes nothing
+        if pos == len(text) + 1:                       # 8.x: just after the end, the new text is added
             return text + str(new)
         if length < 0 or pos - 1 + length > len(text):
             return text[:pos - 1] + str(new)

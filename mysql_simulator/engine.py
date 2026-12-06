@@ -424,12 +424,16 @@ class Database:
 
     # -- statements
     def execute(self, sql: str, params=None) -> tuple:
+        self._cleared = False
         try:
             return self._execute_counted(sql, params)
         except errors.Error as e:              # the error is what SHOW WARNINGS shows next
             if len(e.args) >= 2 and isinstance(e.args[0], int):
                 calc = re.match(r"(?is)\s*SELECT\s+SQL_CALC_FOUND_ROWS\s", sql) is not None
-                self.warnings[:] = ([("Warning", 1287, "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead.")] if calc else []) + [("Error", e.args[0], e.args[1])]
+                kept = [w for w in self.warnings if w[0] == "Warning" and w[1] == 1287] \
+                    if getattr(self, "_cleared", False) and e.args[0] != 1146 else []
+                # this statement's deprecations come first; a missing table is found before they are looked for
+                self.warnings[:] = kept + ([("Warning", 1287, "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead.")] if calc and not any("SQL_CALC" in w[2] for w in kept) else []) + [("Error", e.args[0], e.args[1])]
             raise
 
     def _execute_counted(self, sql: str, params=None) -> tuple:
@@ -464,6 +468,7 @@ class Database:
                 return ["@@session.warning_count"], [(len(self.warnings),)], 1
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
+        self._cleared = True                          # warnings from here on are this statement's
         self._missing = versions.gate(stripped, self.major, self.name)
         self._deprecated_syntax(stripped)
         m = re.fullmatch(r"(?is)SHOW\s+CREATE\s+TABLE\s+`?(\w+)`?", stripped)
@@ -1611,7 +1616,7 @@ class Database:
         if re.search(r"(?i)\bFOUND_ROWS\s*\(", words):
             self.warnings.append(("Warning", 1287, "FOUND_ROWS() is deprecated and will be removed in a future release. "
                                   "Consider using COUNT(*) instead."))
-        if re.search(r"(?i)\bGROUPING\s*\(", words) and not re.search(r"(?i)\bROLLUP\b", words):
+        if self.major < (9, 0) and re.search(r"(?i)\bGROUPING\s*\(", words) and not re.search(r"(?i)\bROLLUP\b", words):
             raise errors.make(1111, "Invalid use of group function")
         if re.search(r"(?is)(\bIN|[=<>]\s*(ALL|ANY|SOME))\s*\(\s*SELECT\b[^()]*\bLIMIT\b", words):
             raise errors.make(1235, "This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'")
