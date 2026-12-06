@@ -62,7 +62,9 @@ class Column:
 def datatype(node: exp.DataType) -> Column:
     name = (node.this.name if isinstance(node.this, exp.DataType.Type) else str(node.this)).upper()
     if name == "VECTOR":                                  # 9.x: kept as the list of its floats
-        return Column(TEXT, None, None)
+        col = Column(TEXT, None, None)
+        col.vector = int(node.expressions[0].name) if node.expressions else 2048
+        return col
     if name == "CHARACTER_SET":                           # CONVERT(x USING cs): text
         return Column(TEXT, None, None)
     kind = KINDS.get(name)
@@ -1340,6 +1342,14 @@ class Database:
             if given is None:
                 auto_number += 1
                 names[i] = f"{name}_ibfk_{auto_number}"
+        vectors = {i.name for i in tree.this.expressions if isinstance(i, exp.ColumnDef) and i.kind is not None
+                   and i.kind.this == exp.DataType.Type.VECTOR}
+        for item in tree.this.expressions:                 # a generated column may not take a VECTOR column
+            gen = next((c.kind for c in (item.args.get("constraints") or []) if isinstance(item, exp.ColumnDef)
+                        and type(c.kind).__name__ == "ComputedColumnConstraint"), None)
+            used = [c.name for c in gen.find_all(exp.Column) if c.name in vectors] if gen is not None else []
+            if used:
+                raise errors.make(3064, f"Incorrect type for argument {used[0]} in function GENERATED COLUMN.")
         for item in tree.this.expressions:                 # checks of utf8mb3 and VECTOR(n) columns
             if not isinstance(item, exp.ColumnDef) or item.kind is None:
                 continue
@@ -2056,6 +2066,12 @@ class Database:
                 return call("my_from_unixtime", node.this, *([exp.Literal.string(self._formats.get(fmt.name, fmt.name))] if fmt is not None else []))
             if kind == "StrToTime":
                 return call("my_str_to_date", node.this, exp.Literal.string(self._formats.get(node.args["format"].name, node.args["format"].name)))
+            if isinstance(node, (exp.LT, exp.GT, exp.LTE, exp.GTE)) and any(
+                    getattr(typer.column(x) if isinstance(x, exp.Column) else None, "vector", None) or (
+                        isinstance(x, exp.Anonymous) and x.name.lower() in ("string_to_vector", "to_vector"))
+                    for x in (node.this, node.expression)):        # vectors are not ordered
+                symbol = {exp.LT: "<", exp.GT: ">", exp.LTE: "<=", exp.GTE: ">="}[type(node)]
+                raise errors.make(1210, f"Incorrect arguments to {symbol}")
             if isinstance(node, exp.Like) and isinstance(node.this, exp.Collate) and \
                     re.search(r"_(cs|bin)$", node.this.expression.name.lower()):       # a case-sensitive collation
                 return call("my_like_binary", node.this.this, node.expression)
@@ -3017,6 +3033,15 @@ class Database:
             return
         negative = isinstance(cell, exp.Neg) and isinstance(cell.this, exp.Literal)
         lit = cell.this if negative else cell
+        if getattr(col, "vector", None) and isinstance(cell, exp.Anonymous) and \
+                cell.name.lower() in ("string_to_vector", "to_vector") and cell.expressions and \
+                isinstance(cell.expressions[0], exp.Literal):
+            body = cell.expressions[0].name.strip()
+            count = len([x for x in body.strip("[]").split(",") if x.strip()]) if body.startswith("[") else 0
+            if count > col.vector:
+                cell.replace(exp.Literal.string(""))
+                self.warnings.append(("Warning", 1406, f"Data too long for column '{name}' at row {row}"))
+            return
         if isinstance(lit, exp.Literal) and lit.is_string and name in meta.get("utf8mb3", []) and \
                 any(ord(ch) > 0xFFFF for ch in lit.name):     # a 4-byte character: '?' and warning 1366
             at = next(i for i, ch in enumerate(lit.name) if ord(ch) > 0xFFFF)

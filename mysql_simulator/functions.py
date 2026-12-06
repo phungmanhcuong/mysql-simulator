@@ -530,8 +530,8 @@ def install(db, state):
 
     def vector_fit(v, dim, column):
         """A VECTOR(n) column takes at most n numbers: more is 1406, as recorded."""
-        if v is None:
-            return None
+        if v is None or v == "":                       # '' is what INSERT IGNORE leaves of a vector too long
+            return v
         if len(json.loads(v)) > int(dim):
             fail(1406, f"Data too long for column '{column}' at row 1")
         return v
@@ -550,15 +550,25 @@ def install(db, state):
     fn("my_cs", 2, lambda v, cs: v)                       # CONVERT(x USING cs) to another character set
     fn("my_to_mb3", 1, lambda v: None if v is None else "".join("?" if ord(ch) > 0xFFFF else ch for ch in str(v)))
 
+    def vector_of(v):
+        """The floats of a stored vector; anything else (bytes, the empty value INSERT IGNORE leaves) is 6138."""
+        try:
+            got = json.loads(v) if isinstance(v, str) else None
+        except ValueError:
+            got = None
+        if not isinstance(got, list):
+            fail(6138, "Data cannot be converted to a valid vector: ''")
+        return got
+
     def from_vector(v):
         if v is None:
             return None
-        return "[" + ",".join(f"{x:.5e}" for x in json.loads(v)) + "]"
+        return "[" + ",".join(f"{x:.5e}" for x in vector_of(v)) + "]"
     for name in ("string_to_vector", "to_vector"):
         fn(name, 1, to_vector)
     for name in ("vector_to_string", "from_vector"):
         fn(name, 1, from_vector)
-    fn("vector_dim", 1, lambda v: None if v is None else len(json.loads(v)))
+    fn("vector_dim", 1, lambda v: None if v is None else len(vector_of(v)))
     fn("version_with_update", 0, lambda: state.get("with_update", ""))
     def schema_json(text, n, name):
         try:
