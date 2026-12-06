@@ -20,7 +20,7 @@ VERSION_FLOORS = {("8.0", "versions_0_3.json"): 0.9, ("8.4", "versions_0_3.json"
                   ("8.0", "p4_my_r1b.json"): 0.86, ("8.4", "p4_my_r1b.json"): 0.92, ("9.7", "p4_my_r1b.json"): 0.84,
                   # the held-out file of 0.3.0: scored once with the engine frozen (b9f0f77: 18/20/17 of 37, in docs/limits.md);
                   # these floors are what main gives after later fixes
-                  ("8.0", "p4_my_h1.json"): 0.72, ("8.4", "p4_my_h1.json"): 0.86, ("9.7", "p4_my_h1.json"): 0.81}
+                  ("8.0", "p4_my_h1.json"): 0.78, ("8.4", "p4_my_h1.json"): 0.94, ("9.7", "p4_my_h1.json"): 0.86}
 
 
 @pytest.mark.parametrize("version,name", scenario_files())
