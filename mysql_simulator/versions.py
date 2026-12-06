@@ -87,6 +87,8 @@ REMOVED = [  # (pattern, first version without it, error)
     (r"\bQUALIFY\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
     (r"\bTABLESAMPLE\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),
     (r"\b(LIBRARY|EXTERNAL)\b", (9, 2), lambda m, t, db: _syntax(t, m.start())),
+    (r"\bALTER\s+TABLE\b.*?\b(MODIFY|CHANGE)\b[^;]*?\bREFERENCES\b", (9, 0),
+     lambda m, t, db: _syntax(t, t.upper().index("REFERENCES", m.start()))),   # REFERENCES in MODIFY / CHANGE
 ]
 
 
