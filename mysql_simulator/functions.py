@@ -534,6 +534,8 @@ def install(db, state):
                 fail(1366, f"Incorrect string value: '{shown}' for column '{column}' at row 1")
         return v
     fn("my_utf8mb3", 2, utf8mb3)
+    fn("my_cs", 2, lambda v, cs: v)                       # CONVERT(x USING cs) to another character set
+    fn("my_to_mb3", 1, lambda v: None if v is None else "".join("?" if ord(ch) > 0xFFFF else ch for ch in str(v)))
 
     def from_vector(v):
         if v is None:

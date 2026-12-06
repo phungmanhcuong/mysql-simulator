@@ -63,6 +63,8 @@ def datatype(node: exp.DataType) -> Column:
     name = (node.this.name if isinstance(node.this, exp.DataType.Type) else str(node.this)).upper()
     if name == "VECTOR":                                  # 9.x: kept as the list of its floats
         return Column(TEXT, None, None)
+    if name == "CHARACTER_SET":                           # CONVERT(x USING cs): text
+        return Column(TEXT, None, None)
     kind = KINDS.get(name)
     if kind is None:
         raise errors.NotSimulated(f"column type {node.sql(dialect='mysql')} is not simulated")
@@ -1509,6 +1511,21 @@ class Database:
         text = str(col.default)
         return exp.Literal.number(text) if re.fullmatch(r"-?\d+(\.\d+)?", text) else exp.Literal.string(text)
 
+    def _converted_charset(self, node, warn: bool = False):
+        """The character set of CONVERT(x USING cs), or None; 'utf8' means utf8mb3 (warning 3719) unless
+        INTERPRET_UTF8_AS_UTF8MB4 is on."""
+        if not (isinstance(node, exp.Cast) and node.to.this == exp.DataType.Type.CHARACTER_SET):
+            return None
+        name = (node.to.args.get("kind").name if node.to.args.get("kind") is not None else "").lower()
+        wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
+        if name == "utf8":
+            if warn and not wide:
+                self.warnings.append(("Warning", 3719, "'utf8' is currently an alias for the character set UTF8MB3, "
+                                      "but will be an alias for UTF8MB4 in a future release. Please consider using "
+                                      "UTF8MB4 in order to be unambiguous."))
+            return "utf8mb4" if wide else "utf8mb3"
+        return name
+
     def _deprecated_syntax(self, text: str):
         """Warnings 1287 of deprecated syntax in the statement (recorded wording)."""
         words = versions.outside(text)
@@ -2008,7 +2025,8 @@ class Database:
                     return call("my_" + name, *node.expressions)
                 if name in ("weekday", "dayofyear", "quarter") and len(node.expressions) == 1:
                     return call("my_" + name, *node.expressions)
-                return None
+                if name not in ("charset", "collation"):
+                    return None
             if isinstance(node, exp.CurrentTimestamp) or kind in ("UtcTimestamp", "Localtimestamp"):
                 return call("my_now")
             if isinstance(node, exp.CurrentDate):
@@ -2043,13 +2061,27 @@ class Database:
                 return exp.Literal.string(self.name)
             if kind == "CurrentVersion":
                 return exp.Literal.string(RELEASES[self.version])
-            if isinstance(node, exp.Anonymous) and node.name.lower() in ("charset", "collation") and \
-                    len(node.expressions) == 1:                  # of a column: its own; of other text: the default
-                arg = node.expressions[0]
+            asked = "collation" if isinstance(node, exp.Collation) else node.name.lower() \
+                if isinstance(node, exp.Anonymous) and node.name.lower() in ("charset", "collation") \
+                and len(node.expressions) == 1 else None
+            if asked:                                            # of a column: its own; of other text: the default
+                arg = node.this if isinstance(node, exp.Collation) else node.expressions[0]
                 col = typer.column(arg) if isinstance(arg, exp.Column) else None
-                charset = getattr(col, "charset", None) or ("binary" if typer.of(arg)[0] in (INT, NUM, FLOAT) else "utf8mb4")
-                collation = getattr(col, "collation", None) or ("binary" if charset == "binary" else "utf8mb4_0900_ai_ci")
-                return exp.Literal.string(charset if node.name.lower() == "charset" else collation)
+                converted = self._converted_charset(arg) or (
+                    "utf8mb3" if isinstance(arg, exp.Anonymous) and arg.name == "my_to_mb3" else
+                    arg.expressions[1].name if isinstance(arg, exp.Anonymous) and arg.name == "my_cs" else None)
+                charset = converted or getattr(col, "charset", None) or (
+                    "binary" if typer.of(arg)[0] in (INT, NUM, FLOAT) else "utf8mb4")
+                collation = (versions.CHARSETS.get(converted, (converted, converted + "_general_ci"))[1] if converted
+                             else None) or getattr(col, "collation", None) or (
+                    "binary" if charset == "binary" else "utf8mb4_0900_ai_ci")
+                if converted and isinstance(arg, exp.Cast):
+                    self._converted_charset(arg, warn=True)
+                return exp.Literal.string(charset if asked == "charset" else collation)
+            if isinstance(node, exp.Cast) and node.to.this == exp.DataType.Type.CHARACTER_SET:
+                charset = self._converted_charset(node, warn=True)   # CONVERT(x USING cs)
+                inner = node.this.copy()
+                return call("my_to_mb3", inner) if charset == "utf8mb3" else call("my_cs", inner, exp.Literal.string(charset))
             if isinstance(node, exp.RegexpLike):
                 return call("my_regexp", node.expression, node.this)
             if kind == "NumberToStr":
@@ -2965,6 +2997,19 @@ class Database:
             return
         negative = isinstance(cell, exp.Neg) and isinstance(cell.this, exp.Literal)
         lit = cell.this if negative else cell
+        if isinstance(lit, exp.Literal) and lit.is_string and name in meta.get("utf8mb3", []) and \
+                any(ord(ch) > 0xFFFF for ch in lit.name):     # a 4-byte character: '?' and warning 1366
+            at = next(i for i, ch in enumerate(lit.name) if ord(ch) > 0xFFFF)
+            shown, size = "", 0
+            for ch in lit.name[at:]:                          # the bytes from the first bad character, up to six
+                b = ch.encode()
+                if size + len(b) > 6 and shown:
+                    break
+                shown += "".join(f"\\x{x:02X}" if x > 0x7F else chr(x) for x in b)
+                size += len(b)
+            cell.replace(exp.Literal.string("".join("?" if ord(ch) > 0xFFFF else ch for ch in lit.name)))
+            self.warnings.append(("Warning", 1366, f"Incorrect string value: '{shown}' for column '{name}' at row {row}"))
+            return
         if not isinstance(lit, exp.Literal):
             return
         if col.labels and lit.is_string and lit.name.rstrip(" ").lower() not in [x.lower() for x in col.labels]:
