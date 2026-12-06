@@ -394,11 +394,21 @@ class Database:
         if self.in_tx:
             self.db.execute("COMMIT")
         self.in_tx, self.savepoints = False, []
+        self._sync_fk_pragma()
 
     def rollback(self):
         if self.in_tx:
             self.db.execute("ROLLBACK")
         self.in_tx, self.savepoints = False, []
+        self._sync_fk_pragma()
+
+    def _sync_fk_pragma(self):
+        """foreign_key_checks = 0 turns SQLite's own checks off too; SQLite takes the change only outside a
+        transaction, so inside one it waits for the end of it."""
+        if self.db.in_transaction:
+            return
+        off = str(self.sysvars.get("foreign_key_checks", 1)) in ("0", "OFF")
+        self.db.execute(f"PRAGMA foreign_keys = {'OFF' if off else 'ON'}")
 
     def _savepoint(self, verb: str, name: str) -> tuple:
         found = [i for i, s in enumerate(self.savepoints) if s[0] == name]
@@ -742,6 +752,8 @@ class Database:
             if name.lower() not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{name}'")
             self.sysvars[name.lower()] = evaluated
+            if name.lower() == "foreign_key_checks":
+                self._sync_fk_pragma()
             if name.lower() == "autocommit":
                 self.commit()
                 self.autocommit = bool(evaluated) and str(evaluated) != "0"
@@ -901,7 +913,7 @@ class Database:
                 raise
         finally:
             self.db.execute("PRAGMA legacy_alter_table = OFF")
-            self.db.execute("PRAGMA foreign_keys = ON")
+            self._sync_fk_pragma()
             if auto is not None:
                 self.auto[table] = auto
         return count
@@ -1781,7 +1793,12 @@ class Database:
                 return
             self._need(target.name, drop=True)
         if any(target.name in m.get("fks", []) for other, m in self.meta.items() if other != target.name):
-            raise errors.make(3730, f"Cannot drop table '{target.name}' referenced by a foreign key constraint")
+            child, label = next(((other, (m.get("fk_names") or [None] * n)[n - 1] or f"{other}_ibfk_{n}")
+                                 for other, m in self.meta.items() if other != target.name
+                                 for n, (_, parent, _) in enumerate(m.get("fk_defs") or [], 1) if parent == target.name),
+                                (None, None))
+            raise errors.make(3730, f"Cannot drop table '{target.name}' referenced by a foreign key constraint"
+                              + (f" '{label}' on table '{child}'." if child else ""))
         self._sqlite(f'DROP TABLE "{target.name}"', tree)
         del self.schema[target.name], self.meta[target.name]
         self.auto.pop(target.name, None)
