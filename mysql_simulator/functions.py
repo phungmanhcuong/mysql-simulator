@@ -155,6 +155,8 @@ def install(db, state):
         extra = (fill * n)[:n - len(s)]
         return extra + s if left else s + extra
 
+    fn("my_weekday_num", 1, lambda v: None if v is None or to_date(v) is None else float(to_date(v).weekday()))
+
     def locate(sub, s, start=1):
         if sub is None or s is None or start is None:
             return None
@@ -162,8 +164,8 @@ def install(db, state):
             return 0
         norm = (lambda x: str(x).casefold()) if state.get("major", (8, 4)) < (9, 7) else fold   # 8.x: accents count
         s, want = str(s), norm(sub)
-        if not want:
-            return min(int(start), len(s) + 1)
+        if not want:                                    # the empty string: where it starts, inside the string
+            return int(start) if int(start) <= len(s) + 1 else 0
         for i in range(max(int(start) - 1, 0), len(s)):  # positions are characters of the string itself:
             for k in range(1, len(s) - i + 1):           # 'ß' matches 'ss' but stays one character
                 got = norm(s[i:i + k])
@@ -307,6 +309,8 @@ def install(db, state):
         if v is None or n is None:
             return None
         dt = to_stamp(v)
+        if dt is None and re.match(r"0000-\d\d-\d\d", str(v)):   # a date in year 0: the result is the zero date
+            return "0000-00-00" if len(str(v)) <= 10 else "0000-00-00 00:00:00"
         if dt is None:
             return None
         u = str(unit).upper()

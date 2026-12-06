@@ -39,7 +39,7 @@ TIME_NAMES = {"now": "timestamp", "sysdate": "timestamp", "localtime": "timestam
               "utc_timestamp": "timestamp", "curdate": "date", "utc_date": "date", "curtime": "time", "sec_to_time": "time",
               "unix_timestamp": "int"}
 JSON_NAMES = {"json_array": JSON, "json_arrayagg": JSON, "json_unquote": TEXT, "json_contains": INT, "json_length": INT,
-              "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "from_days": DATE, "timediff": TIME}
+              "json_valid": INT, "json_insert": JSON, "json_replace": JSON, "json_merge_patch": JSON, "from_days": DATE, "my_weekday_num": FLOAT, "timediff": TIME}
 KINDS = {"INT": INT, "INTEGER": INT, "BIGINT": INT, "SMALLINT": INT, "TINYINT": INT, "MEDIUMINT": INT, "BOOLEAN": INT,
          "BIT": INT, "UDOUBLE": FLOAT, "UFLOAT": FLOAT, "UDECIMAL": NUM, "UBIGINT": INT, "UINT": INT, "UTINYINT": INT, "USMALLINT": INT, "UMEDIUMINT": INT, "YEAR": INT, "DECIMAL": NUM, "NUMERIC": NUM, "FLOAT": FLOAT, "DOUBLE": FLOAT,
          "REAL": FLOAT, "TEXT": TEXT, "VARCHAR": TEXT, "CHAR": TEXT, "LONGTEXT": TEXT, "MEDIUMTEXT": TEXT, "TINYTEXT": TEXT,
@@ -172,6 +172,8 @@ class Typer:
         if type(e).__name__ in ("Hour", "Minute", "Second", "Week", "WeekOfYear", "RegexpLike", "UnixToTime") \
                 and type(e).__name__ != "UnixToTime":
             return INT, None
+        if type(e).__name__ in ("Dayname", "DayName", "Monthname", "MonthName"):
+            return TEXT, None                         # a name: in arithmetic the result is a double
         if isinstance(e, (exp.Add, exp.Sub, exp.Mul)) and any(
                 isinstance(x, exp.Column) and (self.column(x) is not None and self.column(x).labels) for x in (e.this, e.expression)):
             return FLOAT, None
@@ -1219,6 +1221,8 @@ class Database:
                             inline_fks.append((item.name, k))
                         continue                               # 8.x parses and ignores REFERENCES on a column
                     elif type(k).__name__ == "ZeroFillColumnConstraint":
+                        width = [int(e.name) for e in item.kind.expressions if e.name.isdigit()]
+                        col.zerofill = width[0] if width else 10    # shown padded with zeros as text
                         continue                               # the values are the same; the warning is below
                     elif type(k).__name__ == "CharacterSetColumnConstraint":
                         wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
@@ -2052,12 +2056,17 @@ class Database:
                 return call("my_from_unixtime", node.this, *([exp.Literal.string(self._formats.get(fmt.name, fmt.name))] if fmt is not None else []))
             if kind == "StrToTime":
                 return call("my_str_to_date", node.this, exp.Literal.string(self._formats.get(node.args["format"].name, node.args["format"].name)))
+            if isinstance(node, exp.Like) and isinstance(node.this, exp.Collate) and \
+                    re.search(r"_(cs|bin)$", node.this.expression.name.lower()):       # a case-sensitive collation
+                return call("my_like_binary", node.this.this, node.expression)
             if isinstance(node, exp.Like) and isinstance(node.expression, exp.Cast) and declared_name(node.expression.to) in ("BINARY", "VARBINARY", "BLOB"):
                 return call("my_like_binary", node.this, node.expression.this)
             if isinstance(node, exp.Cast) and declared_name(node.to) in ("BINARY", "VARBINARY", "BLOB"):
                 return exp.Collate(this=node.this, expression=exp.var("BINARY"))
             if kind == "Week" and node.args.get("mode") is not None:      # WEEK(date, mode): MySQL's eight modes
                 return call("my_week", node.this, node.args["mode"])
+            if kind in ("Dayname", "DayName") and isinstance(node.parent, (exp.Add, exp.Sub, exp.Mul, exp.Div)):
+                return call("my_weekday_num", node.this)       # DAYNAME() as a number: its weekday index
             if kind in simple and kind != "TsOrDsToDate":
                 return call(simple[kind], node.this)
             if kind == "TsOrDsToDate" and not isinstance(node.parent, (exp.Year, exp.Month, exp.Day, exp.DayOfWeek, exp.DayOfYear,
@@ -2314,6 +2323,11 @@ class Database:
                 parts = []
                 for x in node.expressions:
                     k, s = typer.of(x)
+                    own = typer.column(x) if isinstance(x, exp.Column) else None
+                    if getattr(own, "zerofill", None):         # a ZEROFILL column as text: padded to its width
+                        parts.append(exp.Anonymous(this="lpad", expressions=[x.copy(), exp.Literal.number(own.zerofill),
+                                                                             exp.Literal.string("0")]))
+                        continue
                     parts.append(call("my_fixed", x, exp.Literal.number(s)) if k == NUM and s is not None else x)
                 return call("my_concat", *parts)
             if isinstance(node, exp.Length):
