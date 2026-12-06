@@ -16,10 +16,11 @@ FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "m
 # are not simulated; on 9.7 REPLACE does not cascade to child rows, which SQLite does
 VERSION_FLOORS = {("8.0", "versions_0_3.json"): 0.9, ("8.4", "versions_0_3.json"): 0.9, ("9.7", "versions_0_3.json"): 0.9,
                   # Gemini round 1 of 0.3.0 (keys and constraints; functions, syntax and variables): measured
-                  ("8.0", "p4_my_r1a.json"): 0.89, ("8.4", "p4_my_r1a.json"): 0.92, ("9.7", "p4_my_r1a.json"): 0.73,
-                  ("8.0", "p4_my_r1b.json"): 0.76, ("8.4", "p4_my_r1b.json"): 0.81, ("9.7", "p4_my_r1b.json"): 0.76,
-                  # the held-out file of 0.3.0, scored once with the engine frozen (b9f0f77); misses in docs/limits.md
-                  ("8.0", "p4_my_h1.json"): 0.48, ("8.4", "p4_my_h1.json"): 0.54, ("9.7", "p4_my_h1.json"): 0.45}
+                  ("8.0", "p4_my_r1a.json"): 0.89, ("8.4", "p4_my_r1a.json"): 0.92, ("9.7", "p4_my_r1a.json"): 0.81,
+                  ("8.0", "p4_my_r1b.json"): 0.86, ("8.4", "p4_my_r1b.json"): 0.92, ("9.7", "p4_my_r1b.json"): 0.84,
+                  # the held-out file of 0.3.0: scored once with the engine frozen (b9f0f77: 18/20/17 of 37, in docs/limits.md);
+                  # these floors are what main gives after later fixes
+                  ("8.0", "p4_my_h1.json"): 0.7, ("8.4", "p4_my_h1.json"): 0.83, ("9.7", "p4_my_h1.json"): 0.64}
 
 
 @pytest.mark.parametrize("version,name", scenario_files())
