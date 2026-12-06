@@ -214,9 +214,9 @@ def install(db, fn, state, to_stamp, fold):
         if s is None or pos is None or length is None or new is None:
             return None
         text, pos, length = str(s), int(pos), int(length)
-        if pos < 1 or pos > len(text) + 1:
+        if pos < 1 or pos > len(text) + 1 or not text:  # nothing to insert into: the string as it is
             return text
-        if pos == len(text) + 1:                       # just after the end: the new text is added
+        if pos == len(text) + 1 and text:              # just after the end: the new text is added ('' stays '')
             return text + str(new)
         if length < 0 or pos - 1 + length > len(text):
             return text[:pos - 1] + str(new)

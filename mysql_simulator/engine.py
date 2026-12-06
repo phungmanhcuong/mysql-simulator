@@ -439,11 +439,16 @@ class Database:
         asks = re.search(r"(?i)\b(ROW_COUNT|FOUND_ROWS)\s*\(", sql) is not None
         if not asks:
             self.state["row_count"] = -1 if names is not None else count
-            if names is not None:
+            if names is not None and not re.match(r"(?is)\s*SHOW\b", sql):   # SHOW does not change FOUND_ROWS()
                 self.state["found_rows"] = len(rows)
                 if calc:                                        # the number of rows without the LIMIT
+                    kept = list(self.warnings)
                     whole = re.sub(r"(?is)\s+LIMIT\s+\d+(\s*,\s*\d+|\s+OFFSET\s+\d+)?\s*;?\s*$", "", sql)
                     self.state["found_rows"] = len(self._execute(whole, params)[1])
+                    self.warnings[:] = kept
+        if calc:                                                # deprecated since 8.0.17 (warning 1287, recorded)
+            self.warnings.append(("Warning", 1287, "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future "
+                                  "release. Consider using two separate queries instead."))
         return names, rows, count
 
     def _execute(self, sql: str, params=None) -> tuple:
@@ -3007,6 +3012,7 @@ class Database:
             except errors.Error as e:
                 number = e.args[0]
                 if number == 3819:
+                    self._schema_detail(table, str(e.args[1]), dict(zip(named, cells)))
                     self.warnings.append(("Warning", 3819, str(e.args[1])))
                     continue
                 if number == 1062:
@@ -3040,6 +3046,30 @@ class Database:
             return None
         start = self.auto.get(table, 1)
         return {"next": start, "end": min(start + len(rows), meta.get("auto_max", start + len(rows)))}
+
+    def _schema_detail(self, table: str, message: str, cells: dict):
+        """A CHECK of JSON_SCHEMA_VALID that fails tells why first (Error 3934), as recorded."""
+        import json as _json
+        m = re.search(r"Check constraint '([^']+)'", message)
+        for d in self.meta[table].get("defs") or []:
+            if not (isinstance(d, exp.Constraint) and d.name == (m.group(1) if m else None)):
+                continue
+            for call_ in d.find_all(exp.Anonymous):
+                if call_.name.lower() != "json_schema_valid" or len(call_.expressions) != 2:
+                    continue
+                schema, target = call_.expressions
+                cell = cells.get(target.name) if isinstance(target, exp.Column) else None
+                if not isinstance(schema, exp.Literal) or not isinstance(cell, exp.Literal):
+                    return
+                try:
+                    found = functions.schema_errors(_json.loads(schema.name), _json.loads(cell.name))
+                except ValueError:
+                    return
+                if found:
+                    doc_at, schema_at, keyword = found[0]
+                    self.warnings.append(("Error", 3934, f"The JSON document location '{doc_at}' failed requirement "
+                                                         f"'{keyword}' at JSON Schema location '{schema_at}'."))
+                return
 
     def _lenient(self, table: str, name: str, cell, row: int):
         """Without strict mode's error (INSERT IGNORE): the nearest value that fits, and a warning."""
