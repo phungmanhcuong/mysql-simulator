@@ -697,7 +697,21 @@ class Database:
         if re.match(r"(?is)(NAMES|CHARACTER\s+SET|CHARSET)\b", body) or re.match(r"(?is)((GLOBAL|SESSION)\s+)?TRANSACTION\b", body):
             return NO_TX
         later = []
-        for part in re.split(r",(?=(?:[^']*'[^']*')*[^']*$)(?![^()]*\))", body):
+        parts, depth, quote, start = [], 0, None, 0      # commas outside quotes and parentheses separate assignments
+        for i, ch in enumerate(body):
+            if quote:
+                quote = None if ch == quote else quote
+            elif ch in "'\"`":
+                quote = ch
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                parts.append(body[start:i])
+                start = i + 1
+        parts.append(body[start:])
+        for part in parts:
             assign = re.fullmatch(r"(?is)\s*(@@(?:session\.|global\.|local\.)?|(?:GLOBAL|SESSION|LOCAL)\s+|@)?`?(\w+)`?\s*:?=\s*(.+?)\s*", part)
             if not assign:
                 raise self._syntax(text)
@@ -1245,8 +1259,9 @@ class Database:
                         continue
                     elif type(k).__name__ == "CollateColumnConstraint":
                         name_ = k.this.name.lower()
+                        wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
                         if name_.startswith("utf8_"):
-                            name_ = "utf8mb3_" + name_[5:]
+                            name_ = ("utf8mb4_" if wide else "utf8mb3_") + name_[5:]
                         if name_.startswith("utf8mb3_"):
                             self.warnings.append(("Warning", 3778, f"'{name_}' is a collation of the deprecated character "
                                                   "set UTF8MB3. Please consider using UTF8MB4 with an appropriate collation "
@@ -2066,6 +2081,11 @@ class Database:
                 return call("my_from_unixtime", node.this, *([exp.Literal.string(self._formats.get(fmt.name, fmt.name))] if fmt is not None else []))
             if kind == "StrToTime":
                 return call("my_str_to_date", node.this, exp.Literal.string(self._formats.get(node.args["format"].name, node.args["format"].name)))
+            if isinstance(node, (exp.EQ, exp.NEQ)) and all(isinstance(x, exp.Column) for x in (node.this, node.expression)) \
+                    and any(str(getattr(typer.column(x), "collation", "") or "").endswith("_bin")
+                            for x in (node.this, node.expression)):     # a _bin column against a _ci one: binary
+                return type(node)(this=exp.Collate(this=node.this.copy(), expression=exp.var("BINARY")),
+                                  expression=node.expression.copy())
             if isinstance(node, (exp.LT, exp.GT, exp.LTE, exp.GTE)) and any(
                     getattr(typer.column(x) if isinstance(x, exp.Column) else None, "vector", None) or (
                         isinstance(x, exp.Anonymous) and x.name.lower() in ("string_to_vector", "to_vector"))
