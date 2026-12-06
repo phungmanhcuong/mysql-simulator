@@ -66,6 +66,8 @@ def show_create(db, table: str) -> str:
             isinstance(k, exp.NotNullColumnConstraint) and not k.args.get("allow_null") for k in cons)
         default = next((k.this for k in cons if isinstance(k, exp.DefaultColumnConstraint)), None)
         auto = any(isinstance(k, exp.AutoIncrementColumnConstraint) for k in cons)
+        if getattr(db.schema[table].get(d.name), "unsigned", False) and base in ("FLOAT", "DOUBLE", "REAL"):
+            text += " unsigned"
         line = f"  `{d.name}` {text}"
         own = db.schema[table].get(d.name)
         if own is not None and getattr(own, "charset", None) and own.charset != "utf8mb4" or (

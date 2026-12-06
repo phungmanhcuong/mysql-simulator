@@ -72,6 +72,8 @@ def datatype(node: exp.DataType) -> Column:
     col = Column(kind, scale, length)
     if kind == NUM:
         col.precision = args[0] if args else 10          # DECIMAL(p, s); DECIMAL alone is (10, 0)
+    if kind == FLOAT and len(args) == 2:                  # FLOAT(M,D), DOUBLE(M,D): stored rounded to D digits
+        col.scale, col.precision = args[1], args[0]
     if name == "ENUM":
         col.labels = [e.name for e in node.expressions]
     shown = {"INT": "int", "INTEGER": "int", "UINT": "int unsigned", "UBIGINT": "bigint unsigned", "UTINYINT": "tinyint unsigned",
@@ -460,6 +462,17 @@ class Database:
             return shown_version
         stripped = versions.rewrite(stripped, self.major)
         stripped = versions.introducers(stripped, str(self.sysvars.get("sql_mode", "")))
+        self._unsigned_floats = set()
+        m = re.match(r"(?is)\s*ALTER\s+TABLE\b.*?\bADD\s+(?:COLUMN\s+)?`?(\w+)`?\s+(?:FLOAT|DOUBLE|REAL)\b[^,]*?\bAUTO_INCREMENT\b",
+                     stripped)
+        if m and self.major >= (8, 4):                # AUTO_INCREMENT on FLOAT / DOUBLE: removed in 8.4
+            raise errors.make(1063, f"Incorrect column specifier for column '{m.group(1)}'")
+        if re.match(r"(?is)\s*(CREATE|ALTER)\s+TABLE\b", stripped):
+            def unsigned(m):
+                self._unsigned_floats.add(m.group(1))
+                return m.group(0)[:m.start(4) - m.start(0)].rstrip()
+            stripped = re.sub(r"(?i)`?(\w+)`?\s+(FLOAT|DOUBLE|REAL)(\s*\(\s*\d+\s*(?:,\s*\d+\s*)?\))?\s+(UNSIGNED)\b",
+                              unsigned, stripped)
         self._replacing = False                      # set by REPLACE for its own statement only
         for piece in re.split(f"({QUOTED})", stripped):        # || and && outside quotes: deprecated (warning 1287)
             if piece[:1] in ("'", '"', "`"):
@@ -1248,6 +1261,9 @@ class Database:
                         elif col.kind == NUM and col.scale is not None and isinstance(inner, exp.Literal):
                             col.default = str(Decimal(inner.name).quantize(Decimal(1).scaleb(-col.scale)))
                 col.limits = int_range(declared_name(item.kind)) if col.kind == INT else None
+                if item.name in getattr(self, "_unsigned_floats", set()) and col.kind == FLOAT:
+                    col.unsigned = True                   # a negative value is out of range
+                    text += f' CONSTRAINT "range:{item.name}" CHECK ("{item.name}" IS NULL OR "{item.name}" >= 0)'
                 parts.append(text + self._column_checks(item.name, col, item.kind))
             elif isinstance(item, exp.PrimaryKey):
                 meta["pk"] = [c.name for c in item.expressions]
@@ -1527,6 +1543,9 @@ class Database:
             if kind in ("FLOAT", "DOUBLE") and len(params) == 2:
                 self.warnings.append(("Warning", 1681, "Specifying number of digits for floating point data types is "
                                       "deprecated and will be removed in a future release."))
+            if item.name in getattr(self, "_unsigned_floats", set()):
+                self.warnings.append(("Warning", 1681, "UNSIGNED for decimal and floating point data types is deprecated "
+                                      "and support for it will be removed in a future release."))
 
     def _action_rules(self, table: str, cols: dict, meta: dict, tree):
         """1830: a NOT NULL column under SET NULL; 3823: a CHECK on a column a referential action changes."""
@@ -1616,7 +1635,7 @@ class Database:
         for when in ("ins", "upd"):
             self.db.execute(f'DROP TRIGGER IF EXISTS "round_{when}:{table}"')
         sets = ", ".join(f'"{n}" = my_round("{n}", {c.scale})' for n, c in self.schema.get(table, {}).items()
-                         if c.kind == NUM and c.scale is not None)
+                         if c.kind in (NUM, FLOAT) and c.scale is not None)
         if not sets:
             return
         for when, event in (("ins", "INSERT"), ("upd", "UPDATE")):
@@ -2976,6 +2995,9 @@ class Database:
                 fitted = top if value > 0 else -top
                 cell.replace(exp.Literal.number(str(fitted)) if fitted > 0 else exp.Neg(this=exp.Literal.number(str(-fitted))))
                 self.warnings.append(("Warning", 1264, f"Out of range value for column '{name}' at row {row}"))
+        elif col.kind == FLOAT and getattr(col, "unsigned", False) and negative:
+            cell.replace(exp.Literal.number(0))
+            self.warnings.append(("Warning", 1264, f"Out of range value for column '{name}' at row {row}"))
         elif col.kind == INT and col.limits and re.fullmatch(r"\d+", lit.name):
             value = -int(lit.name) if negative else int(lit.name)
             if not col.limits[0] <= value <= col.limits[1]:
