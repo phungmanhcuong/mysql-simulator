@@ -902,6 +902,31 @@ class Database:
                 query = self.views[t.name]
                 broken = errors.make(1356, f"View '{self.name}.{t.name}' references invalid table(s) or column(s) or "
                                            "function(s) or definer/invoker of view lack rights to use them")
+                group = query.args.get("group") if isinstance(query, exp.Select) else None
+                if group is not None and group.args.get("rollup") and \
+                        not isinstance(t.parent, (exp.Insert, exp.Update, exp.Delete, exp.Schema)):
+                    # WITH ROLLUP is made of several queries: the view is kept as a SQLite view of them, typed by
+                    # the columns of the view's own select list
+                    label, sources = f"rollup:{t.name}", self._sources(query)
+                    try:
+                        whole = query.copy()
+                        composed = self._compose(whole, whole, sources)
+                        self.db.execute(f'DROP VIEW IF EXISTS "{label}"')
+                        names = ", ".join('"' + s.alias_or_name + '"' for s in query.selects)
+                        self.db.execute(f'CREATE TEMP VIEW "{label}" ({names}) AS {composed}')
+                    except (sqlite3.Error, errors.Error):
+                        raise broken from None
+                    typer = Typer(self.schema, sources)
+                    cols = {}
+                    for s in query.selects:
+                        kind, scale = typer.of(s)
+                        cols[s.alias_or_name] = Column(kind, scale, None)
+                    self.schema[label] = cols
+                    self.meta.setdefault(label, {"pk": [], "unique": {}, "indexes": {}, "notnull": set()})
+                    alias = t.alias or t.name
+                    t.set("this", exp.to_identifier(label))
+                    t.set("alias", exp.TableAlias(this=exp.to_identifier(alias)))
+                    continue
                 if any(x.name not in self.schema and x.name not in self.views for x in query.find_all(exp.Table)):
                     raise broken
                 if not any(x.name in self.views for x in query.find_all(exp.Table)):
