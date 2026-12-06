@@ -79,6 +79,7 @@ ADDED = [  # (pattern on SQL words, first version, error)
      lambda m, t, db: errors.make(1305, f"FUNCTION {db}.{m.group(1).upper()} does not exist")),
     (r"\bCREATE\s+VIEW\s+IF\s+NOT\s+EXISTS\b", (9, 1), lambda m, t, db: _syntax(t, m.start() + t[m.start():].upper().index("IF"))),
     (r"\bGROUP\s+BY\s+ROLLUP\s*\(", (8, 4), lambda m, t, db: _syntax(t, t.index("(", m.start()))),
+    (r"\b(MASTER_BIND|MASTER_SSL_VERIFY_SERVER_CERT)\b", (8, 4), lambda m, t, db: _syntax(t, m.start())),  # reserved before
     (r"\bVERSION_WITH_UPDATE\s*\(", (8, 4), lambda m, t, db: errors.make(1305, f"FUNCTION {db}.VERSION_WITH_UPDATE does not exist")),
 ]
 REMOVED = [  # (pattern, first version without it, error)

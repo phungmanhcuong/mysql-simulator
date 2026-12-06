@@ -428,7 +428,8 @@ class Database:
             return self._execute_counted(sql, params)
         except errors.Error as e:              # the error is what SHOW WARNINGS shows next
             if len(e.args) >= 2 and isinstance(e.args[0], int):
-                self.warnings[:] = [("Error", e.args[0], e.args[1])]
+                calc = re.match(r"(?is)\s*SELECT\s+SQL_CALC_FOUND_ROWS\s", sql) is not None
+                self.warnings[:] = ([("Warning", 1287, "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead.")] if calc else []) + [("Error", e.args[0], e.args[1])]
             raise
 
     def _execute_counted(self, sql: str, params=None) -> tuple:
@@ -437,6 +438,8 @@ class Database:
             sql = re.sub(r"(?i)\bSQL_CALC_FOUND_ROWS\s+", "", sql, count=1)
         names, rows, count = self._execute(sql, params)
         asks = re.search(r"(?i)\b(ROW_COUNT|FOUND_ROWS)\s*\(", sql) is not None
+        if asks and names is not None and re.search(r"(?i)\bFOUND_ROWS\s*\(", sql):
+            self.state["found_rows"] = len(rows)
         if not asks:
             self.state["row_count"] = -1 if names is not None else count
             if names is not None and not re.match(r"(?is)\s*SHOW\b", sql):   # SHOW does not change FOUND_ROWS()
@@ -478,6 +481,10 @@ class Database:
                      stripped)
         if m and self.major >= (8, 4):                # AUTO_INCREMENT on FLOAT / DOUBLE: removed in 8.4
             raise errors.make(1063, f"Incorrect column specifier for column '{m.group(1)}'")
+        if m:                                          # 8.0: deprecated (recorded)
+            self.warnings.append(("Warning", 3856, "AUTO_INCREMENT support for FLOAT/DOUBLE columns is deprecated and "
+                                  f"will be removed in a future release. Consider removing AUTO_INCREMENT from column "
+                                  f"'{m.group(1)}'."))
         if re.match(r"(?is)\s*(CREATE|ALTER)\s+TABLE\b", stripped):
             def unsigned(m):
                 self._unsigned_floats.add(m.group(1))
@@ -748,6 +755,8 @@ class Database:
             known, value = versions.sysvar(name, self.major)
             if known is False:
                 raise errors.make(1193, f"Unknown system variable '{m.group(1)}'")
+            if name == "new" and self.major < (8, 4):     # deprecated in 8.0 (recorded), removed in 8.4
+                self.warnings.append(("Warning", 1287, "'@@new' is deprecated and will be removed in a future release."))
             if known:
                 return literal(value)
             if name not in SYSTEM_VARIABLES:
@@ -1602,7 +1611,7 @@ class Database:
         if re.search(r"(?i)\bFOUND_ROWS\s*\(", words):
             self.warnings.append(("Warning", 1287, "FOUND_ROWS() is deprecated and will be removed in a future release. "
                                   "Consider using COUNT(*) instead."))
-        if self.major >= (8, 4) and re.search(r"(?i)\bGROUPING\s*\(", words) and not re.search(r"(?i)\bROLLUP\b", words):
+        if re.search(r"(?i)\bGROUPING\s*\(", words) and not re.search(r"(?i)\bROLLUP\b", words):
             raise errors.make(1111, "Invalid use of group function")
         if re.search(r"(?is)(\bIN|[=<>]\s*(ALL|ANY|SOME))\s*\(\s*SELECT\b[^()]*\bLIMIT\b", words):
             raise errors.make(1235, "This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'")
@@ -2924,6 +2933,8 @@ class Database:
                         nxt += 1
                     elif isinstance(cell, exp.Literal) and not cell.is_string and cell.name.isdigit():
                         nxt = max(nxt, int(cell.name) + 1)
+                    elif isinstance(cell, exp.Literal) and not cell.is_string and re.fullmatch(r"\d+\.\d+", cell.name):
+                        nxt = max(nxt, int(float(cell.name)) + 1)    # FLOAT AUTO_INCREMENT: 10.5 makes the next 11
             self.auto[table] = min(nxt, meta.get("auto_max", nxt))
         before = self._count(table)
         snapshot = self.db.execute(f'SELECT * FROM "{table}"').fetchall() if conflict is not None else None
