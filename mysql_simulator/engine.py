@@ -582,7 +582,10 @@ class Database:
         self._self_cascade(tree)
         plain_insert = isinstance(tree, exp.Insert) and not replace and not tree.args.get("conflict") and \
             not re.match(r"(?is)INSERT\s+IGNORE", stripped)
-        self.state["stmt"] = "insert" if plain_insert else ""
+        upsert = isinstance(tree, exp.Insert) and not replace and tree.args.get("conflict") is not None and \
+            not re.match(r"(?is)INSERT\s+IGNORE", stripped)
+        plain_update = isinstance(tree, exp.Update) and not re.match(r"(?is)UPDATE\s+IGNORE", stripped)
+        self.state["stmt"] = "insert" if plain_insert else "upsert" if upsert else "update" if plain_update else ""
         if not isinstance(tree, (exp.Create, exp.Drop)):
             self._expand_views(tree)
         if isinstance(tree, exp.Transaction):
@@ -1364,7 +1367,8 @@ class Database:
     def _fk_first(self, table, n, *values):
         """CHECK of 9.x: 0 when a plain INSERT row both misses its parent and repeats a unique key, so the
         foreign key error comes first; otherwise the usual checks decide."""
-        if self.state.get("stmt") != "insert" or str(self.sysvars.get("foreign_key_checks", 1)) in ("0", "OFF"):
+        if self.state.get("stmt") not in ("insert", "upsert", "update") or \
+                str(self.sysvars.get("foreign_key_checks", 1)) in ("0", "OFF"):
             return 1
         meta = self.meta.get(table)
         if meta is None:
@@ -1376,6 +1380,8 @@ class Database:
         where = " AND ".join(f'"{p}" = ?' for p in parent)
         if self.db.execute(f'SELECT 1 FROM "{target}" WHERE {where} LIMIT 1', mine).fetchone():
             return 1
+        if self.state.get("stmt") in ("upsert", "update"):  # the row (inserted, or as updated) misses its parent:
+            return 0                                      # 1452 before any unique key decides
         rest = list(values[len(child):])
         for key in meta.get("fk_first_keys", []):
             part, rest = rest[:len(key)], rest[len(key):]
