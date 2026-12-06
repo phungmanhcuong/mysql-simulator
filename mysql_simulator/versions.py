@@ -142,6 +142,7 @@ def gate(text: str, major: tuple, db: str):
 
 def rewrite(text: str, major: tuple) -> str:
     """Forms each version reads differently, written the way the engine below reads them."""
+    text = re.sub(r"(?i)\s+FROM\s+DUAL\b", "", text)          # FROM DUAL: no table (before the table-less rules)
     words = outside(text)
     out, pos = [], 0
     edits = []
@@ -222,5 +223,4 @@ def introducers(text: str, sql_mode: str) -> str:
     text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*_(\w+)\s*'(?:[^'\\]|\\.|'')*'\s*\)", named, text)
     text = re.sub(r"(?i)\b(CHARSET|COLLATION)\s*\(\s*'(?:[^'\\]|\\.|'')*'\s*\)",
                   lambda m: "'utf8mb4'" if m.group(1).upper() == "CHARSET" else "'utf8mb4_0900_ai_ci'", text)
-    text = re.sub(r"(?i)\s+FROM\s+DUAL\b", "", text)          # FROM DUAL: no table
     return re.sub(r"(?i)(?<![\w'])_(utf8mb4|utf8mb3|utf8|latin1|ascii|binary)\s*(?=')", "", text)

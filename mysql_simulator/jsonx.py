@@ -115,12 +115,15 @@ def install(db, fn):
                                          item if isinstance(item, str) else json.dumps(item))
         if text is not None and not converts(text, kind):
             if error_mode == "error":
-                if (kind or "").upper() in ("SIGNED", "UNSIGNED"):
-                    raise errors.make(1690, f"{kind.upper()} value is out of range in 'json_value'")
+                signed = {"SIGNED": "SIGNED", "BIGINT": "SIGNED", "INT": "SIGNED", "UNSIGNED": "UNSIGNED",
+                          "UBIGINT": "UNSIGNED", "UINT": "UNSIGNED"}.get((kind or "").upper())
+                if signed:                                # RETURNING SIGNED / UNSIGNED: an integer out of range
+                    raise errors.make(1690, f"{signed} value is out of range in 'json_value'")
                 raise errors.make(3967, "The JSON value at the given path could not be converted to the return type.")
             return error_default if error_mode == "default" else None
         return text
     fn("my_json_value_full", 7, json_value_full)
+    fn("my_json_steps", 1, lambda text: None if text is None else json.dumps(path_of(text)))
 
     def extract_many(doc, *steps):
         if doc is None:
