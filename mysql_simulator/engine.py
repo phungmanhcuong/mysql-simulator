@@ -611,11 +611,10 @@ class Database:
             raise self._missing
         self._values_defaults(tree)
         self._self_cascade(tree)
-        plain_insert = isinstance(tree, exp.Insert) and not replace and not tree.args.get("conflict") and \
-            not re.match(r"(?is)INSERT\s+IGNORE", stripped)
+        plain_insert = isinstance(tree, exp.Insert) and not replace and not tree.args.get("conflict")
         upsert = isinstance(tree, exp.Insert) and not replace and tree.args.get("conflict") is not None and \
             not re.match(r"(?is)INSERT\s+IGNORE", stripped)
-        plain_update = isinstance(tree, exp.Update) and not re.match(r"(?is)UPDATE\s+IGNORE", stripped)
+        plain_update = isinstance(tree, exp.Update)
         self.state["stmt"] = "insert" if plain_insert else "upsert" if upsert else "update" if plain_update else ""
         if not isinstance(tree, (exp.Create, exp.Drop)):
             self._expand_views(tree)
