@@ -17,7 +17,7 @@ from typing import Optional
 import sqlglot
 from sqlglot import exp
 
-from . import ddl, errors, functions, versions
+from . import catalog, ddl, errors, functions, versions
 
 INT, NUM, FLOAT, TEXT, DATE, TS = "int", "numeric", "float", "text", "date", "timestamp"
 JSON, TIME = "json", "time"
@@ -32,6 +32,18 @@ SYSTEM_VARIABLES = {"autocommit", "sql_mode", "time_zone", "foreign_key_checks",
                     "optimizer_switch", "sql_log_bin", "names"}
 QUOTED = r"'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`"
 INFO_COLUMNS = {"tables": ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "TABLE_TYPE"],
+                "table_constraints": ["CONSTRAINT_CATALOG", "CONSTRAINT_SCHEMA", "CONSTRAINT_NAME", "TABLE_SCHEMA", "TABLE_NAME",
+                                      "CONSTRAINT_TYPE", "ENFORCED"],
+                "key_column_usage": ["CONSTRAINT_CATALOG", "CONSTRAINT_SCHEMA", "CONSTRAINT_NAME", "TABLE_CATALOG",
+                                     "TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION",
+                                     "POSITION_IN_UNIQUE_CONSTRAINT", "REFERENCED_TABLE_SCHEMA", "REFERENCED_TABLE_NAME",
+                                     "REFERENCED_COLUMN_NAME"],
+                "referential_constraints": ["CONSTRAINT_CATALOG", "CONSTRAINT_SCHEMA", "CONSTRAINT_NAME",
+                                            "UNIQUE_CONSTRAINT_CATALOG", "UNIQUE_CONSTRAINT_SCHEMA", "UNIQUE_CONSTRAINT_NAME",
+                                            "MATCH_OPTION", "UPDATE_RULE", "DELETE_RULE", "TABLE_NAME", "REFERENCED_TABLE_NAME"],
+                "statistics": ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "NON_UNIQUE", "INDEX_SCHEMA", "INDEX_NAME",
+                               "SEQ_IN_INDEX", "COLUMN_NAME", "COLLATION", "CARDINALITY", "SUB_PART", "PACKED", "NULLABLE",
+                               "INDEX_TYPE", "COMMENT", "INDEX_COMMENT", "IS_VISIBLE", "EXPRESSION"],
                 "columns": ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT",
                             "IS_NULLABLE", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE",
                             "COLUMN_TYPE", "COLUMN_KEY", "EXTRA"]}
@@ -377,7 +389,7 @@ class Database:
         self.views: dict = {}           # name -> the SELECT of the view
         self._row_alias = None
         self.uservars: dict = {}        # @name -> value
-        self.sysvars: dict = {"sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,"
+        self.sysvars: dict = {**catalog.VARIABLES, "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,"
                                           "ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION", "time_zone": "SYSTEM",
                               "version": RELEASES.get(version, "8.4.13"), "foreign_key_checks": 1, "transaction_isolation": "REPEATABLE-READ"}
         self._formats: dict = {}        # date formats as sqlglot rewrote them -> as they were written
@@ -486,6 +498,9 @@ class Database:
             if m.group(1) not in self.schema:
                 raise errors.make(1146, f"Table '{self.name}.{m.group(1)}' doesn't exist")
             return ["Table", "Create Table"], [(m.group(1), ddl.show_create(self, m.group(1)))], 1
+        into = self._select_into(stripped)
+        if into is not None:
+            return into
         shown_version = versions.show(stripped, self.major)
         if shown_version is not None:
             return shown_version
@@ -703,14 +718,42 @@ class Database:
             pattern = re.compile("^" + re.escape(m.group(3) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
             rows = [r for r in self._describe(m.group(1)) if pattern.match(r[0])]
             return ["Field", "Type", "Null", "Key", "Default", "Extra"], rows, len(rows)
+        m = re.fullmatch(r"(?is)SHOW\s+(?:(SESSION|LOCAL|GLOBAL)\s+)?VARIABLES(?:\s+LIKE\s+'([^']*)')?", text)
+        if m:                                       # recorded on 8.0, 8.4, 9.7 (features_0_4.json)
+            pattern = re.compile("^" + re.escape(m.group(2) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
+            rows = []
+            for name in sorted(SYSTEM_VARIABLES | set(versions.SYSVARS) - {"names", "tx_isolation", "tx_read_only"}):
+                if not pattern.match(name):
+                    continue
+                known, value = versions.sysvar(name, self.major)
+                if known is False:
+                    continue
+                if name == "autocommit":
+                    value = self.autocommit
+                elif not known:
+                    value = self.sysvars.get(name)
+                if value is None:
+                    continue
+                if name in catalog.SWITCHES:
+                    value = "ON" if str(value) not in ("0", "OFF", "False") and value is not False else "OFF"
+                rows.append((name, str(value)))
+            return ["Variable_name", "Value"], rows, len(rows)
+        m = re.fullmatch(r"(?is)SHOW\s+COLLATION(?:\s+LIKE\s+'([^']*)')?", text)
+        if m:
+            pattern = re.compile("^" + re.escape(m.group(1) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
+            rows = [tuple(r) for r in catalog.COLLATIONS if pattern.match(r[0])]
+            return ["Collation", "Charset", "Id", "Default", "Compiled", "Sortlen", "Pad_attribute"], rows, len(rows)
+        m = re.fullmatch(r"(?is)SHOW\s+(?:CHARACTER\s+SET|CHARSET)(?:\s+LIKE\s+'([^']*)')?", text)
+        if m:
+            pattern = re.compile("^" + re.escape(m.group(1) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
+            rows = [tuple(r) for r in catalog.CHARSETS if pattern.match(r[0])]
+            return ["Charset", "Description", "Default collation", "Maxlen"], rows, len(rows)
         m = re.fullmatch(r"(?is)SHOW\s+(?:INDEX|INDEXES|KEYS)\s+(?:FROM|IN)\s+`?(\w+)`?", text)
         if m:
             table = m.group(1)
             self._need(table)
             meta, rows = self.meta[table], []
-            keys = ([("PRIMARY", meta["pk"], 0)] if meta["pk"] else []) + [(label, list(cols), 0) for cols, label in meta["unique"].items()] \
-                + [(label, list(cols), 1) for label, cols in meta.get("indexes", {}).items()]
-            for label, cols, loose in keys:
+            for label, cols, loose in self._keys(table):
                 for at, c in enumerate(cols, 1):
                     null = "YES" if c not in meta.get("notnull", ()) and c not in meta["pk"] else ""
                     rows.append((table, loose, label, at, c, "A", 0, None, None, null, "BTREE", "", "", "YES", None))
@@ -750,7 +793,7 @@ class Database:
                 continue
             if name.lower() not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{name}'")
-            self.sysvars[name.lower()] = evaluated
+            self.sysvars[name.lower()] = catalog.sql_mode(evaluated) if name.lower() == "sql_mode" else evaluated
             if name.lower() == "foreign_key_checks":
                 self._sync_fk_pragma()
             if name.lower() == "autocommit":
@@ -815,8 +858,101 @@ class Database:
             rows.append((name, col.sqltype, "NO" if col.notnull or name in meta["pk"] else "YES", key, col.default, col.extra))
         return rows
 
+    def _select_into(self, text: str):
+        """SELECT ... INTO @a, @b (before FROM or at the end): one row goes into the user variables; none leaves them
+        as they were with warning 1329; several are error 1172 (recorded on 8.0, 8.4, 9.7)."""
+        if not re.match(r"(?is)\s*(SELECT|WITH)\b", text):
+            return None
+        masked = re.sub(QUOTED, lambda q: "x" * len(q.group(0)), text)
+        depth, flat = 0, []
+        for ch in masked:                               # INTO inside parentheses belongs to a subquery
+            depth += ch == "("
+            depth -= ch == ")"
+            flat.append(ch if depth == 0 or ch in "()" else " ")
+        m = re.search(r"(?i)\bINTO\s+(@\w+(?:\s*,\s*@\w+)*)", "".join(flat))
+        if not m:
+            return None
+        targets = [v.strip()[1:].lower() for v in m.group(1).split(",")]
+        names, rows, _ = self._execute(text[:m.start()] + " " + text[m.end():])
+        if len(names or []) != len(targets):
+            raise errors.make(1222, "The used SELECT statements have a different number of columns")
+        if len(rows) > 1:
+            raise errors.make(1172, "Result consisted of more than one row")
+        if not rows:
+            self.warnings.append(("Warning", 1329, "No data - zero rows fetched, selected, or processed"))
+            return None, [], 0
+        self.uservars.update(zip(targets, rows[0]))
+        return None, [], 1
+
+    def _keys(self, table: str) -> list:
+        """(name, columns, non_unique) of every index of a table in MySQL's order: PRIMARY, the unique keys, then the
+        other keys as defined, a foreign key's own index where the foreign key is (when no key starts with its
+        columns); that index is named after the constraint, or after its first column when the constraint has no name
+        (recorded on 8.0, 2026-12-07)."""
+        meta = self.meta[table]
+        pk = list(meta.get("pk") or [])
+        out = ([("PRIMARY", pk, 0)] if pk else []) + [(label, list(cols), 0) for cols, label in meta["unique"].items()]
+        explicit = meta.get("indexes", {})
+        fks = meta.get("fk_defs") or []
+        names = meta.get("fk_names") or []
+        covered = [pk] + [list(c) for c in meta["unique"]] + [list(c) for c in explicit.values()]
+        order = [x for x in meta.get("key_order") or [] if (x[0] == "ix" and x[1] in explicit) or (x[0] == "fk" and x[1] <= len(fks))]
+        order += [("ix", label) for label in explicit if ("ix", label) not in order]
+        order += [("fk", n) for n in range(1, len(fks) + 1) if ("fk", n) not in order]
+        for kind, x in order:
+            if kind == "ix":
+                out.append((x, list(explicit[x]), 1))
+                continue
+            cols = list(fks[x - 1][0])
+            if any(k[:len(cols)] == cols for k in covered if k):
+                continue
+            unnamed = x in meta.get("fk_auto", set()) or x in meta.get("fk_inline", set())
+            out.append((cols[0] if unnamed else names[x - 1], cols, 1))
+            covered.append(cols)
+        return out
+
+    def _key_rows(self, which: str) -> list:
+        """Rows of information_schema.table_constraints, key_column_usage, referential_constraints, statistics."""
+        rows = []
+        for table in [x for x in self.schema if ":" not in x]:
+            meta = self.meta.get(table) or {"pk": [], "unique": {}}
+            pk = list(meta.get("pk") or [])
+            fks = meta.get("fk_defs") or []
+            names = [(meta.get("fk_names") or [None] * len(fks))[n] or f"{table}_ibfk_{n + 1}" for n in range(len(fks))]
+            uniques = ([("PRIMARY", pk, "PRIMARY KEY")] if pk else []) + [(label, list(c), "UNIQUE") for c, label in meta["unique"].items()]
+            if which == "table_constraints":
+                rows += [("def", self.name, label, self.name, table, kind, "YES") for label, _, kind in uniques]
+                rows += [("def", self.name, label, self.name, table, "FOREIGN KEY", "YES") for label in names]
+                rows += [("def", self.name, label, self.name, table, "CHECK", "YES") for label in ddl.check_names(self, table)]
+            elif which == "key_column_usage":
+                for label, cols, _ in uniques:
+                    rows += [("def", self.name, label, "def", self.name, table, c, at, None, None, None, None)
+                             for at, c in enumerate(cols, 1)]
+                for label, (cols, target, refs) in zip(names, fks):
+                    rows += [("def", self.name, label, "def", self.name, table, c, at, at, self.name, target, r)
+                             for at, (c, r) in enumerate(zip(cols, refs), 1)]
+            elif which == "referential_constraints":
+                for n, (label, (cols, target, refs)) in enumerate(zip(names, fks)):
+                    parent = self.meta.get(target) or {"pk": [], "unique": {}}
+                    unique = "PRIMARY" if list(refs) == list(parent.get("pk") or []) else parent["unique"].get(tuple(refs))
+                    options = ((meta.get("fk_options") or [""] * len(fks))[n] or "").upper()
+
+                    def rule(on):
+                        m = re.search(rf"ON\s+{on}\s+(CASCADE|SET\s+NULL|SET\s+DEFAULT|RESTRICT|NO\s+ACTION)", options)
+                        return re.sub(r"\s+", " ", m.group(1)) if m else "NO ACTION"
+                    rows.append(("def", self.name, label, "def", self.name, unique, "NONE", rule("UPDATE"), rule("DELETE"),
+                                 table, target))
+            else:
+                for label, cols, loose in self._keys(table):
+                    for at, c in enumerate(cols, 1):
+                        null = "YES" if c not in meta.get("notnull", ()) and c not in pk else ""
+                        rows.append(("def", self.name, table, loose, self.name, label, at, c, "A", 0, None, None, null,
+                                     "BTREE", "", "", "YES", None))
+        return rows
+
     def _information_schema(self, tree):
-        """information_schema.tables and .columns as tables of the moment."""
+        """information_schema tables (tables, columns, table_constraints, key_column_usage, referential_constraints,
+        statistics) as tables of the moment."""
         for t in list(tree.find_all(exp.Table)):
             if t.db.lower() != "information_schema":
                 continue
@@ -827,6 +963,8 @@ class Database:
             if which == "tables":
                 rows = [("def", self.name, n, "BASE TABLE") for n in self.schema if ":" not in n] + \
                     [("def", self.name, n, "VIEW") for n in self.views]
+            elif which != "columns":
+                rows = self._key_rows(which)
             else:
                 rows = []
                 for n in [x for x in self.schema if ":" not in x]:
@@ -1412,6 +1550,17 @@ class Database:
             if given is None:
                 auto_number += 1
                 names[i] = f"{name}_ibfk_{auto_number}"
+                meta.setdefault("fk_auto", set()).add(i + 1)
+        order, n = [], 0                                 # keys and foreign keys in the order they are defined
+        for item in tree.this.expressions:
+            if isinstance(item, exp.IndexColumnConstraint):
+                order.append(("ix", item.name or item.expressions[0].name))
+            elif isinstance(item, (exp.ForeignKey, exp.Constraint)):
+                inner = item if isinstance(item, exp.ForeignKey) else (item.expressions or [None])[0]
+                if isinstance(inner, exp.ForeignKey):
+                    n += 1
+                    order.append(("fk", n))
+        meta["key_order"] = order
         vectors = {i.name for i in tree.this.expressions if isinstance(i, exp.ColumnDef) and i.kind is not None
                    and i.kind.this == exp.DataType.Type.VECTOR}
         for item in tree.this.expressions:                 # a generated column may not take a VECTOR column
@@ -1977,6 +2126,34 @@ class Database:
                 meta["defs"] = [d for d in defs if not (isinstance(d, exp.ColumnDef) and d.name == name)
                                 and not (not isinstance(d, exp.ColumnDef) and any(i.name == name for i in d.find_all(exp.Identifier)))]
                 self._round_triggers(table)
+            elif isinstance(action, exp.Drop) and (action.args.get("kind") or "").upper() == "FOREIGN KEY":
+                label = (action.args.get("tables") or [action.this])[0].name
+                names = meta.get("fk_names") or []
+                if label not in names:
+                    raise errors.make(1091, f"Can't DROP '{label}'; check that column/key exists")
+                n = names.index(label) + 1
+                cols = list(meta["fk_defs"][n - 1][0])
+                index = next((k for k in self._keys(table) if k[2] == 1 and k[0] not in meta.get("indexes", {})
+                              and list(k[1]) == cols), None)      # its own index stays, where it was (recorded)
+                kept, seen = [], 0
+                for d in defs:
+                    inner = d if isinstance(d, exp.ForeignKey) else \
+                        (d.expressions or [None])[0] if isinstance(d, exp.Constraint) else None
+                    if isinstance(inner, exp.ForeignKey):
+                        seen += 1
+                        if seen == n:
+                            if index is not None:
+                                kept.append(exp.IndexColumnConstraint(this=exp.to_identifier(index[0]),
+                                                                      expressions=[exp.column(c) for c in cols]))
+                            continue
+                    kept.append(d)
+                others = [x for i, x in enumerate(names) if i != n - 1]
+                self._rebuild(table, kept)
+                meta = self.meta[table]
+                meta["defs"] = kept
+                if index is not None:                       # the rebuild restores the keys made by CREATE INDEX
+                    meta["indexes"] = {**meta.get("indexes", {}), index[0]: cols}
+                meta["fk_names"] = others                   # the other foreign keys keep their names
             else:
                 raise errors.NotSimulated(f"ALTER TABLE {action.sql(dialect='mysql')[:60]} is not simulated")
         return count

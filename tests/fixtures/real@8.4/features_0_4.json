@@ -1,0 +1,720 @@
+[
+ {
+  "name": "orm_introspection",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "sql_mode",
+      "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "lower_case_table_names",
+      "0"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "character_set_client",
+      "utf8mb4"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "max_allowed_packet",
+      "67108864"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "autocommit",
+      "OFF"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@sql_mode",
+     "@@lower_case_table_names",
+     "@@character_set_connection",
+     "@@collation_connection"
+    ],
+    "rows": [
+     [
+      "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+      0,
+      "utf8mb4",
+      "utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@session.transaction_isolation",
+     "@@transaction_read_only",
+     "@@time_zone",
+     "@@max_allowed_packet"
+    ],
+    "rows": [
+     [
+      "REPEATABLE-READ",
+      0,
+      "SYSTEM",
+      67108864
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'no_such_variable'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Collation",
+     "Charset",
+     "Id",
+     "Default",
+     "Compiled",
+     "Sortlen",
+     "Pad_attribute"
+    ],
+    "rows": [
+     [
+      "utf8mb4_bin",
+      "utf8mb4",
+      46,
+      "",
+      "Yes",
+      1,
+      "PAD SPACE"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Collation",
+     "Charset",
+     "Id",
+     "Default",
+     "Compiled",
+     "Sortlen",
+     "Pad_attribute"
+    ],
+    "rows": [
+     [
+      "utf8mb4_0900_ai_ci",
+      "utf8mb4",
+      255,
+      "Yes",
+      "Yes",
+      0,
+      "NO PAD"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Charset",
+     "Description",
+     "Default collation",
+     "Maxlen"
+    ],
+    "rows": [
+     [
+      "utf8mb4",
+      "UTF-8 Unicode",
+      "utf8mb4_0900_ai_ci",
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "DATABASE()",
+     "CURRENT_USER() IS NOT NULL"
+    ],
+    "rows": [
+     [
+      "public",
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "sql_mode",
+      "STRICT_TRANS_TABLES,STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,TRADITIONAL,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "information_schema_keys",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "authors",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "uq_email",
+      "authors",
+      "UNIQUE",
+      "YES"
+     ],
+     [
+      "fk_author",
+      "books",
+      "FOREIGN KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "books",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "uq_isbn",
+      "books",
+      "UNIQUE",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "POSITION_IN_UNIQUE_CONSTRAINT",
+     "REFERENCED_TABLE_NAME",
+     "REFERENCED_COLUMN_NAME"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "authors",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "uq_email",
+      "authors",
+      "email",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "fk_author",
+      "books",
+      "author_id",
+      1,
+      1,
+      "authors",
+      "id"
+     ],
+     [
+      "PRIMARY",
+      "books",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "uq_isbn",
+      "books",
+      "isbn",
+      1,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "MATCH_OPTION",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": [
+     [
+      "fk_author",
+      "PRIMARY",
+      "NONE",
+      "NO ACTION",
+      "CASCADE",
+      "books",
+      "authors"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 8,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "authors",
+      1,
+      "ix_name",
+      1,
+      "name",
+      "YES",
+      "BTREE"
+     ],
+     [
+      "authors",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "authors",
+      0,
+      "uq_email",
+      1,
+      "email",
+      "",
+      "BTREE"
+     ],
+     [
+      "books",
+      1,
+      "fk_author",
+      1,
+      "author_id",
+      "",
+      "BTREE"
+     ],
+     [
+      "books",
+      1,
+      "ix_title_author",
+      1,
+      "title",
+      "",
+      "BTREE"
+     ],
+     [
+      "books",
+      1,
+      "ix_title_author",
+      2,
+      "author_id",
+      "",
+      "BTREE"
+     ],
+     [
+      "books",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "books",
+      0,
+      "uq_isbn",
+      1,
+      "isbn",
+      "YES",
+      "BTREE"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "books",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "books",
+      0,
+      "uq_isbn",
+      1,
+      "isbn",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "books",
+      1,
+      "fk_author",
+      1,
+      "author_id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "books",
+      1,
+      "ix_title_author",
+      1,
+      "title",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "books",
+      1,
+      "ix_title_author",
+      2,
+      "author_id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "CONSTRAINT_TYPE"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "PRIMARY KEY"
+     ],
+     [
+      "uq_isbn",
+      "UNIQUE"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "select_into_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@a",
+     "@b"
+    ],
+    "rows": [
+     [
+      5,
+      "x"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@n"
+    ],
+    "rows": [
+     [
+      "b"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@m"
+    ],
+    "rows": [
+     [
+      "a"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1329,
+      "No data - zero rows fetched, selected, or processed"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@n"
+    ],
+    "rows": [
+     [
+      "b"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1172,
+    "kind": "OperationalError",
+    "message": "(1172, 'Result consisted of more than one row')"
+   },
+   {
+    "ok": false,
+    "code": 1222,
+    "kind": "OperationalError",
+    "message": "(1222, 'The used SELECT statements have a different number of columns')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@c + 1"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ }
+]

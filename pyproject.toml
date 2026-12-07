@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mysql-simulator"
-version = "0.3.0"
+version = "0.4.0"
 description = "A MySQL-shaped DB-API connection without a server: SQL, types, row counts and error numbers checked against recordings of real MySQL 8.0"
 readme = "README.md"
 license = "Apache-2.0"
@@ -15,6 +15,9 @@ keywords = ["mysql", "sql", "dbapi", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+
+[project.entry-points.pytest11]
+mysql_simulator = "mysql_simulator.pytest_plugin"
 
 [project.urls]
 Repository = "https://github.com/phungmanhcuong/mysql-simulator"

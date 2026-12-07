@@ -1,0 +1,140 @@
+[
+ {
+  "name": "orm_introspection",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SHOW VARIABLES LIKE 'sql_mode'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'lower_case_table_names'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'character_set_client'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'max_allowed_packet'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'no_such_variable'"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'autocommit'"
+   },
+   {
+    "sql": "SELECT @@sql_mode, @@lower_case_table_names, @@character_set_connection, @@collation_connection"
+   },
+   {
+    "sql": "SELECT @@session.transaction_isolation, @@transaction_read_only, @@time_zone, @@max_allowed_packet"
+   },
+   {
+    "sql": "SELECT @@no_such_variable"
+   },
+   {
+    "sql": "SHOW COLLATION LIKE 'utf8mb4_bin'"
+   },
+   {
+    "sql": "SHOW COLLATION LIKE 'utf8mb4_0900_ai_ci'"
+   },
+   {
+    "sql": "SHOW CHARACTER SET LIKE 'utf8mb4'"
+   },
+   {
+    "sql": "SELECT DATABASE(), CURRENT_USER() IS NOT NULL"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'TRADITIONAL'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'sql_mode'"
+   }
+  ]
+ },
+ {
+  "name": "information_schema_keys",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE authors (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL, name VARCHAR(50), UNIQUE KEY uq_email (email), KEY ix_name (name))"
+   },
+   {
+    "sql": "CREATE TABLE books (id INT PRIMARY KEY, author_id INT NOT NULL, title VARCHAR(200) NOT NULL, isbn CHAR(13), CONSTRAINT fk_author FOREIGN KEY (author_id) REFERENCES authors (id) ON DELETE CASCADE, UNIQUE KEY uq_isbn (isbn), KEY ix_title_author (title, author_id))"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, COLUMN_NAME, ORDINAL_POSITION, POSITION_IN_UNIQUE_CONSTRAINT, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, MATCH_OPTION, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE()"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   },
+   {
+    "sql": "SHOW INDEX FROM books"
+   },
+   {
+    "sql": "ALTER TABLE books DROP FOREIGN KEY fk_author"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'books' ORDER BY CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "name": "select_into_variables",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1, 'a'), (2, 'b')"
+   },
+   {
+    "sql": "SELECT 5, 'x' INTO @a, @b"
+   },
+   {
+    "sql": "SELECT @a, @b"
+   },
+   {
+    "sql": "SELECT name INTO @n FROM t WHERE id = 2"
+   },
+   {
+    "sql": "SELECT @n"
+   },
+   {
+    "sql": "SELECT name FROM t WHERE id = 1 INTO @m"
+   },
+   {
+    "sql": "SELECT @m"
+   },
+   {
+    "sql": "SELECT name INTO @n FROM t WHERE id = 9"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @n"
+   },
+   {
+    "sql": "SELECT name INTO @n FROM t"
+   },
+   {
+    "sql": "SELECT 1, 2 INTO @only_one"
+   },
+   {
+    "sql": "SELECT COUNT(*) INTO @c FROM t"
+   },
+   {
+    "sql": "SELECT @c + 1"
+   }
+  ]
+ }
+]

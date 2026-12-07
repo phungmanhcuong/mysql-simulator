@@ -40,11 +40,15 @@ This is MySQL's behaviour reproduced on SQLite for the SQL that application code
 
 ## Not simulated
 
-Raises `NotSimulated` or error 1064: the `SET` column type, generated columns, spatial types, storage engines and
-partitions (table options are accepted and ignored), triggers, stored routines and events, `LOCK TABLES`, full-text
-search, `LATERAL`, `EXCEPT` / `INTERSECT`, window frames with `RANGE ... INTERVAL`, `> ALL` / `= ANY` with a subquery,
-`SELECT ... INTO @var`, `RENAME TABLE` of several tables at once, `information_schema` beyond `tables` and `columns`,
-`SHOW` forms other than those in the [reference](reference.md), `EXPLAIN`, users and privileges.
+Raises `NotSimulated` or error 1064: the `SET` column type, spatial types, storage engines and partitions (table
+options are accepted and ignored), triggers, stored routines and events, `LOCK TABLES`, full-text search
+(`MATCH ... AGAINST`), `LATERAL`, `information_schema` beyond `tables`, `columns`, `table_constraints`,
+`key_column_usage`, `referential_constraints` and `statistics`, `SHOW` forms other than those in the
+[reference](reference.md), `EXPLAIN`, users and privileges.
+
+Simulated since 0.3.0 although this page listed them until 0.4.0: generated columns, `EXCEPT` / `INTERSECT`, window
+frames with `RANGE ... INTERVAL`, `> ALL` / `= ANY` with a subquery, `RENAME TABLE` of several tables. Since 0.4.0:
+`SELECT ... INTO @var`.
 
 ## Simulated with a difference
 

@@ -79,3 +79,15 @@ Besides the standard ones: `IF`, `IFNULL`, `NULLIF`, `ISNULL`, `FIELD`, `FIND_IN
 1264 out of range, 1265 data truncated, 1242 subquery with more than one row, 1093 target table in a subquery, 1305
 unknown savepoint or function, 1365 division by zero in a write, 1101 default on a TEXT or JSON column, 3140 invalid
 JSON, 1193 unknown system variable, 1356 view on a dropped table, 1068 / 1075 primary key changes, 1091 nothing to drop.
+
+## Server catalog (0.4.0)
+
+`SHOW [SESSION|GLOBAL] VARIABLES [LIKE '...']`, `SHOW COLLATION [LIKE]`, `SHOW CHARACTER SET [LIKE]`; the session
+defaults of the common `@@` variables; `information_schema.TABLE_CONSTRAINTS`, `KEY_COLUMN_USAGE`,
+`REFERENTIAL_CONSTRAINTS` and `STATISTICS` (besides `TABLES` and `COLUMNS`); `ALTER TABLE ... DROP FOREIGN KEY`;
+`SELECT ... INTO @a, @b`. All recorded on 8.0, 8.4 and 9.7, where they agree.
+
+## pytest fixtures
+
+`mysql` (a new connection per test; `@pytest.mark.mysql_version("8.0")` for another version) and `mysql_connect`,
+from the `pytest11` entry point. More in [recipes](recipes.md), [errors](errors.md) and the [FAQ](faq.md).

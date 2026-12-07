@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><em>A MySQL-shaped DB-API connection without a server: SQL, types, row counts and error numbers checked against recordings of real MySQL 8.0.</em></p>
+<p align="center"><em>A MySQL-shaped DB-API connection without a server: SQL, types, row counts and error numbers checked against recordings of real MySQL 8.0, 8.4 and 9.7.</em></p>
 
 <p align="center">
   <a href="https://github.com/phungmanhcuong/mysql-simulator/actions/workflows/tests.yml"><img src="https://github.com/phungmanhcuong/mysql-simulator/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
@@ -38,7 +38,7 @@ Every behaviour in the test suite was recorded from a real MySQL 8.0 server.
 ## Installation
 
 ```bash
-pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator"
+pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator@v0.4.0"
 ```
 
 Python 3.10+. One dependency: `sqlglot`.
@@ -155,3 +155,5 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Ch
 ## License
 
 [Apache-2.0](LICENSE). Not affiliated with the project or company behind MySQL; see [NOTICE](NOTICE).
+
+More: [recipes](docs/recipes.md) (pytest fixtures, patching PyMySQL, ORM introspection) · [migrating](docs/migrating.md) · [errors](docs/errors.md) · [FAQ](docs/faq.md)

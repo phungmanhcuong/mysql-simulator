@@ -6,7 +6,26 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- ORM and migration-tool introspection, recorded on 8.0, 8.4 and 9.7 first (`features_0_4.json`: first run 0 of 2,
+  outcome 32%; now 3 of 3, 100%): `SHOW [SESSION|GLOBAL] VARIABLES [LIKE]`, `SHOW COLLATION`, `SHOW CHARACTER SET`,
+  the session defaults of 25 more system variables (`@@max_allowed_packet`, `@@character_set_*`,
+  `@@transaction_read_only`, ...; they read NULL before), `sql_mode` stored as MySQL stores it (`TRADITIONAL`
+  expanded); `information_schema.TABLE_CONSTRAINTS`, `KEY_COLUMN_USAGE`, `REFERENTIAL_CONSTRAINTS` and `STATISTICS`.
+- `ALTER TABLE ... DROP FOREIGN KEY` (its index stays; 1091 for an unknown name); `SELECT ... INTO @a, @b` before
+  `FROM` or at the end (1329 warning for no row, 1172 for several, 1222 for a count mismatch).
+- pytest fixtures `mysql` (with `@pytest.mark.mysql_version`) and `mysql_connect` (`pytest11` entry point).
+- Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [errors](docs/errors.md), [FAQ](docs/faq.md); every
+  recipe runs in the tests.
+
 ### Fixed
+- The index a foreign key makes for itself is named after its column when the constraint has no name (was
+  `t_ibfk_1`), sits where the foreign key is defined, and SHOW CREATE TABLE lists the constraints by name (recorded).
+- `SELECT 5 INTO @v` failed with a wrong error 1146.
+- docs/limits.md listed features that 0.3.0 simulates (generated columns, EXCEPT/INTERSECT, RANGE INTERVAL frames,
+  ALL/ANY, multi-table RENAME); CHANGELOG had two "Fixed" sections in 0.3.0 and no compare links after 0.2.0.
 - From the 0.3.0 held-out file, each from its recording of MySQL 8.0, 8.4 and 9.7:
   - the deprecation warnings of `VALUES()` in ON DUPLICATE KEY UPDATE, `SQL_CALC_FOUND_ROWS`, `FOUND_ROWS()`, `utf8`
     (3719), `utf8mb3` and its collations (1287, 3778);
@@ -35,8 +54,6 @@ All notable changes to this project are documented here. The format is based on
   JSON in a function's argument is 3141; `$[0]` of a scalar; `LIMIT @var` is refused; reserved words as table names;
   a numeric string as an ENUM index; `SHA2` with another length; `SUBSTRING_INDEX` with an empty delimiter;
   `LOCATE` from a start before 1.
-
-### Fixed
 - From a new hand-written file recorded on MySQL 8.0 (`fixes_0_2_1.json`): a multi-row INSERT takes one
   AUTO_INCREMENT value per row up front and gives them only to rows that go in (ON DUPLICATE KEY UPDATE, INSERT
   IGNORE); `LAST_INSERT_ID` is the first id used, also after REPLACE; `||` and `&&` give warning 1287, and a string in
@@ -99,5 +116,9 @@ All notable changes to this project are documented here. The format is based on
   ([comparison](docs/comparison.md)).
 - [docs/real-findings.md](docs/real-findings.md) and [docs/limits.md](docs/limits.md).
 
+[Unreleased]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phungmanhcuong/mysql-simulator/releases/tag/v0.1.0

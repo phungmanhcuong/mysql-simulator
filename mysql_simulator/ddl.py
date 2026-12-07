@@ -89,21 +89,13 @@ def show_create(db, table: str) -> str:
         lines.append(line)
     if pk:
         lines.append("  PRIMARY KEY (" + ",".join(f"`{c}`" for c in pk) + ")")
-    for cols, label in meta.get("unique", {}).items():
-        lines.append(f"  UNIQUE KEY `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
-    keys = [list(pk)] + [list(c) for c in meta.get("unique", {})]
-    for label, cols in meta.get("indexes", {}).items():
-        lines.append(f"  KEY `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
-        keys.append(list(cols))
+    for label, cols, loose in db._keys(table):         # unique keys, then the other keys in MySQL's order
+        if label != "PRIMARY":
+            lines.append(f"  {'KEY' if loose else 'UNIQUE KEY'} `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
     names = meta.get("fk_names") or []
-    for n, (cols, _, _) in enumerate(meta.get("fk_defs") or [], 1):  # the index a foreign key makes for itself
-        if not any(k[:len(cols)] == list(cols) for k in keys if k):
-            label = names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}"
-            if n in meta.get("fk_inline", set()):         # REFERENCES on a column (9.x): the index has its name
-                label = cols[0]
-            lines.append(f"  KEY `{label}` (" + ",".join(f"`{c}`" for c in cols) + ")")
-            keys.append(list(cols))
-    for n in range(1, len(meta.get("fk_defs") or []) + 1):
+    clauses = sorted(range(1, len(meta.get("fk_defs") or []) + 1),   # foreign keys sorted by name (recorded on 8.0)
+                     key=lambda n: names[n - 1] if len(names) >= n and names[n - 1] else f"{table}_ibfk_{n}")
+    for n in clauses:
         lines.append("  " + db._fk_clause(table, n))
     for k, (label, expression) in enumerate(checks, 1):
         lines.append(f"  CONSTRAINT `{label or f'{table}_chk_{k}'}` CHECK (("
@@ -113,3 +105,16 @@ def show_create(db, table: str) -> str:
         tail += f" AUTO_INCREMENT={db.auto[table]}"
     tail += " DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
     return f"CREATE TABLE `{table}` (\n" + ",\n".join(lines) + "\n" + tail
+
+
+def check_names(db, table: str) -> list:
+    """The names of a table's CHECK constraints, as SHOW CREATE TABLE and information_schema show them."""
+    meta, found = db.meta[table], []
+    for d in meta.get("defs") or []:
+        if isinstance(d, exp.Constraint) and d.expressions and isinstance(d.expressions[0], exp.CheckColumnConstraint):
+            found.append(d.name)
+        elif isinstance(d, exp.CheckColumnConstraint):
+            found.append(None)
+        elif isinstance(d, exp.ColumnDef):
+            found += [None for c in d.args.get("constraints") or [] if isinstance(c.kind, exp.CheckColumnConstraint)]
+    return [label or f"{table}_chk_{k}" for k, label in enumerate(found, 1)]
