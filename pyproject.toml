@@ -14,7 +14,7 @@ dependencies = ["sqlglot>=26"]
 keywords = ["mysql", "sql", "dbapi", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+test = ["pytest>=7", "pymysql>=1.0"]
 
 [project.entry-points.pytest11]
 mysql_simulator = "mysql_simulator.pytest_plugin"
