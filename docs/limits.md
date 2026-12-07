@@ -46,6 +46,12 @@ options are accepted and ignored), triggers, stored routines and events, `LOCK T
 `key_column_usage`, `referential_constraints` and `statistics`, `SHOW` forms other than those in the
 [reference](reference.md), `EXPLAIN`, users and privileges.
 
+Found by the 0.4.0 held-out file and left as they are: `PIPES_AS_CONCAT` (`||` stays OR); `ALTER TABLE ... ADD
+CONSTRAINT ... FOREIGN KEY`; functions a CHECK may not use (3814); an empty JSON path (read as `$`, MySQL refuses it
+with 3143); `FOUND_ROWS()` after `SELECT ... INTO`; display widths and `ZEROFILL` in information_schema COLUMN_TYPE; a
+DECIMAL kept in a user variable is read back as an integer when it has no fraction; AUTO_INCREMENT values used by
+rows a foreign key refuses.
+
 Simulated since 0.3.0 although this page listed them until 0.4.0: generated columns, `EXCEPT` / `INTERSECT`, window
 frames with `RANGE ... INTERVAL`, `> ALL` / `= ANY` with a subquery, `RENAME TABLE` of several tables. Since 0.4.0:
 `SELECT ... INTO @var`.

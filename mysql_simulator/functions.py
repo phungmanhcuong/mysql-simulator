@@ -619,7 +619,13 @@ def install(db, state):
             for i in range(len(spec) - 1, -1, -1):            # a stable sort per key, the last key first; NULLs are lowest
                 rows = sorted(rows, key=lambda r: (r[i + 1] is not None, r[i + 1] if r[i + 1] is not None else 0),
                               reverse=spec[i] == "d")
-            return str(self.sep).join(fmt(r[0], self.scale) for r in rows)
+            out, limit = "", state.get("group_concat_max_len", 1024)
+            for n, r in enumerate(rows, 1):                  # cut at @@group_concat_max_len bytes, warning 1260 (recorded)
+                out = (out + str(self.sep) if n > 1 else out) + fmt(r[0], self.scale)
+                if len(out.encode()) > limit:
+                    state["warnings"].append(("Warning", 1260, f"Row {n} was cut by GROUP_CONCAT()"))
+                    return out.encode()[:limit].decode(errors="ignore")
+            return out
 
     db.create_aggregate("my_group_concat", -1, GroupConcat)
 

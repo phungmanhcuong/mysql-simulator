@@ -131,6 +131,8 @@ def install(db, fn):
         root = loads(doc)
         found = []
         for s in steps:
+            if s == "" or s == '""':                     # an empty path (recorded)
+                raise errors.make(3143, "Invalid JSON path expression. The error is around character position 0.")
             ok, item = walk(root, json.loads(s))
             if ok:
                 found.append(item)

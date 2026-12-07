@@ -1,0 +1,3590 @@
+[
+ {
+  "name": "sysvars_removed_in_84_and_read_only_errors",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'have_ssl'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'old'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'new'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1193,
+      "Unknown system variable 'new'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'default_authentication_plugin'\")"
+   },
+   {
+    "ok": false,
+    "code": 1621,
+    "kind": "OperationalError",
+    "message": "(1621, \"SESSION variable 'max_allowed_packet' is read-only. Use SET GLOBAL to assign the value\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.max_allowed_packet = @@GLOBAL.max_allowed_packet"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "explain_vars_three_way_version_split",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "explain_format",
+      "TRADITIONAL"
+     ],
+     [
+      "explain_json_format_version",
+      "1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.explain_format"
+    ],
+    "rows": [
+     [
+      "TRADITIONAL"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.explain_json_format_version"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@explain_format",
+     "@@explain_json_format_version"
+    ],
+    "rows": [
+     [
+      "TRADITIONAL",
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@explain_format"
+    ],
+    "rows": [
+     [
+      "TRADITIONAL"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_runtime_sysvars_across_versions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "restrict_fk_on_non_standard_key",
+      "ON"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      4166,
+      "'restrict_fk_on_non_standard_key' is deprecated and will be removed in a future release. Foreign key referring to non-unique or partial keys is unsafe and may break replication."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@restrict_fk_on_non_standard_key"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'innodb_native_foreign_keys'\")"
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'enable_cascade_triggers'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1193,
+      "Unknown system variable 'enable_cascade_triggers'"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1193,
+    "kind": "OperationalError",
+    "message": "(1193, \"Unknown system variable 'enable_cascade_triggers'\")"
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_case_order_and_combined",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.sql_mode"
+    ],
+    "rows": [
+     [
+      "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.sql_mode"
+    ],
+    "rows": [
+     [
+      "REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ONLY_FULL_GROUP_BY,ANSI,STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "'a' || 'b'"
+    ],
+    "rows": [
+     [
+      "ab"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "sql_mode",
+      "STRICT_TRANS_TABLES,STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,TRADITIONAL,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'interpret_utf8_as_utf8mb4'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.sql_mode"
+    ],
+    "rows": [
+     [
+      "STRICT_TRANS_TABLES,STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,TRADITIONAL,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'INTERPRET_UTF8_AS_UTF8MB4'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.sql_mode"
+    ],
+    "rows": [
+     [
+      "STRICT_TRANS_TABLES,STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,TRADITIONAL,NO_ENGINE_SUBSTITUTION"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1 || 0"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'|| as a synonym for OR' is deprecated and will be removed in a future release. Please use OR instead"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_mode_charset_vars_and_show_charset",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Charset",
+     "Description",
+     "Default collation",
+     "Maxlen"
+    ],
+    "rows": [
+     [
+      "utf8mb3",
+      "UTF-8 Unicode",
+      "utf8mb3_general_ci",
+      3
+     ],
+     [
+      "utf8mb4",
+      "UTF-8 Unicode",
+      "utf8mb4_0900_ai_ci",
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Collation",
+     "Charset",
+     "Id",
+     "Default",
+     "Compiled",
+     "Sortlen",
+     "Pad_attribute"
+    ],
+    "rows": [
+     [
+      "utf8mb4_0900_ai_ci",
+      "utf8mb4",
+      255,
+      "Yes",
+      "Yes",
+      0,
+      "NO PAD"
+     ],
+     [
+      "utf8mb4_0900_as_ci",
+      "utf8mb4",
+      305,
+      "",
+      "Yes",
+      0,
+      "NO PAD"
+     ],
+     [
+      "utf8mb4_0900_as_cs",
+      "utf8mb4",
+      278,
+      "",
+      "Yes",
+      0,
+      "NO PAD"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "character_set_client",
+      "utf8mb3"
+     ],
+     [
+      "character_set_connection",
+      "utf8mb3"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@character_set_results",
+     "@@collation_connection"
+    ],
+    "rows": [
+     [
+      "utf8mb3",
+      "utf8mb3_general_ci"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'INTERPRET_UTF8_AS_UTF8MB4'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "character_set_client",
+      "utf8mb3"
+     ],
+     [
+      "character_set_connection",
+      "utf8mb3"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@character_set_results",
+     "@@collation_connection"
+    ],
+    "rows": [
+     [
+      "utf8mb3",
+      "utf8mb3_general_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_ddl_columns_and_show_create_table",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ],
+     [
+      "Warning",
+      3778,
+      "'utf8mb3_bin' is a collation of the deprecated character set UTF8MB3. Please consider using UTF8MB4 with an appropriate collation instead."
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'INTERPRET_UTF8_AS_UTF8MB4'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ],
+     [
+      "Warning",
+      3778,
+      "'utf8mb3_bin' is a collation of the deprecated character set UTF8MB3. Please consider using UTF8MB4 with an appropriate collation instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "t_after",
+      "CREATE TABLE `t_after` (\n  `c` varchar(10) COLLATE utf8mb3_bin DEFAULT NULL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "TABLE_NAME",
+     "COLUMN_NAME",
+     "CHARACTER_SET_NAME",
+     "COLLATION_NAME"
+    ],
+    "rows": [
+     [
+      "t_after",
+      "c",
+      "utf8mb3",
+      "utf8mb3_bin"
+     ],
+     [
+      "t_before",
+      "c",
+      "utf8mb3",
+      "utf8mb3_bin"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@character_set_connection",
+     "@@collation_connection"
+    ],
+    "rows": [
+     [
+      "utf8mb3",
+      "utf8mb3_general_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "show_collation_and_accent_instr_locate_position",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Collation",
+     "Charset",
+     "Id",
+     "Default",
+     "Compiled",
+     "Sortlen",
+     "Pad_attribute"
+    ],
+    "rows": [
+     [
+      "utf8mb4_0900_ai_ci",
+      "utf8mb4",
+      255,
+      "Yes",
+      "Yes",
+      0,
+      "NO PAD"
+     ],
+     [
+      "utf8mb4_0900_as_ci",
+      "utf8mb4",
+      305,
+      "",
+      "Yes",
+      0,
+      "NO PAD"
+     ],
+     [
+      "utf8mb4_0900_as_cs",
+      "utf8mb4",
+      278,
+      "",
+      "Yes",
+      0,
+      "NO PAD"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@collation_connection"
+    ],
+    "rows": [
+     [
+      "utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@i_ai",
+     "@l_ai",
+     "@p_ai",
+     "@i_gen",
+     "@l_gen",
+     "@p_gen",
+     "@i_as",
+     "@l_as",
+     "@p_as"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "transaction_read_only_with_create_view_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "transaction_read_only",
+      "ON"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1792,
+    "kind": "OperationalError",
+    "message": "(1792, 'Cannot execute statement in a READ ONLY transaction.')"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_items AS SELECT id, label FROM items' at "
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_items AS SELECT id, label FROM items' at "
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_items AS SELECT id, label FROM items' at "
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Error",
+      1064,
+      "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_items AS SELECT id, label FROM items' at line 1"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@id",
+     "@lbl"
+    ],
+    "rows": [
+     [
+      1,
+      "alpha"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "div_precision_increment_and_group_concat_max_len_with_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "commit"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@div_precision_increment",
+     "@@group_concat_max_len"
+    ],
+    "rows": [
+     [
+      4,
+      1024
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "div_precision_increment",
+      "6"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "group_concat_max_len",
+      "5"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "grp",
+     "avg_q",
+     "tags"
+    ],
+    "rows": [
+     [
+      "a",
+      {
+       "$dec": "10.000000"
+      },
+      "one,t"
+     ],
+     [
+      "b",
+      {
+       "$dec": "1.666667"
+      },
+      "three"
+     ],
+     [
+      null,
+      {
+       "$dec": "11.666667"
+      },
+      "one,t"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1260,
+      "Row 2 was cut by GROUP_CONCAT()"
+     ],
+     [
+      "Warning",
+      1260,
+      "Row 2 was cut by GROUP_CONCAT()"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1292,
+      "Truncated incorrect div_precision_increment value: '100'"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@div_precision_increment"
+    ],
+    "rows": [
+     [
+      30
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "max_allowed_packet_fk_checks_and_version_with_update_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "max_allowed_packet",
+      "67108864"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1621,
+    "kind": "OperationalError",
+    "message": "(1621, \"SESSION variable 'max_allowed_packet' is read-only. Use SET GLOBAL to assign the value\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@has_v4"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.foreign_key_checks"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'foreign_key_checks' can't be set to the value of '2'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Variable_name",
+     "Value"
+    ],
+    "rows": [
+     [
+      "foreign_key_checks",
+      "OFF"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@SESSION.foreign_key_checks"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_non_unique_parent_key_default_refused_in_84",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_child_code' in the referenced table 'parent'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "parent",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "POSITION_IN_UNIQUE_CONSTRAINT",
+     "REFERENCED_TABLE_NAME",
+     "REFERENCED_COLUMN_NAME"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "parent",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "parent",
+      1,
+      "idx_code",
+      1,
+      "code",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_pk_after_disabling_restrict_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      4166,
+      "'restrict_fk_on_non_standard_key' is deprecated and will be removed in a future release. Foreign key referring to non-unique or partial keys is unsafe and may break replication."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      6124,
+      "Foreign key 'child_ibfk_1' refers to non-unique key or partial key. This is deprecated and will be removed in a future release."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      1,
+      "pa",
+      1,
+      "pa",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "child",
+      "CREATE TABLE `child` (\n  `id` int NOT NULL,\n  `pa` int DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `pa` (`pa`),\n  CONSTRAINT `child_ibfk_1` FOREIGN KEY (`pa`) REFERENCES `parent` (`a`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": [
+     [
+      "child_ibfk_1",
+      "PRIMARY",
+      "NO ACTION",
+      "NO ACTION",
+      "child",
+      "parent"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "POSITION_IN_UNIQUE_CONSTRAINT",
+     "REFERENCED_TABLE_NAME",
+     "REFERENCED_COLUMN_NAME"
+    ],
+    "rows": [
+     [
+      "child_ibfk_1",
+      "child",
+      "pa",
+      1,
+      1,
+      "parent",
+      "a"
+     ],
+     [
+      "PRIMARY",
+      "child",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "a",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "b",
+      2,
+      null,
+      null,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "inline_column_references_fk_index_and_info_schema",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "child",
+      "CREATE TABLE `child` (\n  `id` int NOT NULL,\n  `pid` int DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "child",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_implicit_pk_reference_and_alter_drop_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1091,
+    "kind": "OperationalError",
+    "message": "(1091, \"Can't DROP 'child_expl_ibfk_1'; check that column/key exists\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child_expl",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "child_expl",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "child_impl",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "child_expl",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "child_impl",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "inline_self_referencing_fk_cascade_and_info_schema",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Create Table"
+    ],
+    "rows": [
+     [
+      "nodes",
+      "CREATE TABLE `nodes` (\n  `id` int NOT NULL,\n  `parent_id` int DEFAULT NULL,\n  `depth` int NOT NULL,\n  PRIMARY KEY (`id`),\n  CONSTRAINT `chk_depth` CHECK ((`depth` >= 0))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "chk_depth",
+      "nodes",
+      "CHECK",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "nodes",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": []
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "parent_id",
+     "depth"
+    ],
+    "rows": [
+     [
+      2,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "inline_fk_reuses_existing_unique_and_drop_index_blocked",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      0,
+      "pid",
+      1,
+      "pid",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      1,
+      "idx_tag",
+      1,
+      "tag",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      1,
+      "idx_tag",
+      1,
+      "tag",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "PRIMARY",
+      "child",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "child",
+      1,
+      "idx_tag",
+      1,
+      "tag",
+      "YES",
+      "BTREE"
+     ],
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_check_order_before_unique_and_after_check_and_not_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1048,
+    "kind": "IntegrityError",
+    "message": "(1048, \"Column 'code' cannot be null\")"
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'chk_pos' is violated.\")"
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'dup' for key 'child.code'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "code",
+     "pid",
+     "val"
+    ],
+    "rows": [
+     [
+      1,
+      "dup",
+      1,
+      10
+     ],
+     [
+      3,
+      "ok2",
+      1,
+      20
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_violation_auto_increment_consumption_into_var",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_13d0b43bf0`.`child`, CONSTRAINT `child_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `parent` (`id`))')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "id",
+     "pid"
+    ],
+    "rows": [
+     [
+      1,
+      10
+     ],
+     [
+      3,
+      10
+     ],
+     [
+      4,
+      999
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@second_id"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "alter_table_add_fk_non_unique_and_index_survival",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'fk_grp' in the referenced table 'parent'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE",
+     "TABLE_NAME",
+     "REFERENCED_TABLE_NAME"
+    ],
+    "rows": []
+   },
+   {
+    "ok": false,
+    "code": 1091,
+    "kind": "OperationalError",
+    "message": "(1091, \"Can't DROP 'fk_grp'; check that column/key exists\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      1,
+      "idx_parent_grp",
+      1,
+      "grp",
+      "",
+      "BTREE"
+     ],
+     [
+      "parent",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "qualify_reserved_identifier_in_constraints_and_indexes",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify INT NOT NULL UNIQUE)' at line 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify FOREIGN KEY (pid) REFERENCES parent (id))' at lin"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'qualify ON ok_tbl (`qualify`)' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "qualify",
+      "ok_tbl",
+      "CHECK",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "ok_tbl",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "TABLE_NAME",
+     "NON_UNIQUE",
+     "INDEX_NAME",
+     "SEQ_IN_INDEX",
+     "COLUMN_NAME",
+     "NULLABLE",
+     "INDEX_TYPE"
+    ],
+    "rows": [
+     [
+      "ok_tbl",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "",
+      "BTREE"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "composite_fk_check_md5_and_vector_key_restrictions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'VECTOR(3))' at line 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1146,
+    "kind": "ProgrammingError",
+    "message": "(1146, \"Table 'simtest_64c8c0d497.vecs' doesn't exist\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 6,
+    "columns": [
+     "TABLE_NAME",
+     "ORDINAL_POSITION",
+     "COLUMN_NAME",
+     "DATA_TYPE",
+     "COLUMN_TYPE"
+    ],
+    "rows": [
+     [
+      "child",
+      1,
+      "id",
+      "int",
+      "int"
+     ],
+     [
+      "child",
+      2,
+      "pa",
+      "int",
+      "int"
+     ],
+     [
+      "child",
+      3,
+      "pb",
+      "int",
+      "int"
+     ],
+     [
+      "child",
+      4,
+      "tag",
+      "varchar",
+      "varchar(10)"
+     ],
+     [
+      "parent",
+      1,
+      "a",
+      "int",
+      "int"
+     ],
+     [
+      "parent",
+      2,
+      "b",
+      "int",
+      "int"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "CONSTRAINT_TYPE",
+     "ENFORCED"
+    ],
+    "rows": [
+     [
+      "chk_md5",
+      "child",
+      "CHECK",
+      "YES"
+     ],
+     [
+      "fk_ab",
+      "child",
+      "FOREIGN KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "child",
+      "PRIMARY KEY",
+      "YES"
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "PRIMARY KEY",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 5,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "TABLE_NAME",
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "POSITION_IN_UNIQUE_CONSTRAINT",
+     "REFERENCED_TABLE_NAME",
+     "REFERENCED_COLUMN_NAME"
+    ],
+    "rows": [
+     [
+      "fk_ab",
+      "child",
+      "pa",
+      1,
+      1,
+      "parent",
+      "a"
+     ],
+     [
+      "fk_ab",
+      "child",
+      "pb",
+      2,
+      2,
+      "parent",
+      "b"
+     ],
+     [
+      "PRIMARY",
+      "child",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "a",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "PRIMARY",
+      "parent",
+      "b",
+      2,
+      null,
+      null,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "select_into_before_from_no_row_multi_row_wrong_count_with_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@a",
+     "@b"
+    ],
+    "rows": [
+     [
+      null,
+      {
+       "$dec": "35"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1329,
+      "No data - zero rows fetched, selected, or processed"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1172,
+    "kind": "OperationalError",
+    "message": "(1172, 'Result consisted of more than one row')"
+   },
+   {
+    "ok": false,
+    "code": 1222,
+    "kind": "OperationalError",
+    "message": "(1222, 'The used SELECT statements have a different number of columns')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@a",
+     "@b"
+    ],
+    "rows": [
+     [
+      "b",
+      5
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "select_into_with_union_order_limit_and_md5_sha1",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@k",
+     "@h1",
+     "@h2"
+    ],
+    "rows": [
+     [
+      2,
+      "be76331b95dfc399cd776d2fc68021e0db03cc4f",
+      "be76331b95dfc399cd776d2fc68021e0db03cc4f"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1172,
+    "kind": "OperationalError",
+    "message": "(1172, 'Result consisted of more than one row')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@k",
+     "@h1"
+    ],
+    "rows": [
+     [
+      1,
+      "beta"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "select_into_subquery_no_table_limit_offset_and_json_extract_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@sub",
+     "@je1",
+     "@je1 IS NULL",
+     "@je2",
+     "@je2 IS NULL"
+    ],
+    "rows": [
+     [
+      1,
+      "42",
+      0,
+      "[null, 42]",
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT(NULL, '$.x') IS NULL",
+     "JSON_EXTRACT('{\"y\":null}', '$.y') IS NULL",
+     "JSON_EXTRACT('{\"y\":null}', '$.y') = CAST('null' AS JSON)"
+    ],
+    "rows": [
+     [
+      1,
+      0,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_extract_null_path_from_lpad_rpad_empty_pad_and_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@lp",
+     "@lp IS NULL",
+     "@rp",
+     "@rp IS NULL"
+    ],
+    "rows": [
+     [
+      "",
+      0,
+      "",
+      0
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 3143,
+    "kind": "OperationalError",
+    "message": "(3143, 'Invalid JSON path expression. The error is around character position 0.')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@ex",
+     "@ex IS NULL"
+    ],
+    "rows": [
+     [
+      null,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LPAD('abcdef', 3, '')",
+     "RPAD('abcdef', 3, '')"
+    ],
+    "rows": [
+     [
+      "abc",
+      "abc"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_extract_null_with_md5_and_vector_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1305,
+    "kind": "OperationalError",
+    "message": "(1305, 'FUNCTION simtest_fa3eff53ba.VECTOR_DIM does not exist')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT(NULL, '$.a')",
+     "JSON_EXTRACT('{\"a\":[1,2]}', '$.a[0]', NULL)"
+    ],
+    "rows": [
+     [
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@j1",
+     "@j1 IS NULL",
+     "@vd",
+     "@vs"
+    ],
+    "rows": [
+     [
+      null,
+      1,
+      -1,
+      "init"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "select_into_union_sql_calc_found_rows_and_create_view_if_not_exists",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1064,
+    "kind": "ProgrammingError",
+    "message": "(1064, \"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS v_nums AS SELECT n FROM nums' at line 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "SQL_CALC_FOUND_ROWS is deprecated and will be removed in a future release. Consider using two separate queries instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "FOUND_ROWS() is deprecated and will be removed in a future release. Consider using COUNT(*) instead."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@first_n",
+     "@total_n",
+     "@max_n"
+    ],
+    "rows": [
+     [
+      1,
+      3,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "TABLE_NAME",
+     "TABLE_TYPE"
+    ],
+    "rows": [
+     [
+      "nums",
+      "BASE TABLE"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "deprecation_warnings_ddl_dml_and_interpret_utf8_columns",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1231,
+    "kind": "OperationalError",
+    "message": "(1231, \"Variable 'sql_mode' can't be set to the value of 'INTERPRET_UTF8_AS_UTF8MB4'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1681,
+      "The ZEROFILL attribute is deprecated and will be removed in a future release. Use the LPAD function to zero-pad numbers, or store the formatted numbers in a CHAR column."
+     ],
+     [
+      "Warning",
+      1681,
+      "Integer display width is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      1681,
+      "Specifying number of digits for floating point data types is deprecated and will be removed in a future release."
+     ],
+     [
+      "Warning",
+      3719,
+      "'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release. Please consider using UTF8MB4 in order to be unambiguous."
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'&&' is deprecated and will be removed in a future release. Please use AND instead"
+     ],
+     [
+      "Warning",
+      1287,
+      "'|| as a synonym for OR' is deprecated and will be removed in a future release. Please use OR instead"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "COLUMN_NAME",
+     "DATA_TYPE",
+     "COLUMN_TYPE",
+     "CHARACTER_SET_NAME"
+    ],
+    "rows": [
+     [
+      "id",
+      "int",
+      "int(5) unsigned zerofill",
+      null
+     ],
+     [
+      "rate",
+      "float",
+      "float(7,2)",
+      null
+     ],
+     [
+      "label",
+      "varchar",
+      "varchar(20)",
+      "utf8mb3"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@b1",
+     "@b2"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "composite_fk_on_update_cascade_auto_index_and_sql_layer_order",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "child",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      0,
+      "uq",
+      1,
+      "uq",
+      "A",
+      0,
+      null,
+      null,
+      "YES",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      1,
+      "fk_comp",
+      1,
+      "pa",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ],
+     [
+      "child",
+      1,
+      "fk_comp",
+      2,
+      "pb",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "COLUMN_NAME",
+     "ORDINAL_POSITION",
+     "POSITION_IN_UNIQUE_CONSTRAINT",
+     "REFERENCED_TABLE_NAME",
+     "REFERENCED_COLUMN_NAME"
+    ],
+    "rows": [
+     [
+      "fk_comp",
+      "pa",
+      1,
+      1,
+      "parent",
+      "a"
+     ],
+     [
+      "fk_comp",
+      "pb",
+      2,
+      2,
+      "parent",
+      "b"
+     ],
+     [
+      "PRIMARY",
+      "id",
+      1,
+      null,
+      null,
+      null
+     ],
+     [
+      "uq",
+      "uq",
+      1,
+      null,
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CONSTRAINT_NAME",
+     "UNIQUE_CONSTRAINT_NAME",
+     "UPDATE_RULE",
+     "DELETE_RULE"
+    ],
+    "rows": [
+     [
+      "fk_comp",
+      "PRIMARY",
+      "CASCADE",
+      "RESTRICT"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1062,
+    "kind": "IntegrityError",
+    "message": "(1062, \"Duplicate entry 'u2' for key 'child.uq'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "pa",
+     "pb",
+     "uq"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      11,
+      "u1"
+     ],
+     [
+      2,
+      2,
+      20,
+      "u2"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "tx": "rollback"
+   }
+  ]
+ },
+ {
+  "name": "fk_auto_index_and_info_schema_three_way_combo",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 6125,
+    "kind": "OperationalError",
+    "message": "(6125, \"Failed to add the foreign key constraint. Missing unique key for constraint 'c_nonstd_ibfk_1' in the referenced table 'p'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Table",
+     "Non_unique",
+     "Key_name",
+     "Seq_in_index",
+     "Column_name",
+     "Collation",
+     "Cardinality",
+     "Sub_part",
+     "Packed",
+     "Null",
+     "Index_type",
+     "Comment",
+     "Index_comment",
+     "Visible",
+     "Expression"
+    ],
+    "rows": [
+     [
+      "c_inline",
+      0,
+      "PRIMARY",
+      1,
+      "id",
+      "A",
+      0,
+      null,
+      null,
+      "",
+      "BTREE",
+      "",
+      "",
+      "YES",
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "TABLE_NAME",
+     "CONSTRAINT_NAME",
+     "CONSTRAINT_TYPE"
+    ],
+    "rows": [
+     [
+      "c_inline",
+      "PRIMARY",
+      "PRIMARY KEY"
+     ],
+     [
+      "p",
+      "PRIMARY",
+      "PRIMARY KEY"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT('{\"v\":1}', IF(@ejv IS NULL, NULL, '$.v'))",
+     "@fk_cnt",
+     "@ejv"
+    ],
+    "rows": [
+     [
+      "1",
+      0,
+      1
+     ]
+    ]
+   }
+  ]
+ }
+]

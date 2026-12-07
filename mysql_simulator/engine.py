@@ -17,7 +17,7 @@ from typing import Optional
 import sqlglot
 from sqlglot import exp
 
-from . import catalog, ddl, errors, functions, versions
+from . import catalog, ddl, errors, functions, variables_data, versions
 
 INT, NUM, FLOAT, TEXT, DATE, TS = "int", "numeric", "float", "text", "date", "timestamp"
 JSON, TIME = "json", "time"
@@ -46,7 +46,7 @@ INFO_COLUMNS = {"tables": ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "TABLE
                                "INDEX_TYPE", "COMMENT", "INDEX_COMMENT", "IS_VISIBLE", "EXPRESSION"],
                 "columns": ["TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT",
                             "IS_NULLABLE", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE",
-                            "COLUMN_TYPE", "COLUMN_KEY", "EXTRA"]}
+                            "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_TYPE", "COLUMN_KEY", "EXTRA"]}
 TIME_NAMES = {"now": "timestamp", "sysdate": "timestamp", "localtime": "timestamp", "localtimestamp": "timestamp",
               "utc_timestamp": "timestamp", "curdate": "date", "utc_date": "date", "curtime": "time", "sec_to_time": "time",
               "unix_timestamp": "int"}
@@ -136,6 +136,7 @@ def declared_name(kind) -> str:
 
 class Typer:
     """The type (and decimal scale) MySQL gives an expression, for the common cases."""
+    div_increment = 4                    # the session's @@div_precision_increment, set before each statement
 
     def __init__(self, schema: dict, sources: dict):
         self.schema, self.sources = schema, sources
@@ -217,7 +218,7 @@ class Typer:
             if DATE in (ka, kb) or TS in (ka, kb):
                 return INT, None
             if isinstance(e, exp.Div):
-                return NUM, (sa or 0) + 4
+                return NUM, (sa or 0) + Typer.div_increment     # @@div_precision_increment (4 unless set)
             if NUM in (ka, kb):
                 sa, sb = sa or 0, sb or 0
                 return NUM, (sa + sb if isinstance(e, exp.Mul) else max(sa, sb))
@@ -389,6 +390,7 @@ class Database:
         self.views: dict = {}           # name -> the SELECT of the view
         self._row_alias = None
         self.uservars: dict = {}        # @name -> value
+        self.shown_vars = variables_data.shown(f"{self.major[0]}.{self.major[1]}")   # SHOW VARIABLES of a new session
         self.sysvars: dict = {**catalog.VARIABLES, "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,"
                                           "ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION", "time_zone": "SYSTEM",
                               "version": RELEASES.get(version, "8.4.13"), "foreign_key_checks": 1, "transaction_isolation": "REPEATABLE-READ"}
@@ -491,6 +493,9 @@ class Database:
             return ["Level", "Code", "Message"], [tuple(w) for w in self.warnings], len(self.warnings)
         self.warnings.clear()
         self._cleared = True                          # warnings from here on are this statement's
+        Typer.div_increment = int(self.sysvars.get("div_precision_increment", 4) or 0)
+        self.state["group_concat_max_len"] = int(self.sysvars.get("group_concat_max_len", 1024) or 0)
+
         self._missing = versions.gate(stripped, self.major, self.name)
         self._deprecated_syntax(stripped)
         m = re.fullmatch(r"(?is)SHOW\s+CREATE\s+TABLE\s+`?(\w+)`?", stripped)
@@ -498,6 +503,9 @@ class Database:
             if m.group(1) not in self.schema:
                 raise errors.make(1146, f"Table '{self.name}.{m.group(1)}' doesn't exist")
             return ["Table", "Create Table"], [(m.group(1), ddl.show_create(self, m.group(1)))], 1
+        m = re.fullmatch(r"(?is)DROP\s+INDEX\s+`?(\w+)`?\s+ON\s+`?(\w+)`?", stripped)
+        if m:                                            # DROP INDEX x ON t is ALTER TABLE t DROP INDEX x (recorded)
+            return self._execute(f"ALTER TABLE `{m.group(2)}` DROP INDEX `{m.group(1)}`")
         into = self._select_into(stripped)
         if into is not None:
             return into
@@ -617,6 +625,9 @@ class Database:
         if len(trees) != 1 or (isinstance(trees[0], (exp.Command, exp.Alias, exp.Column)) and not isinstance(trees[0], exp.Transaction)):
             raise self._syntax(stripped)
         tree = trees[0]
+        if str(self.sysvars.get("transaction_read_only", 0)) in ("1", "ON", "True") and re.match(
+                r"(?is)\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|RENAME)\b", stripped):
+            raise errors.make(1792, "Cannot execute statement in a READ ONLY transaction.")      # after parsing (recorded)
         if getattr(self, "_missing", None) is not None:        # tables are found before functions
             ctes = {c.alias for c in tree.find_all(exp.CTE)}
             for table in tree.find_all(exp.Table):
@@ -722,19 +733,23 @@ class Database:
         if m:                                       # recorded on 8.0, 8.4, 9.7 (features_0_4.json)
             pattern = re.compile("^" + re.escape(m.group(2) or "%").replace("%", ".*").replace("_", ".") + "$", re.I)
             rows = []
-            for name in sorted(SYSTEM_VARIABLES | set(versions.SYSVARS) - {"names", "tx_isolation", "tx_read_only"}):
+            for name in sorted(set(self.shown_vars) | (SYSTEM_VARIABLES - {"names", "tx_isolation", "tx_read_only"})):
                 if not pattern.match(name):
                     continue
-                known, value = versions.sysvar(name, self.major)
-                if known is False:
+                if versions.sysvar(name, self.major)[0] is False:
                     continue
                 if name == "autocommit":
                     value = self.autocommit
-                elif not known:
-                    value = self.sysvars.get(name)
+                elif name in self.sysvars:
+                    value = self.sysvars[name]
+                elif name in self.shown_vars:
+                    rows.append((name, self.shown_vars[name]))
+                    continue
+                else:
+                    continue
                 if value is None:
                     continue
-                if name in catalog.SWITCHES:
+                if name in catalog.SWITCHES or self.shown_vars.get(name) in ("ON", "OFF"):
                     value = "ON" if str(value) not in ("0", "OFF", "False") and value is not False else "OFF"
                 rows.append((name, str(value)))
             return ["Variable_name", "Value"], rows, len(rows)
@@ -763,6 +778,22 @@ class Database:
         if not m or re.match(r"(?is)SET\s+(PASSWORD|DEFAULT\s+ROLE|ROLE|RESOURCE)\b", text):
             return None
         body = m.group(1).strip()
+        names = re.fullmatch(r"(?is)NAMES\s+'?(\w+)'?(?:\s+COLLATE\s+'?(\w+)'?)?", body)
+        if names:                                       # the three character set variables and the collation (recorded)
+            charset = names.group(1).lower()
+            if charset == "utf8":
+                wide = "INTERPRET_UTF8_AS_UTF8MB4" in str(self.sysvars.get("sql_mode", "")).upper()
+                if not wide:
+                    self.warnings.append(("Warning", 3719, "'utf8' is currently an alias for the character set UTF8MB3, "
+                                          "but will be an alias for UTF8MB4 in a future release. Please consider using "
+                                          "UTF8MB4 in order to be unambiguous."))
+                charset = "utf8mb4" if wide else "utf8mb3"
+            default = next((r[2] for r in catalog.CHARSETS if r[0] == charset), None)
+            if default is not None:
+                for var in ("character_set_client", "character_set_connection", "character_set_results"):
+                    self.sysvars[var] = charset
+                self.sysvars["collation_connection"] = (names.group(2) or default).lower()
+            return NO_TX
         if re.match(r"(?is)(NAMES|CHARACTER\s+SET|CHARSET)\b", body) or re.match(r"(?is)((GLOBAL|SESSION)\s+)?TRANSACTION\b", body):
             return NO_TX
         later = []
@@ -796,12 +827,25 @@ class Database:
             if prefix == "@":             # every value of the SET is computed before any variable is assigned (recorded)
                 later.append((name.lower(), evaluated))
                 continue
-            if name.lower() not in SYSTEM_VARIABLES:
+            if name.lower() not in SYSTEM_VARIABLES and name.lower() not in self.shown_vars:
                 raise errors.make(1193, f"Unknown system variable '{name}'")
             if name.lower() in catalog.READ_ONLY:
                 raise errors.make(1238, f"Variable '{name}' is a read only variable")
             if name.lower() in catalog.GLOBAL_ONLY and "GLOBAL" not in prefix.upper():
                 raise errors.make(1621, f"SESSION variable '{name}' is read-only. Use SET GLOBAL to assign the value")
+            if self.shown_vars.get(name.lower()) in ("ON", "OFF") and str(evaluated).upper() not in (
+                    "ON", "OFF", "TRUE", "FALSE", "1", "0"):         # a switch takes 0/1/ON/OFF only (recorded)
+                raise errors.make(1231, f"Variable '{name.lower()}' can't be set to the value of '{evaluated}'")
+            if name.lower() == "restrict_fk_on_non_standard_key":
+                self.warnings.append(("Warning", 4166, "'restrict_fk_on_non_standard_key' is deprecated and will be "
+                                      "removed in a future release. Foreign key referring to non-unique or partial keys "
+                                      "is unsafe and may break replication."))
+            if name.lower() == "div_precision_increment" and isinstance(evaluated, int) and not 0 <= evaluated <= 30:
+                self.warnings.append(("Warning", 1292, f"Truncated incorrect div_precision_increment value: '{evaluated}'"))
+                evaluated = min(max(evaluated, 0), 30)          # (recorded)
+            if name.lower() in self.shown_vars and self.shown_vars[name.lower()] in ("ON", "OFF") and \
+                    str(evaluated).upper() in ("ON", "OFF", "TRUE", "FALSE", "1", "0"):
+                evaluated = 1 if str(evaluated).upper() in ("ON", "TRUE", "1") else 0
             self.sysvars[name.lower()] = catalog.sql_mode(evaluated) if name.lower() == "sql_mode" else evaluated
             if name.lower() == "foreign_key_checks":
                 self._sync_fk_pragma()
@@ -825,8 +869,12 @@ class Database:
                 raise errors.make(1193, f"Unknown system variable '{m.group(1)}'")
             if name == "new" and self.major < (8, 4):     # deprecated in 8.0 (recorded), removed in 8.4
                 self.warnings.append(("Warning", 1287, "'@@new' is deprecated and will be removed in a future release."))
-            if known:
+            if known and name not in self.sysvars and (value is not None or name not in self.shown_vars):
                 return literal(value)
+            if name in self.sysvars:
+                return literal(self.sysvars[name])
+            if name in self.shown_vars:                    # the default of a new session (recorded per version)
+                return literal(variables_data.typed(self.shown_vars[name]))
             if name not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{m.group(1)}'")
             return literal(self.sysvars.get(name))
@@ -840,7 +888,7 @@ class Database:
             if piece[:1] in ("'", '"', "`"):
                 out.append(piece)
                 continue
-            piece = re.sub(r"@@(?:session\.|global\.|local\.)?(\w+)", system, piece)
+            piece = re.sub(r"(?i)@@(?:session\.|global\.|local\.)?(\w+)", system, piece)
             piece = re.sub(r"@(\w+)\s*:=\s*([^,)]+)", assign, piece)
             out.append(re.sub(r"(?<![\w@])@(\w+)", lambda m: literal(self.uservars.get(m.group(1).lower())), piece))
         return "".join(out)
@@ -870,7 +918,7 @@ class Database:
     def _select_into(self, text: str):
         """SELECT ... INTO @a, @b (before FROM or at the end): one row goes into the user variables; none leaves them
         as they were with warning 1329; several are error 1172 (recorded on 8.0, 8.4, 9.7)."""
-        if not re.match(r"(?is)\s*(SELECT|WITH)\b", text):
+        if not re.match(r"(?is)\s*\(*\s*(SELECT|WITH)\b", text):
             return None
         masked = re.sub(QUOTED, lambda q: "x" * len(q.group(0)), text)
         depth, flat = 0, []
@@ -986,7 +1034,12 @@ class Database:
                         scale = 0 if base in ("tinyint", "smallint", "mediumint", "int", "bigint") else (digits[1] if len(digits) > 1 else None)
                         length = col.length if base in ("varchar", "char") else 65535 if base == "text" else \
                             max(len(x) for x in col.labels) if col.labels else None
-                        rows.append(("def", self.name, n, field, at, default, null, base, length, precision, scale, kind, key, extra))
+                        texty = base in ("char", "varchar", "tinytext", "text", "mediumtext", "longtext", "enum", "set")
+                        charset = (getattr(col, "charset", None) or "utf8mb4") if texty else None
+                        collation = (getattr(col, "collation", None) or next(
+                            (r[2] for r in catalog.CHARSETS if r[0] == charset), "utf8mb4_0900_ai_ci")) if texty else None
+                        rows.append(("def", self.name, n, field, at, default, null, base, length, precision, scale, charset,
+                                     collation, kind, key, extra))
             cols = INFO_COLUMNS[which]
             self.db.execute(f'DROP TABLE IF EXISTS "{name}"')
             self.db.execute(f'CREATE TEMP TABLE "{name}" (' + ", ".join(f'"{c}"' + (" COLLATE NOCASE" if "NAME" in c or "SCHEMA" in c else "") for c in cols) + ")")

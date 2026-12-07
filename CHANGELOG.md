@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
+### Fixed
+- From the held-out file Gemini wrote for 0.4.0, recorded on 8.0, 8.4 and 9.7 and scored once on the frozen 0.4.0
+  (11, 11 and 9 of 30 scenarios agreed; now 16, 18 and 15): `@@SESSION.x` / `@@GLOBAL.x` in capitals; SHOW
+  VARIABLES and `@@` defaults of every session variable as each version prints them (about 560, recorded); a switch
+  set to anything but 0/1/ON/OFF is 1231; `SET NAMES` sets the three character set variables and the collation (3719
+  for `utf8`); `transaction_read_only = ON` refuses writes (1792, after parsing); `div_precision_increment` gives the
+  scale of a division (clamped to 30 with 1292); `group_concat_max_len` cuts GROUP_CONCAT with 1260;
+  `restrict_fk_on_non_standard_key` gives its 4166 warning; `DROP INDEX x ON t`; `(SELECT ...) UNION (...) INTO @v`;
+  information_schema.COLUMNS has CHARACTER_SET_NAME and COLLATION_NAME. What is left is listed in
+  [limits](docs/limits.md).
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
@@ -120,7 +133,8 @@ All notable changes to this project are documented here. The format is based on
   ([comparison](docs/comparison.md)).
 - [docs/real-findings.md](docs/real-findings.md) and [docs/limits.md](docs/limits.md).
 
-[Unreleased]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/phungmanhcuong/mysql-simulator/compare/v0.2.0...v0.2.1

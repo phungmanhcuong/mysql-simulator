@@ -1,0 +1,1215 @@
+[
+ {
+  "name": "sysvars_removed_in_84_and_read_only_errors",
+  "service": "mysql",
+  "expect": "8.0.46 has old/new/default_authentication_plugin/have_ssl (SET old=1 -> 1238 read-only, SET new=ON -> 1287 deprecation warning); 8.4.13 and 9.7.4 removed all four (empty SHOW, 1193 unknown variable); SET SESSION max_allowed_packet gives 1621 in all versions.",
+  "steps": [
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'old'"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'new'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'default_authentication_plugin'"
+   },
+   {
+    "sql": "SELECT @@have_ssl IS NOT NULL"
+   },
+   {
+    "sql": "SET SESSION old = 1"
+   },
+   {
+    "sql": "SET SESSION new = ON"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION default_authentication_plugin = 'caching_sha2_password'"
+   },
+   {
+    "sql": "SET SESSION max_allowed_packet = 1048576"
+   },
+   {
+    "sql": "SELECT @@SESSION.max_allowed_packet = @@GLOBAL.max_allowed_packet"
+   }
+  ]
+ },
+ {
+  "name": "explain_vars_three_way_version_split",
+  "service": "mysql",
+  "expect": "3-way split: 8.0.46 has explain_format=TRADITIONAL and lacks explain_json_format_version (1193); 8.4.13 has explain_format=TRADITIONAL and explain_json_format_version=1; 9.7.4 defaults to explain_format=TREE and explain_json_format_version=2.",
+  "steps": [
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'explain_%'"
+   },
+   {
+    "sql": "SELECT @@SESSION.explain_format"
+   },
+   {
+    "sql": "SELECT @@SESSION.explain_json_format_version"
+   },
+   {
+    "sql": "SET SESSION explain_json_format_version = 3"
+   },
+   {
+    "sql": "SET SESSION explain_json_format_version = 2"
+   },
+   {
+    "sql": "SET SESSION explain_format = 'TRADITIONAL'"
+   },
+   {
+    "sql": "SELECT @@explain_format, @@explain_json_format_version"
+   },
+   {
+    "sql": "SET SESSION explain_format = DEFAULT"
+   },
+   {
+    "sql": "SELECT @@explain_format"
+   }
+  ]
+ },
+ {
+  "name": "fk_runtime_sysvars_across_versions",
+  "service": "mysql",
+  "expect": "3-way split: 8.0.46 lacks all three (1193); 8.4.13 has only restrict_fk_on_non_standard_key=ON (SET OFF emits deprecation warning); 9.7.4 also has read-only innodb_native_foreign_keys=OFF and session-dynamic enable_cascade_triggers=OFF (with deprecation warning on SET).",
+  "steps": [
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'restrict_fk_on_non_standard_key'"
+   },
+   {
+    "sql": "SHOW VARIABLES LIKE 'innodb_native_foreign_keys'"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'enable_cascade_triggers'"
+   },
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "SET SESSION restrict_fk_on_non_standard_key = OFF"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @@restrict_fk_on_non_standard_key"
+   },
+   {
+    "sql": "SET SESSION innodb_native_foreign_keys = ON"
+   },
+   {
+    "sql": "SET SESSION enable_cascade_triggers = ON"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @@enable_cascade_triggers"
+   }
+  ]
+ },
+ {
+  "name": "sql_mode_interpret_utf8_case_order_and_combined",
+  "service": "mysql",
+  "expect": "Case-insensitive/unordered sql_mode and TRADITIONAL/ANSI expansion match across versions, but INTERPRET_UTF8_AS_UTF8MB4 fails with 1231 (preserving prior sql_mode) in 8.0.46 and 8.4.13 while succeeding in 9.7.4.",
+  "steps": [
+   {
+    "sql": "SELECT @@SESSION.sql_mode"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'no_engine_substitution,STRICT_TRANS_TABLES,ansi'"
+   },
+   {
+    "sql": "SELECT @@SESSION.sql_mode"
+   },
+   {
+    "sql": "SELECT 'a' || 'b'"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'traditional'"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'sql_mode'"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'strict_trans_tables,interpret_utf8_as_utf8mb4,ansi_quotes'"
+   },
+   {
+    "sql": "SELECT @@SESSION.sql_mode"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'TRADITIONAL,INTERPRET_UTF8_AS_UTF8MB4'"
+   },
+   {
+    "sql": "SELECT @@SESSION.sql_mode"
+   },
+   {
+    "sql": "SELECT 1 || 0"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_mode_charset_vars_and_show_charset",
+  "service": "mysql",
+  "expect": "In 8.0.46 and 8.4.13 SET sql_mode INTERPRET_UTF8_AS_UTF8MB4 fails (1231) so SET NAMES utf8 stays utf8mb3/utf8mb3_general_ci; in 9.7.4 enabling it makes SET NAMES utf8 resolve to utf8mb4/utf8mb4_0900_ai_ci.",
+  "steps": [
+   {
+    "sql": "SHOW CHARACTER SET LIKE 'utf8%'"
+   },
+   {
+    "sql": "SHOW COLLATION LIKE 'utf8mb4_0900_a%'"
+   },
+   {
+    "sql": "SET NAMES utf8"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'character_set_c%'"
+   },
+   {
+    "sql": "SELECT @@character_set_results, @@collation_connection"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'INTERPRET_UTF8_AS_UTF8MB4'"
+   },
+   {
+    "sql": "SET NAMES utf8"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'character_set_c%'"
+   },
+   {
+    "sql": "SELECT @@character_set_results, @@collation_connection"
+   }
+  ]
+ },
+ {
+  "name": "interpret_utf8_ddl_columns_and_show_create_table",
+  "service": "mysql",
+  "expect": "In 8.0.46 and 8.4.13 both t_before and t_after resolve CHARACTER SET utf8 COLLATE utf8_bin to utf8mb3/utf8mb3_bin; in 9.7.4 t_after (created under INTERPRET_UTF8_AS_UTF8MB4) resolves to utf8mb4/utf8mb4_bin in SHOW CREATE TABLE and information_schema.COLUMNS.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t_before (c VARCHAR(10)) CHARACTER SET utf8 COLLATE utf8_bin"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION sql_mode = 'INTERPRET_UTF8_AS_UTF8MB4'"
+   },
+   {
+    "sql": "CREATE TABLE t_after (c VARCHAR(10)) CHARACTER SET utf8 COLLATE utf8_bin"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW CREATE TABLE t_after"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION"
+   },
+   {
+    "sql": "SET SESSION character_set_connection = utf8"
+   },
+   {
+    "sql": "SELECT @@character_set_connection, @@collation_connection"
+   }
+  ]
+ },
+ {
+  "name": "show_collation_and_accent_instr_locate_position",
+  "service": "mysql",
+  "expect": "Probes SHOW COLLATION LIKE and session collation_connection switching across utf8mb4_0900_ai_ci, utf8mb4_general_ci and utf8mb4_0900_as_cs where accent matching in INSTR/LOCATE/POSITION sits on a MySQL version boundary between 8.0, 8.4 and 9.7.",
+  "steps": [
+   {
+    "sql": "SHOW COLLATION LIKE 'utf8mb4_0900_a%_c%'"
+   },
+   {
+    "sql": "SET SESSION collation_connection = 'utf8mb4_0900_ai_ci'"
+   },
+   {
+    "sql": "SELECT @@collation_connection"
+   },
+   {
+    "sql": "SELECT INSTR('caf\u00e9', 'e'), LOCATE('e', 'caf\u00e9'), POSITION('e' IN 'caf\u00e9') INTO @i_ai, @l_ai, @p_ai"
+   },
+   {
+    "sql": "SET SESSION collation_connection = 'utf8mb4_general_ci'"
+   },
+   {
+    "sql": "SELECT INSTR('caf\u00e9', 'e'), LOCATE('e', 'caf\u00e9'), POSITION('e' IN 'caf\u00e9') INTO @i_gen, @l_gen, @p_gen"
+   },
+   {
+    "sql": "SET SESSION collation_connection = 'utf8mb4_0900_as_cs'"
+   },
+   {
+    "sql": "SELECT INSTR('caf\u00e9', 'e'), LOCATE('e', 'caf\u00e9'), POSITION('e' IN 'caf\u00e9') INTO @i_as, @l_as, @p_as"
+   },
+   {
+    "sql": "SELECT @i_ai, @l_ai, @p_ai, @i_gen, @l_gen, @p_gen, @i_as, @l_as, @p_as"
+   }
+  ]
+ },
+ {
+  "name": "transaction_read_only_with_create_view_if_not_exists",
+  "service": "mysql",
+  "expect": "Mid-tx SET transaction_read_only=ON gives 1568 in all versions; once read-only, CREATE VIEW IF NOT EXISTS fails with parse error 1064 in 8.0.46/8.4.13 vs read-only error 1792 in 9.7.4, and after turning read-only OFF it succeeds twice (2nd with 1050 note) only in 9.7.4.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE items (id INT PRIMARY KEY, label VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO items (id, label) VALUES (%s, %s)",
+    "params": [
+     1,
+     "alpha"
+    ]
+   },
+   {
+    "sql": "SET SESSION transaction_read_only = ON"
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SET SESSION transaction_read_only = ON"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'transaction_read_only'"
+   },
+   {
+    "sql": "SELECT id, label INTO @id, @lbl FROM items WHERE id = 1"
+   },
+   {
+    "sql": "INSERT INTO items (id, label) VALUES (%s, %s)",
+    "params": [
+     2,
+     "beta"
+    ]
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_items AS SELECT id, label FROM items"
+   },
+   {
+    "sql": "SET SESSION transaction_read_only = OFF"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_items AS SELECT id, label FROM items"
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_items AS SELECT id, label FROM items"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @id, @lbl"
+   }
+  ]
+ },
+ {
+  "name": "div_precision_increment_and_group_concat_max_len_with_rollup",
+  "service": "mysql",
+  "expect": "GROUP BY ROLLUP (grp) is syntax error 1064 in 8.0.46 but succeeds in 8.4.13 and 9.7.4, exposing div_precision_increment=6 scale and group_concat_max_len=5 truncation warning 1260; clamping div_precision_increment=100 to 30 with warning 1292 runs in all versions.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE sales (grp VARCHAR(10), tag VARCHAR(10), qty INT)"
+   },
+   {
+    "sql": "INSERT INTO sales (grp, tag, qty) VALUES (%s, %s, %s)",
+    "params": [
+     "a",
+     "one",
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO sales (grp, tag, qty) VALUES (%s, %s, %s)",
+    "params": [
+     "a",
+     "two",
+     20
+    ]
+   },
+   {
+    "sql": "INSERT INTO sales (grp, tag, qty) VALUES (%s, %s, %s)",
+    "params": [
+     "b",
+     "three",
+     5
+    ]
+   },
+   {
+    "commit": true
+   },
+   {
+    "sql": "SELECT @@div_precision_increment, @@group_concat_max_len"
+   },
+   {
+    "sql": "SET SESSION div_precision_increment = 6"
+   },
+   {
+    "sql": "SET SESSION group_concat_max_len = 5"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'div_precision_increment'"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'group_concat_max_len'"
+   },
+   {
+    "sql": "SELECT grp, SUM(qty) / 3 AS avg_q, GROUP_CONCAT(tag ORDER BY tag SEPARATOR ',') AS tags FROM sales GROUP BY ROLLUP (grp) ORDER BY grp IS NULL, grp"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SET SESSION div_precision_increment = 100"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT @@div_precision_increment"
+   }
+  ]
+ },
+ {
+  "name": "max_allowed_packet_fk_checks_and_version_with_update_into",
+  "service": "mysql",
+  "expect": "VERSION_WITH_UPDATE() raises 1305 in 8.0.46 (leaving @has_v4 unchanged) but returns a 4-part version matching '%.%.%.%' in 8.4.13 and 9.7.4; also checks max_allowed_packet read-only error 1621 and invalid foreign_key_checks=2 error 1231.",
+  "steps": [
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'max_allowed_packet'"
+   },
+   {
+    "sql": "SET SESSION max_allowed_packet = 8388608"
+   },
+   {
+    "sql": "SET @has_v4 = -1"
+   },
+   {
+    "sql": "SELECT VERSION_WITH_UPDATE() LIKE '%.%.%.%' INTO @has_v4"
+   },
+   {
+    "sql": "SELECT @has_v4"
+   },
+   {
+    "sql": "SELECT @@SESSION.foreign_key_checks"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 2"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = OFF"
+   },
+   {
+    "sql": "SHOW SESSION VARIABLES LIKE 'foreign_key_checks'"
+   },
+   {
+    "sql": "SELECT @@SESSION.foreign_key_checks"
+   }
+  ]
+ },
+ {
+  "name": "fk_non_unique_parent_key_default_refused_in_84",
+  "service": "mysql",
+  "expect": "8.0.46 allows FK referencing a non-unique KEY, creating child, constraint fk_child_code (UNIQUE_CONSTRAINT_NAME NULL) and auto-index fk_child_code; 8.4.13 and 9.7.4 reject CREATE TABLE child with error 6125 so child is absent from information_schema.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY, code INT NOT NULL, KEY idx_code (code))"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pcode INT, CONSTRAINT fk_child_code FOREIGN KEY (pcode) REFERENCES parent (code) ON DELETE CASCADE ON UPDATE RESTRICT)"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, COLUMN_NAME, ORDINAL_POSITION, POSITION_IN_UNIQUE_CONSTRAINT, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   }
+  ]
+ },
+ {
+  "name": "fk_partial_composite_pk_after_disabling_restrict_fk",
+  "service": "mysql",
+  "expect": "SET SESSION restrict_fk_on_non_standard_key=OFF fails with 1193 in 8.0.46 (CREATE TABLE child still succeeds with 0 warnings); in 8.4.13 and 9.7.4 SET OFF emits deprecation warning and CREATE TABLE child referencing partial PK (a) succeeds with a non-standard-key warning.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (a INT NOT NULL, b INT NOT NULL, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "SET SESSION restrict_fk_on_non_standard_key = OFF"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pa INT, FOREIGN KEY (pa) REFERENCES parent (a))"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SHOW CREATE TABLE child"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, COLUMN_NAME, ORDINAL_POSITION, POSITION_IN_UNIQUE_CONSTRAINT, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION"
+   }
+  ]
+ },
+ {
+  "name": "inline_column_references_fk_index_and_info_schema",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 silently ignore inline column REFERENCES (no FK, no auto-index pid, orphan INSERT succeeds); 9.7.4 enforces it, auto-creates index pid and constraint child_ibfk_1 with ON DELETE CASCADE / ON UPDATE SET NULL, and rejects orphan INSERT with 1452.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pid INT REFERENCES parent (id) ON DELETE CASCADE ON UPDATE SET NULL)"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SHOW CREATE TABLE child"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   },
+   {
+    "sql": "INSERT INTO child (id, pid) VALUES (%s, %s)",
+    "params": [
+     1,
+     999
+    ]
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_implicit_pk_reference_and_alter_drop_fk",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 reject implicit REFERENCES parent without column list (1064) and fail DROP FOREIGN KEY child_expl_ibfk_1 (1091); 9.7.4 creates both FKs and dropping child_expl_ibfk_1 removes the FK while keeping the auto-created index pid.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE child_impl (id INT PRIMARY KEY, pid INT REFERENCES parent)"
+   },
+   {
+    "sql": "CREATE TABLE child_expl (id INT PRIMARY KEY, pid INT REFERENCES parent (id))"
+   },
+   {
+    "sql": "ALTER TABLE child_expl DROP FOREIGN KEY child_expl_ibfk_1"
+   },
+   {
+    "sql": "SHOW INDEX FROM child_expl"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   }
+  ]
+ },
+ {
+  "name": "inline_self_referencing_fk_cascade_and_info_schema",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 ignore inline self-referencing REFERENCES nodes(id) ON DELETE SET NULL (only chk_depth and PRIMARY exist, deleting parent leaves child parent_id=1); 9.7.4 creates the self-FK and auto-index and sets child parent_id to NULL on delete.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nodes (id INT PRIMARY KEY, parent_id INT REFERENCES nodes (id) ON DELETE SET NULL, depth INT NOT NULL, CONSTRAINT chk_depth CHECK (depth >= 0))"
+   },
+   {
+    "sql": "SHOW CREATE TABLE nodes"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "INSERT INTO nodes (id, parent_id, depth) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     null,
+     0
+    ]
+   },
+   {
+    "sql": "INSERT INTO nodes (id, parent_id, depth) VALUES (%s, %s, %s)",
+    "params": [
+     2,
+     1,
+     1
+    ]
+   },
+   {
+    "sql": "DELETE FROM nodes WHERE id = 1"
+   },
+   {
+    "sql": "SELECT id, parent_id, depth FROM nodes ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "inline_fk_reuses_existing_unique_and_drop_index_blocked",
+  "service": "mysql",
+  "expect": "When pid has UNIQUE plus inline REFERENCES, 9.7.4 reuses the unique index pid for the FK and blocks DROP INDEX pid with 1553; 8.0.46 and 8.4.13 ignore the inline FK so DROP INDEX pid succeeds and removes pid from STATISTICS.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pid INT UNIQUE REFERENCES parent (id), tag VARCHAR(10), KEY idx_tag (tag))"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "DROP INDEX pid ON child"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   }
+  ]
+ },
+ {
+  "name": "fk_check_order_before_unique_and_after_check_and_not_null",
+  "service": "mysql",
+  "expect": "NOT NULL (1048) and CHECK (3819) fire before FK in all versions, but violating both UNIQUE(code) and FK(pid) raises 1062 in 8.0.46/8.4.13 (InnoDB) vs 1452 in 9.7.4 (SQL-layer FK check before unique keys), and alters the subsequent AUTO_INCREMENT id.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO parent (id) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "CREATE TABLE child (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(10) NOT NULL UNIQUE, pid INT NOT NULL, val INT NOT NULL, CONSTRAINT chk_pos CHECK (val > 0), CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES parent (id))"
+   },
+   {
+    "sql": "INSERT INTO child (code, pid, val) VALUES (%s, %s, %s)",
+    "params": [
+     "dup",
+     1,
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (code, pid, val) VALUES (%s, %s, %s)",
+    "params": [
+     null,
+     999,
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (code, pid, val) VALUES (%s, %s, %s)",
+    "params": [
+     "ok1",
+     999,
+     -5
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (code, pid, val) VALUES (%s, %s, %s)",
+    "params": [
+     "dup",
+     999,
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (code, pid, val) VALUES (%s, %s, %s)",
+    "params": [
+     "ok2",
+     1,
+     20
+    ]
+   },
+   {
+    "sql": "SELECT id, code, pid, val FROM child ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_violation_auto_increment_consumption_into_var",
+  "service": "mysql",
+  "expect": "A failed FK INSERT (1452) consumes an AUTO_INCREMENT value in 8.0.46/8.4.13 (next valid row gets id=3) but does NOT consume one in 9.7.4 SQL-layer FK handling (next valid row gets id=2); also probes foreign_key_checks=0 bypass and SELECT INTO.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO parent (id) VALUES (%s)",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "CREATE TABLE child (id INT AUTO_INCREMENT PRIMARY KEY, pid INT NOT NULL, FOREIGN KEY (pid) REFERENCES parent (id))"
+   },
+   {
+    "sql": "INSERT INTO child (pid) VALUES (%s)",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (pid) VALUES (%s)",
+    "params": [
+     999
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (pid) VALUES (%s)",
+    "params": [
+     10
+    ]
+   },
+   {
+    "sql": "SELECT id INTO @second_id FROM child ORDER BY id DESC LIMIT 1"
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 0"
+   },
+   {
+    "sql": "INSERT INTO child (pid) VALUES (%s)",
+    "params": [
+     999
+    ]
+   },
+   {
+    "sql": "SET SESSION foreign_key_checks = 1"
+   },
+   {
+    "sql": "SELECT id, pid FROM child ORDER BY id"
+   },
+   {
+    "sql": "SELECT @second_id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "alter_table_add_fk_non_unique_and_index_survival",
+  "service": "mysql",
+  "expect": "8.0.46 lets ALTER TABLE ADD FOREIGN KEY reference non-unique idx_parent_grp, auto-creates index fk_grp, and keeps fk_grp after DROP FOREIGN KEY; 8.4.13 and 9.7.4 reject ADD FOREIGN KEY with 6125 so DROP FOREIGN KEY fails with 1091 and child has no secondary index.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY, grp INT NOT NULL)"
+   },
+   {
+    "sql": "CREATE INDEX idx_parent_grp ON parent (grp)"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, grp INT NOT NULL)"
+   },
+   {
+    "sql": "ALTER TABLE child ADD CONSTRAINT fk_grp FOREIGN KEY (grp) REFERENCES parent (grp) ON DELETE RESTRICT ON UPDATE CASCADE"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE, TABLE_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "ALTER TABLE child DROP FOREIGN KEY fk_grp"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   }
+  ]
+ },
+ {
+  "name": "qualify_reserved_identifier_in_constraints_and_indexes",
+  "service": "mysql",
+  "expect": "QUALIFY is unreserved in 8.0.46 (unquoted column, FK constraint and index names succeed and appear in information_schema) but reserved in 8.4.13 and 9.7.4 (all three unquoted DDL statements fail with 1064, while backtick-quoted ok_tbl succeeds in all versions).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (id INT PRIMARY KEY, qualify INT NOT NULL UNIQUE)"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pid INT, CONSTRAINT qualify FOREIGN KEY (pid) REFERENCES parent (id))"
+   },
+   {
+    "sql": "CREATE TABLE ok_tbl (id INT PRIMARY KEY, `qualify` INT NOT NULL, CONSTRAINT `qualify` CHECK (`qualify` > 0))"
+   },
+   {
+    "sql": "CREATE INDEX qualify ON ok_tbl (`qualify`)"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NULLABLE, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX"
+   }
+  ]
+ },
+ {
+  "name": "composite_fk_check_md5_and_vector_key_restrictions",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 allow MD5() in CHECK on child (failing VECTOR DDL with 1064 and CREATE INDEX with 1146); 9.7.4 rejects MD5() in CHECK (1305) but creates VECTOR(3) table vecs and rejects CREATE INDEX on a VECTOR column.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (a INT NOT NULL, b INT NOT NULL, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pa INT, pb INT, tag VARCHAR(10), CONSTRAINT chk_md5 CHECK (LENGTH(MD5(tag)) = 32), CONSTRAINT fk_ab FOREIGN KEY (pa, pb) REFERENCES parent (a, b) ON DELETE CASCADE)"
+   },
+   {
+    "sql": "CREATE TABLE vecs (id INT PRIMARY KEY, v VECTOR(3))"
+   },
+   {
+    "sql": "CREATE INDEX idx_v ON vecs (v)"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, ORDINAL_POSITION, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, CONSTRAINT_TYPE, ENFORCED FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, TABLE_NAME, COLUMN_NAME, ORDINAL_POSITION, POSITION_IN_UNIQUE_CONSTRAINT, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION"
+   }
+  ]
+ },
+ {
+  "name": "select_into_before_from_no_row_multi_row_wrong_count_with_rollup",
+  "service": "mysql",
+  "expect": "GROUP BY ROLLUP (grp) into @a,@b fails with 1064 in 8.0.46 (leaving @a='init',@b=-1) but succeeds in 8.4.13/9.7.4 (@a=NULL,@b=35); subsequent 0-row (1329 warning), multi-row (1172) and wrong-count (1222) INTO statements must all preserve @a,@b.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (grp VARCHAR(10), val INT)"
+   },
+   {
+    "sql": "INSERT INTO t (grp, val) VALUES (%s, %s)",
+    "params": [
+     "a",
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO t (grp, val) VALUES (%s, %s)",
+    "params": [
+     "a",
+     20
+    ]
+   },
+   {
+    "sql": "INSERT INTO t (grp, val) VALUES (%s, %s)",
+    "params": [
+     "b",
+     5
+    ]
+   },
+   {
+    "sql": "SET @a = 'init', @b = -1"
+   },
+   {
+    "sql": "SELECT grp, SUM(val) INTO @a, @b FROM t GROUP BY ROLLUP (grp) HAVING grp IS NULL"
+   },
+   {
+    "sql": "SELECT @a, @b"
+   },
+   {
+    "sql": "SELECT grp, val FROM t WHERE grp = 'z' INTO @a, @b"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT grp, val INTO @a, @b FROM t ORDER BY val"
+   },
+   {
+    "sql": "SELECT grp, val INTO @a FROM t ORDER BY val LIMIT 1"
+   },
+   {
+    "sql": "SELECT @a, @b"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "select_into_with_union_order_limit_and_md5_sha1",
+  "service": "mysql",
+  "expect": "UNION with ORDER BY/LIMIT and trailing INTO using MD5()/SHA1(), plus SHA() INTO, succeed in 8.0.46 and 8.4.13 but fail with 1305 in 9.7.4 (leaving @k,@h1,@h2 untouched); multi-row UNION INTO fails with 1172 preserving vars in all versions.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t1 (k INT PRIMARY KEY, s VARCHAR(10))"
+   },
+   {
+    "sql": "INSERT INTO t1 (k, s) VALUES (%s, %s)",
+    "params": [
+     1,
+     "beta"
+    ]
+   },
+   {
+    "sql": "INSERT INTO t1 (k, s) VALUES (%s, %s)",
+    "params": [
+     2,
+     "alpha"
+    ]
+   },
+   {
+    "sql": "SET @k = -1, @h1 = 'keep', @h2 = 'keep'"
+   },
+   {
+    "sql": "(SELECT k, MD5(s) AS h FROM t1 WHERE k = 1) UNION (SELECT k, SHA1(s) AS h FROM t1 WHERE k = 2) ORDER BY k DESC LIMIT 1 INTO @k, @h1"
+   },
+   {
+    "sql": "SELECT SHA('alpha') INTO @h2"
+   },
+   {
+    "sql": "SELECT @k, @h1, @h2"
+   },
+   {
+    "sql": "(SELECT k, s FROM t1 WHERE k = 1) UNION ALL (SELECT k, s FROM t1 WHERE k = 2) ORDER BY k INTO @k, @h1"
+   },
+   {
+    "sql": "SELECT @k, @h1"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "select_into_subquery_no_table_limit_offset_and_json_extract_null",
+  "service": "mysql",
+  "expect": "Tableless subquery (SELECT 1 LIMIT 1 OFFSET 1) returns 1 in 8.0.46/8.4.13 (so JSON_EXTRACT gets '$.x' and returns 42 and [null,42]) vs NULL in 9.7.4 (so NULL path makes both JSON_EXTRACT calls return SQL NULL); contrasts JSON null vs SQL NULL.",
+  "steps": [
+   {
+    "sql": "SET @sub = -1, @je1 = 'init', @je2 = 'init'"
+   },
+   {
+    "sql": "SELECT (SELECT 1 LIMIT 1 OFFSET 1) INTO @sub"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"x\":42,\"y\":null}', IF(@sub IS NULL, NULL, '$.x')), JSON_EXTRACT('{\"x\":42,\"y\":null}', '$.y', IF(@sub IS NULL, NULL, '$.x')) INTO @je1, @je2"
+   },
+   {
+    "sql": "SELECT @sub, @je1, @je1 IS NULL, @je2, @je2 IS NULL"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(NULL, '$.x') IS NULL, JSON_EXTRACT('{\"y\":null}', '$.y') IS NULL, JSON_EXTRACT('{\"y\":null}', '$.y') = CAST('null' AS JSON)"
+   }
+  ]
+ },
+ {
+  "name": "json_extract_null_path_from_lpad_rpad_empty_pad_and_into",
+  "service": "mysql",
+  "expect": "LPAD('ab',5,'') returns '' in 8.0.46/8.4.13 (causing JSON_EXTRACT('{\"a\":1}', @lp) to fail with 3143 invalid path and keep @ex='init') vs NULL in 9.7.4 (making JSON_EXTRACT return NULL and set @ex=NULL); also tests truncation len < length.",
+  "steps": [
+   {
+    "sql": "SET @lp = 'init', @rp = 'init', @ex = 'init'"
+   },
+   {
+    "sql": "SELECT LPAD('ab', 5, ''), RPAD('ab', 5, '') INTO @lp, @rp"
+   },
+   {
+    "sql": "SELECT @lp, @lp IS NULL, @rp, @rp IS NULL"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"a\":1}', @lp) INTO @ex"
+   },
+   {
+    "sql": "SELECT @ex, @ex IS NULL"
+   },
+   {
+    "sql": "SELECT LPAD('abcdef', 3, ''), RPAD('abcdef', 3, '')"
+   }
+  ]
+ },
+ {
+  "name": "json_extract_null_with_md5_and_vector_into",
+  "service": "mysql",
+  "expect": "8.0.46 and 8.4.13 evaluate MD5(NULL)->NULL so JSON_EXTRACT sets @j1=NULL while VECTOR functions fail with 1305; 9.7.4 fails MD5(NULL) with 1305 (keeping @j1='init') while STRING_TO_VECTOR/VECTOR_DIM/VECTOR_TO_STRING populate @vd=3 and @vs.",
+  "steps": [
+   {
+    "sql": "SET @j1 = 'init', @vd = -1, @vs = 'init'"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"a\":1}', MD5(NULL)) INTO @j1"
+   },
+   {
+    "sql": "SELECT VECTOR_DIM(STRING_TO_VECTOR('[1.5, 2.5, 3.5]')), VECTOR_TO_STRING(STRING_TO_VECTOR('[1.5, 2.5, 3.5]')) INTO @vd, @vs"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(NULL, '$.a'), JSON_EXTRACT('{\"a\":[1,2]}', '$.a[0]', NULL)"
+   },
+   {
+    "sql": "SELECT @j1, @j1 IS NULL, @vd, @vs"
+   }
+  ]
+ },
+ {
+  "name": "select_into_union_sql_calc_found_rows_and_create_view_if_not_exists",
+  "service": "mysql",
+  "expect": "CREATE VIEW IF NOT EXISTS fails with 1064 in 8.0.46/8.4.13 (absent from information_schema.TABLES) but creates VIEW v_nums in 9.7.4; also probes SQL_CALC_FOUND_ROWS/FOUND_ROWS deprecation warnings (1287) with SELECT INTO and UNION ORDER BY LIMIT INTO.",
+  "steps": [
+   {
+    "sql": "CREATE TABLE nums (n INT PRIMARY KEY)"
+   },
+   {
+    "sql": "INSERT INTO nums (n) VALUES (%s)",
+    "params": [
+     1
+    ]
+   },
+   {
+    "sql": "INSERT INTO nums (n) VALUES (%s)",
+    "params": [
+     2
+    ]
+   },
+   {
+    "sql": "INSERT INTO nums (n) VALUES (%s)",
+    "params": [
+     3
+    ]
+   },
+   {
+    "sql": "CREATE VIEW IF NOT EXISTS v_nums AS SELECT n FROM nums"
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS n FROM nums ORDER BY n LIMIT 1 INTO @first_n"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS() INTO @total_n"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "(SELECT n FROM nums WHERE n = 1) UNION (SELECT n FROM nums WHERE n = 3) ORDER BY n DESC LIMIT 1 INTO @max_n"
+   },
+   {
+    "sql": "SELECT @first_n, @total_n, @max_n"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "deprecation_warnings_ddl_dml_and_interpret_utf8_columns",
+  "service": "mysql",
+  "expect": "All versions emit 1681/1287 warnings for INT(5) ZEROFILL, FLOAT(7,2), VALUES() in ON DUPLICATE KEY UPDATE, && and ||, while INTERPRET_UTF8_AS_UTF8MB4 fails (1231) in 8.0.46/8.4.13 leaving label as utf8mb3 vs succeeding in 9.7.4 resolving label to utf8mb4.",
+  "steps": [
+   {
+    "sql": "SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION,INTERPRET_UTF8_AS_UTF8MB4'"
+   },
+   {
+    "sql": "CREATE TABLE legacy (id INT(5) UNSIGNED ZEROFILL PRIMARY KEY, rate FLOAT(7,2), label VARCHAR(20) CHARACTER SET utf8)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "INSERT INTO legacy (id, rate, label) VALUES (%s, %s, %s)",
+    "params": [
+     1,
+     1.5,
+     "a"
+    ]
+   },
+   {
+    "sql": "INSERT INTO legacy (id, rate, label) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE rate = VALUES(rate) + 1",
+    "params": [
+     1,
+     2.0,
+     "b"
+    ]
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT (1 && 1), (0 || 1) INTO @b1, @b2"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   },
+   {
+    "sql": "SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, CHARACTER_SET_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'legacy' ORDER BY ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT @b1, @b2"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "composite_fk_on_update_cascade_auto_index_and_sql_layer_order",
+  "service": "mysql",
+  "expect": "Composite FK auto-creates multi-column index fk_comp and cascades parent UPDATE across all versions, but UPDATE on child violating both FK(pa,pb) and UNIQUE(uq) raises 1062 in 8.0.46/8.4.13 (InnoDB) vs 1452 in 9.7.4 (SQL-layer FK check before unique).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE parent (a INT NOT NULL, b INT NOT NULL, PRIMARY KEY (a, b))"
+   },
+   {
+    "sql": "CREATE TABLE child (id INT PRIMARY KEY, pa INT NOT NULL, pb INT NOT NULL, uq VARCHAR(10) UNIQUE, CONSTRAINT fk_comp FOREIGN KEY (pa, pb) REFERENCES parent (a, b) ON DELETE RESTRICT ON UPDATE CASCADE)"
+   },
+   {
+    "sql": "SHOW INDEX FROM child"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, COLUMN_NAME, ORDINAL_POSITION, POSITION_IN_UNIQUE_CONSTRAINT, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'child' ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION"
+   },
+   {
+    "sql": "SELECT CONSTRAINT_NAME, UNIQUE_CONSTRAINT_NAME, UPDATE_RULE, DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY CONSTRAINT_NAME"
+   },
+   {
+    "sql": "INSERT INTO parent (a, b) VALUES (%s, %s)",
+    "params": [
+     1,
+     10
+    ]
+   },
+   {
+    "sql": "INSERT INTO parent (a, b) VALUES (%s, %s)",
+    "params": [
+     2,
+     20
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (id, pa, pb, uq) VALUES (%s, %s, %s, %s)",
+    "params": [
+     1,
+     1,
+     10,
+     "u1"
+    ]
+   },
+   {
+    "sql": "INSERT INTO child (id, pa, pb, uq) VALUES (%s, %s, %s, %s)",
+    "params": [
+     2,
+     2,
+     20,
+     "u2"
+    ]
+   },
+   {
+    "sql": "UPDATE parent SET b = 11 WHERE a = 1"
+   },
+   {
+    "sql": "UPDATE child SET pa = 9, pb = 99, uq = 'u2' WHERE id = 1"
+   },
+   {
+    "sql": "SELECT id, pa, pb, uq FROM child ORDER BY id"
+   },
+   {
+    "rollback": true
+   }
+  ]
+ },
+ {
+  "name": "fk_auto_index_and_info_schema_three_way_combo",
+  "service": "mysql",
+  "expect": "Full 3-way split in TABLE_CONSTRAINTS, SHOW INDEX, SELECT INTO and JSON_EXTRACT: 8.0.46 creates c_nonstd FK (no c_inline FK, @ejv error 1193 -> NULL,1,NULL); 8.4.13 has 0 FKs (@ejv=1 -> 1,0,1); 9.7.4 creates c_inline FK+index (@ejv=2 -> 1,1,2).",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, code INT NOT NULL, KEY idx_code (code))"
+   },
+   {
+    "sql": "CREATE TABLE c_inline (id INT PRIMARY KEY, pid INT REFERENCES p (id))"
+   },
+   {
+    "sql": "CREATE TABLE c_nonstd (id INT PRIMARY KEY, pcode INT, FOREIGN KEY (pcode) REFERENCES p (code))"
+   },
+   {
+    "sql": "SHOW INDEX FROM c_inline"
+   },
+   {
+    "sql": "SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME"
+   },
+   {
+    "sql": "SELECT COUNT(*) INTO @fk_cnt FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE()"
+   },
+   {
+    "sql": "SET @ejv = NULL"
+   },
+   {
+    "sql": "SELECT @@explain_json_format_version INTO @ejv"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"v\":1}', IF(@ejv IS NULL, NULL, '$.v')), @fk_cnt, @ejv"
+   }
+  ]
+ }
+]
