@@ -24,6 +24,10 @@ All notable changes to this project are documented here. The format is based on
 - The index a foreign key makes for itself is named after its column when the constraint has no name (was
   `t_ibfk_1`), sits where the foreign key is defined, and SHOW CREATE TABLE lists the constraints by name (recorded).
 - `SELECT 5 INTO @v` failed with a wrong error 1146.
+- From the Gemini review of the diff, each checked (recorded where MySQL answers): `sql_mode = 'ANSI'` expands as
+  MySQL does; `lower_case_table_names` is read-only (1238) and `max_allowed_packet` only `SET GLOBAL` (1621);
+  `JSON_EXTRACT` with a NULL path is NULL (it raised); `FROM DUAL` inside a string literal is left alone; `SET` with
+  an escaped quote in a string. The planted claim (several rows into `SELECT ... INTO` take the first) was rejected.
 - docs/limits.md listed features that 0.3.0 simulates (generated columns, EXCEPT/INTERSECT, RANGE INTERVAL frames,
   ALL/ANY, multi-table RENAME); CHANGELOG had two "Fixed" sections in 0.3.0 and no compare links after 0.2.0.
 - From the 0.3.0 held-out file, each from its recording of MySQL 8.0, 8.4 and 9.7:

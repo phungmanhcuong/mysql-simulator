@@ -136,5 +136,38 @@
     "sql": "SELECT @c + 1"
    }
   ]
+ },
+ {
+  "name": "r4_checks",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"a\":1}', '$.a', NULL)"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(NULL, '$.a')"
+   },
+   {
+    "sql": "SET sql_mode = 'ANSI'"
+   },
+   {
+    "sql": "SELECT @@sql_mode"
+   },
+   {
+    "sql": "SET sql_mode = 'ansi_quotes,strict_trans_tables'"
+   },
+   {
+    "sql": "SELECT @@sql_mode"
+   },
+   {
+    "sql": "SET lower_case_table_names = 1"
+   },
+   {
+    "sql": "SET SESSION max_allowed_packet = 1024"
+   },
+   {
+    "sql": "SELECT @@max_allowed_packet"
+   }
+  ]
  }
 ]

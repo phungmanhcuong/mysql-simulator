@@ -766,10 +766,15 @@ class Database:
         if re.match(r"(?is)(NAMES|CHARACTER\s+SET|CHARSET)\b", body) or re.match(r"(?is)((GLOBAL|SESSION)\s+)?TRANSACTION\b", body):
             return NO_TX
         later = []
-        parts, depth, quote, start = [], 0, None, 0      # commas outside quotes and parentheses separate assignments
-        for i, ch in enumerate(body):
+        parts, depth, quote, start, escaped = [], 0, None, 0, False   # commas outside quotes and parentheses separate
+        for i, ch in enumerate(body):                                  # assignments
             if quote:
-                quote = None if ch == quote else quote
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                else:
+                    quote = None if ch == quote else quote
             elif ch in "'\"`":
                 quote = ch
             elif ch == "(":
@@ -793,6 +798,10 @@ class Database:
                 continue
             if name.lower() not in SYSTEM_VARIABLES:
                 raise errors.make(1193, f"Unknown system variable '{name}'")
+            if name.lower() in catalog.READ_ONLY:
+                raise errors.make(1238, f"Variable '{name}' is a read only variable")
+            if name.lower() in catalog.GLOBAL_ONLY and "GLOBAL" not in prefix.upper():
+                raise errors.make(1621, f"SESSION variable '{name}' is read-only. Use SET GLOBAL to assign the value")
             self.sysvars[name.lower()] = catalog.sql_mode(evaluated) if name.lower() == "sql_mode" else evaluated
             if name.lower() == "foreign_key_checks":
                 self._sync_fk_pragma()

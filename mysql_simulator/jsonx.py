@@ -126,7 +126,7 @@ def install(db, fn):
     fn("my_json_steps", 1, lambda text: None if text is None else json.dumps(path_of(text)))
 
     def extract_many(doc, *steps):
-        if doc is None:
+        if doc is None or any(x is None for x in steps):     # any NULL argument gives NULL (recorded)
             return None
         root = loads(doc)
         found = []

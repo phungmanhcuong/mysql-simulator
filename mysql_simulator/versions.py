@@ -145,7 +145,8 @@ def gate(text: str, major: tuple, db: str):
 
 def rewrite(text: str, major: tuple) -> str:
     """Forms each version reads differently, written the way the engine below reads them."""
-    text = re.sub(r"(?i)\s+FROM\s+DUAL\b", "", text)          # FROM DUAL: no table (before the table-less rules)
+    text = "".join(piece if piece[:1] in ("'", '"', "`") else re.sub(r"(?i)\s+FROM\s+DUAL\b", "", piece)
+                   for piece in re.split(r"('(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`)", text))   # not in quotes          # FROM DUAL: no table (before the table-less rules)
     words = outside(text)
     out, pos = [], 0
     edits = []

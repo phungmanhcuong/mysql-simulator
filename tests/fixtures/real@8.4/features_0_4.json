@@ -716,5 +716,91 @@
     ]
    }
   ]
+ },
+ {
+  "name": "r4_checks",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT('{\"a\":1}', '$.a', NULL)"
+    ],
+    "rows": [
+     [
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT(NULL, '$.a')"
+    ],
+    "rows": [
+     [
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@sql_mode"
+    ],
+    "rows": [
+     [
+      "REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ONLY_FULL_GROUP_BY,ANSI"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@sql_mode"
+    ],
+    "rows": [
+     [
+      "ANSI_QUOTES,STRICT_TRANS_TABLES"
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1238,
+    "kind": "OperationalError",
+    "message": "(1238, \"Variable 'lower_case_table_names' is a read only variable\")"
+   },
+   {
+    "ok": false,
+    "code": 1621,
+    "kind": "OperationalError",
+    "message": "(1621, \"SESSION variable 'max_allowed_packet' is read-only. Use SET GLOBAL to assign the value\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@max_allowed_packet"
+    ],
+    "rows": [
+     [
+      67108864
+     ]
+    ]
+   }
+  ]
  }
 ]
