@@ -197,9 +197,9 @@ def install(db, fn, state, to_stamp, fold):
     fn("regexp_replace", 3, regexp_replace)
     fn("regexp_substr", 2, regexp_substr)
     fn("my_format", 2, number_format)
-    fn("md5", 1, lambda v: None if v is None else hashlib.md5(str(v).encode()).hexdigest())
-    fn("sha1", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode()).hexdigest())
-    fn("sha", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode()).hexdigest())
+    fn("md5", 1, lambda v: None if v is None else hashlib.md5(str(v).encode(), usedforsecurity=False).hexdigest())
+    fn("sha1", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode(), usedforsecurity=False).hexdigest())
+    fn("sha", 1, lambda v: None if v is None else hashlib.sha1(str(v).encode(), usedforsecurity=False).hexdigest())
     def sha2(v, bits):
         if v is None or bits is None:
             return None

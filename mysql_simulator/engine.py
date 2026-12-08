@@ -1089,7 +1089,7 @@ class Database:
                         raise errors.make(3819, f"Check constraint '{m.group(1)}' is violated.") from None
                     if "UNIQUE constraint failed" in msg:
                         raise errors.make(1062, "Duplicate entry for key") from None
-                    column = (re.search(r"(?:long|range|type:\w+):(\w+)|\.(\w+)$", msg) or [None, "", ""])
+                    column = (re.search(r"(?:(?:long|range|type:\w+):(\w+))|(?:\.(\w+)$)", msg) or [None, "", ""])
                     if "NOT NULL constraint failed" in msg and not renamed:
                         raise errors.make(1138, "Invalid use of NULL value") from None
                     if "CHECK constraint failed: range:" in msg:
@@ -1923,7 +1923,7 @@ class Database:
             text = re.sub(r"\(\d+\)", "", str(getattr(col, "sqltype", "") or "")).lower().replace("integer", "int")
             text = text.replace(" zerofill", "")
             if col.kind in (TEXT,):
-                return ("text",)
+                return ("text", "")          # every text type matches every other: the type name does not count
             return (col.kind, text)
         for n, (child, target, refs) in enumerate(meta.get("fk_defs") or [], 1):
             parent_cols = cols if target == table else self.schema.get(target, {})

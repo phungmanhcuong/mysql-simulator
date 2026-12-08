@@ -26,7 +26,7 @@ def dumps(o) -> str:
     if o is False:
         return "false"
     if isinstance(o, float):
-        return repr(o) if o != int(o) or abs(o) >= 1e15 else repr(o)
+        return repr(o)
     if isinstance(o, int):
         return str(o)
     if isinstance(o, str):
