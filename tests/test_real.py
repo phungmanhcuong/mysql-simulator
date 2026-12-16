@@ -1,9 +1,14 @@
-"""Every scenario is replayed on the simulator and compared with what a real MySQL 8.0 server answered."""
+"""Every recorded scenario is replayed on the simulator and compared with what a real MySQL server answered.
+
+Written as stories (mockkit): Given / When / Then."""
 import copy
 
 import pytest
 import sqllab
 from conftest import load, replay, scenario_files
+from mockkit.story import feature
+
+pytestmark = feature("Agreement with real MySQL")
 
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
 FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "more_0_2.json": 0.8, "gemini_r2a.json": 0.75,
@@ -27,37 +32,53 @@ VERSION_FLOORS = {("8.0", "holdout_r5.json"): 0.53, ("8.4", "holdout_r5.json"): 
 
 
 @pytest.mark.parametrize("version,name", scenario_files())
-def test_scenarios_agree_with_the_real_server(version, name):
+def test_scenarios_agree_with_the_real_server(story, version, name):
+    """The simulator answers the recorded scenarios as the real MySQL server did."""
+    story.given(f"the scenarios of {name}, as a real MySQL {version} server answered them")
     real = load(f"real@{version}", name)
     scenarios = {s["name"]: s for s in load("scenarios", name)}
-    rows = [sqllab.compare(scenarios[r["name"]], r, replay(scenarios[r["name"]], version)) for r in real]
+
+    with story.when(f"each scenario is replayed on a fresh MySQL {version} simulator") as replayed:
+        replayed.value = [sqllab.compare(scenarios[r["name"]], r, replay(scenarios[r["name"]], version)) for r in real]
+
+    rows = replayed.value
     failing = [r["name"] for r in rows if not r["agrees"]]
-    share = 1 - len(failing) / len(rows)
     floor = VERSION_FLOORS.get((version, name), FLOORS.get(name, 0.0))
-    assert share >= floor, f"MySQL {version}: {len(failing)} of {len(rows)} scenarios differ from the real server: {failing[:8]}"
-    steps = [s for r in rows for s in r["steps"]]
-    floor = {"fixes_0_2_1.json": 0.9}.get(name, 0.85 if name.startswith("holdout") else 0.9)   # measured
+    with story.then(f"at least {floor:.0%} of the scenarios agree with the real server"):
+        share = 1 - len(failing) / len(rows)
+        assert share >= floor, f"MySQL {version}: {len(failing)} of {len(rows)} scenarios differ: {failing[:8]}"
     if not name.startswith("p4_"):
-        assert sum(s["outcome"] for s in steps) / len(steps) >= floor
+        steps = [s for r in rows for s in r["steps"]]
+        least = {"fixes_0_2_1.json": 0.9}.get(name, 0.85 if name.startswith("holdout") else 0.9)   # measured
+        with story.then(f"at least {least:.0%} of the statements end the same way (result or error)"):
+            assert sum(s["outcome"] for s in steps) / len(steps) >= least
 
 
-def test_the_comparison_can_fail():
-    """A recording with one changed value, row count or error code is reported as a difference."""
+def test_the_comparison_can_fail(story):
+    """The comparison is not blind: one changed value, row count or error code is reported as a difference."""
+    story.given("the base recordings of a real MySQL 8.0 server")
     real = load("real@8.0", "base.json")
     scenarios = {s["name"]: s for s in load("scenarios", "base.json")}
-    total = caught = 0
-    for r in real:
-        for i, step in enumerate(r["steps"]):
-            changed = copy.deepcopy(r)
-            target = changed["steps"][i]
-            if not target["ok"]:
-                target["code"] = "00000"
-            elif target.get("rows"):
-                target["rows"][0][0] = "changed"
-            elif "tx" not in target and "rows" not in target and sqllab.re.match(r"\\s*(insert|update|delete)", scenarios[r["name"]]["steps"][i].get("sql", ""), sqllab.re.I):
-                target["rowcount"] = 999
-            else:
-                continue
-            total += 1
-            caught += not sqllab.compare(scenarios[r["name"]], r, changed)["agrees"]
-    assert total > 80 and caught == total
+
+    with story.when("each recorded statement is changed in turn and compared with the original") as compared:
+        total = caught = 0
+        for r in real:
+            for i, step in enumerate(r["steps"]):
+                changed = copy.deepcopy(r)
+                target = changed["steps"][i]
+                if not target["ok"]:
+                    target["code"] = "00000"
+                elif target.get("rows"):
+                    target["rows"][0][0] = "changed"
+                elif "tx" not in target and "rows" not in target and sqllab.re.match(
+                        r"\\s*(insert|update|delete)", scenarios[r["name"]]["steps"][i].get("sql", ""), sqllab.re.I):
+                    target["rowcount"] = 999
+                else:
+                    continue
+                total += 1
+                caught += not sqllab.compare(scenarios[r["name"]], r, changed)["agrees"]
+        compared.value = (total, caught)
+
+    with story.then("every change is caught, over more than 80 changes"):
+        total, caught = compared.value
+        assert total > 80 and caught == total

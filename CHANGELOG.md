@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-16
+
+### Fixed
+- A string in a logical operator (`'x' || 1`, `'x' AND 0`) warns 1292 "Truncated incorrect DOUBLE value" with
+  SQLite 3.53 too: SQLite 3.53 skips a side it does not need, so the value is now converted when the statement is
+  translated (`fixes_0_2_1.json` failed 3 tests on SQLite 3.53.1).
+- The README installed v0.4.0; it now pins the current tag.
+
+### Changed
+- Every test is a Given / When / Then story (mockkit's `story` fixture); new usage stories follow the README:
+  a connection without a server, duplicate keys, rollback, versions, the pytest fixtures, standing in for PyMySQL.
+  [docs/stories.md](docs/stories.md) is the same tests as a document.
+
 ## [0.4.1] - 2026-12-07
 
 ### Fixed

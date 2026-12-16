@@ -2592,7 +2592,14 @@ class Database:
                 for key in ("this", "expression"):
                     side = node.args.get(key)
                     if isinstance(side, exp.Literal) and side.is_string:
-                        node.set(key, call("my_num", side))
+                        # a constant: converted here, not by my_num at run time, because SQLite 3.53 skips a side
+                        # it does not need ('x' OR 1) while MySQL still reads it and warns
+                        text = side.this
+                        if not functions.NUMBER.fullmatch(text.rstrip()):
+                            note = ("Warning", 1292, f"Truncated incorrect DOUBLE value: '{text}'")
+                            if note not in self.warnings:
+                                self.warnings.append(note)
+                        node.set(key, exp.Literal.number(functions.num(text)))
             if isinstance(node, (exp.Add, exp.Sub, exp.Mul)):
                 for key in ("this", "expression"):
                     side = node.args[key]

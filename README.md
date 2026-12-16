@@ -38,7 +38,7 @@ Every behaviour in the test suite was recorded from a real MySQL 8.0 server.
 ## Installation
 
 ```bash
-pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator@v0.4.0"
+pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator@v0.4.2"
 ```
 
 Python 3.10+. One dependency: `sqlglot`.
@@ -144,6 +144,7 @@ Held-out scenarios (40 scenarios, 412 statements; the engine was frozen before t
 | [Comparison](docs/comparison.md) | Agreement with real MySQL, per scenario file, first run and now |
 | [Real findings](docs/real-findings.md) | Behaviours of real MySQL the recordings showed |
 | [Versions](docs/versions.md) | What changes between MySQL 8.0, 8.4 and 9.7, and how each is checked |
+| [Stories](docs/stories.md) | Every test, as Given / When / Then: what the simulator is checked to do |
 | [Limits](docs/limits.md) | What is not simulated or only approximate |
 | [Related projects](docs/related.md) | go-mysql-server, mysql-mimic and real servers in containers, and what was learned from them |
 
