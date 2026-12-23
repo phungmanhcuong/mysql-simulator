@@ -1,0 +1,1916 @@
+[
+ {
+  "name": "everyday_00",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "JSON_OBJECT('a',p,'u',u)"
+    ],
+    "rows": [
+     [
+      "{\"a\": 10.50, \"u\": 5}"
+     ],
+     [
+      "{\"a\": 9.00, \"u\": 18446744073709551615}"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_01",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_ARRAYAGG(p)"
+    ],
+    "rows": [
+     [
+      "[10.50, 9.00]"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_02",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_ARRAY(p,u)"
+    ],
+    "rows": [
+     [
+      "[10.50, 5]"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_03",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_OBJECTAGG(a,p)"
+    ],
+    "rows": [
+     [
+      "{\"1\": 10.50, \"2\": 9.00}"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_04",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p=s",
+     "s=p"
+    ],
+    "rows": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_05",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_06",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_07",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_08",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_09",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_10",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_11",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "p",
+     "a"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.50"
+      },
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_12",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_13",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      {
+       "$dec": "10.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_14",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p",
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "9.00"
+      },
+      1
+     ],
+     [
+      {
+       "$dec": "10.50"
+      },
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_15",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "ROW_NUMBER() OVER (ORDER BY p)",
+     "RANK() OVER (PARTITION BY p ORDER BY u)"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_16",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "FIRST_VALUE(p) OVER (ORDER BY p)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      {
+       "$dec": "9.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_17",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "MAX(p) OVER ()",
+     "LEAD(u) OVER (ORDER BY a)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.50"
+      },
+      18446744073709551615
+     ],
+     [
+      {
+       "$dec": "10.50"
+      },
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_18",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p DIV 2",
+     "p % 4",
+     "-p",
+     "ABS(-p)",
+     "p/0"
+    ],
+    "rows": [
+     [
+      5,
+      {
+       "$dec": "2.50"
+      },
+      {
+       "$dec": "-10.50"
+      },
+      {
+       "$dec": "10.50"
+      },
+      null
+     ],
+     [
+      4,
+      {
+       "$dec": "1.00"
+      },
+      {
+       "$dec": "-9.00"
+      },
+      {
+       "$dec": "9.00"
+      },
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_19",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONVERT(p, CHAR)",
+     "CONVERT(u, SIGNED)",
+     "CAST(p AS DECIMAL(10,1))",
+     "CAST(p AS UNSIGNED)"
+    ],
+    "rows": [
+     [
+      "10.50",
+      5,
+      {
+       "$dec": "10.5"
+      },
+      11
+     ],
+     [
+      "9.00",
+      -1,
+      {
+       "$dec": "9.0"
+      },
+      9
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_20",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "IFNULL(NULL,p)",
+     "COALESCE(NULL,p,1)",
+     "NULLIF(p,9)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "10.50"
+      }
+     ],
+     [
+      {
+       "$dec": "9.00"
+      },
+      {
+       "$dec": "9.00"
+      },
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_21",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "ROUND(p)",
+     "ROUND(p,1)",
+     "CEIL(p)",
+     "FLOOR(p)",
+     "TRUNCATE(p,1)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "11"
+      },
+      {
+       "$dec": "10.5"
+      },
+      11,
+      10,
+      {
+       "$dec": "10.5"
+      }
+     ],
+     [
+      {
+       "$dec": "9"
+      },
+      {
+       "$dec": "9.0"
+      },
+      9,
+      9,
+      {
+       "$dec": "9.0"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_22",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p*1.1",
+     "p+a",
+     "a*p",
+     "p-0.005"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "11.550"
+      },
+      {
+       "$dec": "11.50"
+      },
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "10.495"
+      }
+     ],
+     [
+      {
+       "$dec": "9.900"
+      },
+      {
+       "$dec": "11.00"
+      },
+      {
+       "$dec": "18.00"
+      },
+      {
+       "$dec": "8.995"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_23",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CONCAT_WS('-',a,p,u)"
+    ],
+    "rows": [
+     [
+      "1-10.50-5"
+     ],
+     [
+      "2-9.00-18446744073709551615"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_24",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "SUM(p*u)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "52.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_25",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "SUM(IF(a=1,p,0))",
+     "SUM(CASE WHEN a=1 THEN p ELSE 0 END)",
+     "AVG(u)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "9223372036854775810.0000"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_26",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "CASE WHEN p>10 THEN 'big' ELSE 'small' END"
+    ],
+    "rows": [
+     [
+      "big"
+     ],
+     [
+      "small"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_27",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      {
+       "$dec": "10.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_28",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "EXISTS(SELECT 1 FROM t WHERE p=9)",
+     "(SELECT MAX(p) FROM t) - p"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "0.00"
+      }
+     ],
+     [
+      1,
+      {
+       "$dec": "1.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_30",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "IF(p, 'y','n')",
+     "IF(p IS NULL,1,2)",
+     "p AND 1",
+     "!p"
+    ],
+    "rows": [
+     [
+      "y",
+      2,
+      1,
+      0
+     ],
+     [
+      "y",
+      2,
+      1,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_31",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "VAR_POP(p)",
+     "STD(p)"
+    ],
+    "rows": [
+     [
+      {
+       "$float": 0.5625
+      },
+      {
+       "$float": 0.75
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_32",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "INTERVAL(p, 1, 20)",
+     "ELT(2,'a',p)",
+     "FIELD(p, 9, 10.5)",
+     "HEX(u)",
+     "CONV(u,10,16)"
+    ],
+    "rows": [
+     [
+      1,
+      "10.50",
+      2,
+      "5",
+      "5"
+     ],
+     [
+      1,
+      "9.00",
+      1,
+      "FFFFFFFFFFFFFFFF",
+      "FFFFFFFFFFFFFFFF"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_33",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "MD5(p)",
+     "LENGTH(p)",
+     "CHAR_LENGTH(p)"
+    ],
+    "rows": [
+     [
+      "1c515e70ce24e56a29cf57a6219a4d6e",
+      5,
+      5
+     ],
+     [
+      "ce0c3667036a4e91bb1b277562b58c4a",
+      4,
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_34",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u & 1",
+     "u | 0",
+     "u >> 1",
+     "u ^ 1"
+    ],
+    "rows": [
+     [
+      1,
+      5,
+      2,
+      4
+     ],
+     [
+      1,
+      18446744073709551615,
+      9223372036854775807,
+      18446744073709551614
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_35",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "BIT_OR(u)",
+     "BIT_AND(u)",
+     "BIT_XOR(u)"
+    ],
+    "rows": [
+     [
+      18446744073709551615,
+      5,
+      18446744073709551610
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_36",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1.00"
+      }
+     ],
+     [
+      {
+       "$dec": "1.50"
+      }
+     ],
+     [
+      {
+       "$dec": "2.25"
+      }
+     ],
+     [
+      {
+       "$dec": "3.38"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_37",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "21.00"
+      }
+     ],
+     [
+      {
+       "$dec": "9.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_38",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_39",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p",
+     "u"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "11.50"
+      },
+      6
+     ],
+     [
+      {
+       "$dec": "9.00"
+      },
+      18446744073709551615
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_42",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 4,
+    "columns": [
+     "Field",
+     "Type",
+     "Null",
+     "Key",
+     "Default",
+     "Extra"
+    ],
+    "rows": [
+     [
+      "a",
+      "int",
+      "NO",
+      "PRI",
+      null,
+      ""
+     ],
+     [
+      "p",
+      "decimal(18,2)",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "u",
+      "bigint unsigned",
+      "YES",
+      "",
+      null,
+      ""
+     ],
+     [
+      "s",
+      "varchar(20)",
+      "YES",
+      "",
+      null,
+      ""
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_43",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "s"
+    ],
+    "rows": [
+     [
+      "10.50"
+     ],
+     [
+      "9.00"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_44",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$float": 10.5
+      }
+     ],
+     [
+      {
+       "$float": 9.0
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_45",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.5"
+      }
+     ],
+     [
+      {
+       "$dec": "9.0"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_46",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'u' at row 2\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u"
+    ],
+    "rows": [
+     [
+      5
+     ],
+     [
+      18446744073709551615
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_47",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p",
+     "u"
+    ],
+    "rows": [
+     [
+      "10.50",
+      "5"
+     ],
+     [
+      "9.00",
+      "18446744073709551615"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_48",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "g",
+     "g+1"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "21.00"
+      },
+      {
+       "$dec": "22.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_49",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "g",
+     "g+1"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "21.00"
+      },
+      {
+       "$dec": "22.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_50",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_51",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 3819,
+    "kind": "OperationalError",
+    "message": "(3819, \"Check constraint 'd_chk_1' is violated.\")"
+   }
+  ]
+ },
+ {
+  "name": "everyday_52",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "q"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "0.000"
+      }
+     ],
+     [
+      {
+       "$dec": "0.000"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "everyday_53",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p",
+     "u"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1000.00"
+      },
+      7
+     ],
+     [
+      {
+       "$dec": "-0.01"
+      },
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "narrow_0",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "FIRST_VALUE(d) OVER (ORDER BY d)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "0.00"
+      }
+     ],
+     [
+      {
+       "$dec": "0.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "narrow_1",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "SUM(d) OVER (ORDER BY a)",
+     "AVG(d) OVER ()"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "5.250000"
+      }
+     ],
+     [
+      {
+       "$dec": "10.50"
+      },
+      {
+       "$dec": "5.250000"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "narrow_2",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "IF(d,1,2)",
+     "CASE WHEN d THEN 1 ELSE 2 END"
+    ],
+    "rows": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "narrow_3",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_OBJECT('a', d)"
+    ],
+    "rows": [
+     [
+      "{\"a\": 10.50}"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "narrow_4",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "0.00"
+      }
+     ],
+     [
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      {
+       "$dec": "10.50"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+]

@@ -37,7 +37,7 @@ those places are below.
 | `REFERENCES p` without columns | 1239 | the primary key of `p` |
 | A row that breaks a foreign key and a unique key | 1062 | 1452 (NOT NULL and CHECK still come first) |
 | An INSERT that breaks a foreign key | takes an AUTO_INCREMENT value | takes none |
-| REPLACE of a parent row | children cascade as SQLite does | children are kept (not simulated, see limits) |
+| REPLACE of a parent row that children point to | 1451 | allowed when the new row has the same key |
 | `MD5()`, `SHA1()`, `SHA()` | functions | 1305; 3763 inside a generated column |
 | `VECTOR(n)`, `STRING_TO_VECTOR`, `VECTOR_TO_STRING`, `VECTOR_DIM` | 1064 / 1305 | allowed (1406 beyond n numbers, 6138 for bad text, 6134 as a key) |
 | `CREATE VIEW IF NOT EXISTS` | 1064 | allowed (note 1050 when it exists) |

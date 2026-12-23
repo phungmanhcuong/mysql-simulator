@@ -16,7 +16,11 @@ FLOORS = {"base.json": 0.92, "gemini_r1.json": 0.9, "features_0_2.json": 0.9, "m
           # the held-out file of 0.1.0 was corrected for 0.2.0; the one of 0.2.0 was scored once with the engine frozen:
           # its misses are listed in docs/limits.md, not fixed
           "holdout_a.json": 0.9, "holdout_b.json": 0.9,
-          "fixes_0_2_1.json": 0.85}
+          "fixes_0_2_1.json": 0.85,
+          # 0.5.0: its features, how number types mix, everyday SQL on DECIMAL(18,2) and BIGINT UNSIGNED columns, and the
+          # entries of docs/limits.md that a run on the three servers showed to be closed
+          "features_0_5.json": 1.0, "mixing_0_5.json": 1.0, "everyday_0_5.json": 0.98, "limits_closed.json": 1.0,
+          "second_0_5.json": 0.68}      # written after the features; 4 of 16 on its first run, 12 now (11 before Python 3.12)
 # the file of what differs between the versions (0.3.0): the binary log position and a window function over ROLLUP
 # are not simulated; on 9.7 REPLACE does not cascade to child rows, which SQLite does
 VERSION_FLOORS = {("8.0", "holdout_r5.json"): 0.53, ("8.4", "holdout_r5.json"): 0.6, ("9.7", "holdout_r5.json"): 0.5,
