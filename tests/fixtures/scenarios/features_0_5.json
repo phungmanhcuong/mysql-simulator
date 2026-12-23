@@ -1,0 +1,446 @@
+[
+ {
+  "name": "unsigned_columns",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id INT PRIMARY KEY, v BIGINT UNSIGNED, w INT UNSIGNED)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (1,18446744073709551615,4294967295),(2,9223372036854775808,0),(3,5,7),(4,NULL,NULL)"
+   },
+   {
+    "sql": "SELECT * FROM u ORDER BY v"
+   },
+   {
+    "sql": "SELECT id FROM u WHERE v > 9223372036854775807 ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM u WHERE v = 18446744073709551615"
+   },
+   {
+    "sql": "SELECT MAX(v), MIN(v), COUNT(DISTINCT v) FROM u"
+   },
+   {
+    "sql": "SELECT SUM(v) FROM u"
+   },
+   {
+    "sql": "SELECT v, COUNT(*) FROM u GROUP BY v ORDER BY v DESC"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (5,18446744073709551616,1)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (5,-1,1)"
+   },
+   {
+    "sql": "SELECT a.id FROM u a JOIN u b ON a.v = b.v ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "unsigned_literals",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 18446744073709551615"
+   },
+   {
+    "sql": "SELECT 18446744073709551616"
+   },
+   {
+    "sql": "SELECT 9223372036854775808 + 1"
+   },
+   {
+    "sql": "SELECT CAST(-1 AS UNSIGNED)"
+   },
+   {
+    "sql": "SELECT CAST(18446744073709551615 AS SIGNED)"
+   },
+   {
+    "sql": "SELECT ~0, ~5, 5 & 3, 5 | 8, 5 ^ 1, 1 << 63, -1 & 255"
+   },
+   {
+    "sql": "SELECT CAST(18446744073709551615 AS CHAR)"
+   },
+   {
+    "sql": "SELECT CONCAT(18446744073709551615, 'x')"
+   }
+  ]
+ },
+ {
+  "name": "unsigned_arithmetic",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id INT PRIMARY KEY, v BIGINT UNSIGNED, w INT UNSIGNED)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (1,18446744073709551615,4294967295),(2,9223372036854775808,0),(3,5,7),(4,NULL,NULL)"
+   },
+   {
+    "sql": "SELECT v - 5, v + 5, v * 2 FROM u WHERE id = 3"
+   },
+   {
+    "sql": "SELECT v - 6 FROM u WHERE id = 3"
+   },
+   {
+    "sql": "SELECT w - 8 FROM u WHERE id = 3"
+   },
+   {
+    "sql": "SELECT v + 1 FROM u WHERE id = 1"
+   },
+   {
+    "sql": "SELECT v DIV 2, v % 10 FROM u ORDER BY id"
+   },
+   {
+    "sql": "SELECT v / 2 FROM u ORDER BY id"
+   },
+   {
+    "sql": "SELECT CAST(1 AS UNSIGNED) - 2"
+   },
+   {
+    "sql": "SELECT 9223372036854775807 + 1"
+   },
+   {
+    "sql": "UPDATE u SET v = v - 6 WHERE id = 3"
+   },
+   {
+    "sql": "SELECT v FROM u WHERE id = 3"
+   },
+   {
+    "sql": "SELECT v * 1.5 FROM u ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "decimal_literals",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 12345678901234567890123.45 + 1"
+   },
+   {
+    "sql": "SELECT 12345678901234567890 * 98765432109876543210"
+   },
+   {
+    "sql": "SELECT 12345678901234567890 / 7"
+   },
+   {
+    "sql": "SELECT ROUND(12345678901234567890.555,2), TRUNCATE(12345678901234567890.555,1)"
+   },
+   {
+    "sql": "SELECT -12345678901234567890.5"
+   },
+   {
+    "sql": "SELECT CEIL(12345678901234567890.1), FLOOR(12345678901234567890.9), ABS(-12345678901234567890.1)"
+   },
+   {
+    "sql": "SELECT 100000000000000000000 % 7"
+   },
+   {
+    "sql": "SELECT CAST('12345678901234567890.129' AS DECIMAL(30,2))"
+   },
+   {
+    "sql": "SELECT CONCAT(12345678901234567890.10,'x')"
+   }
+  ]
+ },
+ {
+  "name": "decimal_columns",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE d (id INT PRIMARY KEY, v DECIMAL(38,10))"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (1,1234567890123456789012345678.0123456789),(2,0.0000000001),(3,'-7.5'),(4,NULL)"
+   },
+   {
+    "sql": "SELECT v FROM d ORDER BY v"
+   },
+   {
+    "sql": "SELECT v*2, v+1, v/3 FROM d ORDER BY id"
+   },
+   {
+    "sql": "SELECT SUM(v), MAX(v), MIN(v), AVG(v) FROM d"
+   },
+   {
+    "sql": "SELECT id FROM d WHERE v = 1234567890123456789012345678.0123456789"
+   },
+   {
+    "sql": "SELECT id FROM d WHERE v > 0 ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM d WHERE v BETWEEN -8 AND 1 ORDER BY id"
+   },
+   {
+    "sql": "SELECT id FROM d WHERE v IN (-7.5, 3)"
+   },
+   {
+    "sql": "UPDATE d SET v = v + 0.5 WHERE id = 3"
+   },
+   {
+    "sql": "SELECT v FROM d WHERE id = 3"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (5, 100000000000000000000000000000)"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (6,'abc')"
+   },
+   {
+    "sql": "SELECT v, COUNT(*) FROM d GROUP BY v ORDER BY v DESC"
+   },
+   {
+    "sql": "SELECT IFNULL(v,0), COALESCE(v,1) FROM d ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "json_empty_path",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"k\":1}','')"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"k\":1}','$')"
+   },
+   {
+    "sql": "SELECT JSON_SET('{\"k\":1}','',2)"
+   }
+  ]
+ },
+ {
+  "name": "lateral_expression",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, c_id INT, amount INT)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,'ann'),(2,'bob'),(3,'cy')"
+   },
+   {
+    "sql": "INSERT INTO o VALUES (1,1,10),(2,1,30),(3,2,20),(4,2,20)"
+   },
+   {
+    "sql": "SELECT c.id, x.b FROM c, LATERAL (SELECT c.id + 1 AS b) x ORDER BY 1"
+   },
+   {
+    "sql": "SELECT * FROM c, LATERAL (SELECT c.id * 2 AS b) x WHERE x.b > 2 ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "lateral_aggregate",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, c_id INT, amount INT)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,'ann'),(2,'bob'),(3,'cy')"
+   },
+   {
+    "sql": "INSERT INTO o VALUES (1,1,10),(2,1,30),(3,2,20),(4,2,20)"
+   },
+   {
+    "sql": "SELECT c.name, x.t FROM c JOIN LATERAL (SELECT SUM(amount) AS t FROM o WHERE o.c_id = c.id) x ON TRUE ORDER BY 1"
+   },
+   {
+    "sql": "SELECT c.name, x.n FROM c, LATERAL (SELECT COUNT(*) AS n FROM o WHERE o.c_id = c.id) x ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "lateral_top",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, c_id INT, amount INT)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,'ann'),(2,'bob'),(3,'cy')"
+   },
+   {
+    "sql": "INSERT INTO o VALUES (1,1,10),(2,1,30),(3,2,20),(4,2,20)"
+   },
+   {
+    "sql": "SELECT c.name, x.amount FROM c LEFT JOIN LATERAL (SELECT amount FROM o WHERE o.c_id = c.id ORDER BY amount DESC, id LIMIT 1) x ON TRUE ORDER BY 1"
+   },
+   {
+    "sql": "SELECT c.name, x.id FROM c JOIN LATERAL (SELECT id FROM o WHERE o.amount > c.id * 8 ORDER BY id LIMIT 2) x ON TRUE ORDER BY 1, 2"
+   },
+   {
+    "sql": "SELECT c.name, x.amount FROM c, LATERAL (SELECT DISTINCT amount FROM o WHERE o.c_id = c.id) x ORDER BY 1, 2"
+   }
+  ]
+ },
+ {
+  "name": "lateral_error",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, c_id INT, amount INT)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,'ann'),(2,'bob'),(3,'cy')"
+   },
+   {
+    "sql": "INSERT INTO o VALUES (1,1,10),(2,1,30),(3,2,20),(4,2,20)"
+   },
+   {
+    "sql": "SELECT c.id FROM c, (SELECT c.id + 1 AS b) x"
+   }
+  ]
+ },
+ {
+  "name": "lock_tables",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, name VARCHAR(20))"
+   },
+   {
+    "sql": "CREATE TABLE o (id INT PRIMARY KEY, c_id INT, amount INT)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,'ann'),(2,'bob'),(3,'cy')"
+   },
+   {
+    "sql": "INSERT INTO o VALUES (1,1,10),(2,1,30),(3,2,20),(4,2,20)"
+   },
+   {
+    "sql": "LOCK TABLES c WRITE, o READ"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (9,'z')"
+   },
+   {
+    "sql": "UNLOCK TABLES"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM c"
+   },
+   {
+    "sql": "LOCK TABLES nope READ"
+   }
+  ]
+ },
+ {
+  "name": "pipes_as_concat",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 'a' || 'b'"
+   },
+   {
+    "sql": "SET sql_mode='PIPES_AS_CONCAT'"
+   },
+   {
+    "sql": "SELECT 'a' || 'b', 1 || 2, NULL || 'x'"
+   },
+   {
+    "sql": "SELECT 1 OR 0"
+   },
+   {
+    "sql": "SET sql_mode=''"
+   },
+   {
+    "sql": "SELECT 1 || 0"
+   }
+  ]
+ },
+ {
+  "name": "column_collations",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE y (a VARCHAR(5) COLLATE utf8mb4_bin, b VARCHAR(5), c VARCHAR(5) COLLATE utf8mb4_0900_as_cs UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO y VALUES ('A','A','A'),('b','b','a')"
+   },
+   {
+    "sql": "SELECT a FROM y WHERE a = 'a'"
+   },
+   {
+    "sql": "SELECT b FROM y WHERE b = 'a'"
+   },
+   {
+    "sql": "SELECT c FROM y WHERE c = 'a'"
+   },
+   {
+    "sql": "SELECT a FROM y ORDER BY a"
+   },
+   {
+    "sql": "SELECT COUNT(DISTINCT a) FROM y"
+   },
+   {
+    "sql": "SELECT a FROM y WHERE a LIKE 'a%'"
+   },
+   {
+    "sql": "SELECT a FROM y WHERE a IN ('a','B')"
+   }
+  ]
+ },
+ {
+  "name": "table_collation",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE y (a VARCHAR(5) PRIMARY KEY) COLLATE=utf8mb4_bin"
+   },
+   {
+    "sql": "INSERT INTO y VALUES ('A'),('a')"
+   },
+   {
+    "sql": "SELECT a FROM y WHERE a = 'a'"
+   },
+   {
+    "sql": "SELECT a FROM y ORDER BY a"
+   }
+  ]
+ },
+ {
+  "name": "check_functions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE k (a INT, CHECK (a > RAND()))"
+   },
+   {
+    "sql": "CREATE TABLE k (a DATE, CHECK (a < NOW()))"
+   },
+   {
+    "sql": "CREATE TABLE k (a INT, CHECK (a > ABS(-3)))"
+   }
+  ]
+ },
+ {
+  "name": "zerofill_type",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE z (a INT(5) ZEROFILL, b INT UNSIGNED)"
+   },
+   {
+    "sql": "SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.columns WHERE table_name='z' AND table_schema=DATABASE() ORDER BY 1"
+   }
+  ]
+ }
+]

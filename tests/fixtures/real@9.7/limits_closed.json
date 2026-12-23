@@ -1,0 +1,1582 @@
+[
+ {
+  "name": "unsigned_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      5
+     ],
+     [
+      9223372036854775808
+     ],
+     [
+      18446744073709551615
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "max(v)",
+     "min(v)",
+     "sum(v)"
+    ],
+    "rows": [
+     [
+      18446744073709551615,
+      5,
+      {
+       "$dec": "27670116110564327428"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'v' at row 1\")"
+   }
+  ]
+ },
+ {
+  "name": "unsigned_literal",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "18446744073709551615"
+    ],
+    "rows": [
+     [
+      18446744073709551615
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "9223372036854775808 + 1"
+    ],
+    "rows": [
+     [
+      9223372036854775809
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CAST(-1 AS UNSIGNED)"
+    ],
+    "rows": [
+     [
+      18446744073709551615
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CAST(18446744073709551615 AS SIGNED)"
+    ],
+    "rows": [
+     [
+      -1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "~0"
+    ],
+    "rows": [
+     [
+      18446744073709551615
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "unsigned_sub",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_4130c33972`.`u`.`v` - 6)'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "v - 5"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(cast(1 as unsigned) - 2)'\")"
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_4130c33972`.`u`.`v` - 6)'\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'v' at row 1\")"
+   }
+  ]
+ },
+ {
+  "name": "decimal_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "12345678901234567890123.45 + 1"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "12345678901234567890124.45"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "12345678901234567890 * 98765432109876543210"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1219326311370217952237463801111263526900"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1234567890123456789012345678.0123456789"
+      }
+     ],
+     [
+      {
+       "$dec": "1E-10"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "v*2"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "2469135780246913578024691356.0246913578"
+      }
+     ],
+     [
+      {
+       "$dec": "2E-10"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "sum(v)",
+     "max(v)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1234567890123456789012345678.0123456790"
+      },
+      {
+       "$dec": "1234567890123456789012345678.0123456789"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "12345678901234567890 / 7"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1763668414462081127.1429"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "ROUND(12345678901234567890.555,2)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "12345678901234567890.56"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_empty_path",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 3143,
+    "kind": "OperationalError",
+    "message": "(3143, 'Invalid JSON path expression. The error is around character position 0.')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT(j,'$.k')"
+    ],
+    "rows": [
+     [
+      "[1, 2]"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lateral",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "m"
+    ],
+    "rows": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "id"
+    ],
+    "rows": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lock_tables",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pipes_concat",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "'a' || 'b'"
+    ],
+    "rows": [
+     [
+      "ab"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "add_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1452,
+    "kind": "IntegrityError",
+    "message": "(1452, 'Cannot add or update a child row: a foreign key constraint fails (`simtest_47f1c6f818`.`c`, CONSTRAINT `fk1` FOREIGN KEY (`p`) REFERENCES `p` (`id`) ON DELETE CASCADE)')"
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "drop_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   }
+  ]
+ },
+ {
+  "name": "parent_rebuilt",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COUNT(*)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "check_function",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3814,
+    "kind": "OperationalError",
+    "message": "(3814, \"An expression of a check constraint 'k_chk_1' contains disallowed function: rand.\")"
+   }
+  ]
+ },
+ {
+  "name": "found_rows",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "FOUND_ROWS()"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "FOUND_ROWS() is deprecated and will be removed in a future release. Consider using COUNT(*) instead."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "zerofill",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COLUMN_TYPE"
+    ],
+    "rows": [
+     [
+      "int(5) unsigned zerofill"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "user_var_decimal",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@d"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "5.00"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ai_float",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1063,
+    "kind": "OperationalError",
+    "message": "(1063, \"Incorrect column specifier for column 'id'\")"
+   }
+  ]
+ },
+ {
+  "name": "grouping",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "GROUPING(a)"
+    ],
+    "rows": [
+     [
+      0
+     ],
+     [
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "view_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "s",
+     "q"
+    ],
+    "rows": [
+     [
+      "x",
+      {
+       "$dec": "2"
+      }
+     ],
+     [
+      "y",
+      {
+       "$dec": "3"
+      }
+     ],
+     [
+      null,
+      {
+       "$dec": "5"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_value_error",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"SIGNED value is out of range in 'json_value'\")"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_invalid",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3141,
+    "kind": "OperationalError",
+    "message": "(3141, 'Invalid JSON text in argument 1 to function json_schema_valid: \"Missing a name for object member.\" at position 1.')"
+   }
+  ]
+ },
+ {
+  "name": "instr_sharp",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "INSTR('straße x','x')",
+     "LOCATE('e','ße')"
+    ],
+    "rows": [
+     [
+      8,
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "charset",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CHARSET(s)",
+     "COLLATION(s)"
+    ],
+    "rows": [
+     [
+      "utf8mb4",
+      "utf8mb4_0900_ai_ci"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "limit_in",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1235,
+    "kind": "NotSupportedError",
+    "message": "(1235, \"This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'\")"
+   }
+  ]
+ },
+ {
+  "name": "dual_sub",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "replace_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   }
+  ]
+ },
+ {
+  "name": "update_order_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "pos"
+    ],
+    "rows": [
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "alter_two_actions",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1054,
+    "kind": "OperationalError",
+    "message": "(1054, \"Unknown column 'b' in 't'\")"
+   }
+  ]
+ },
+ {
+  "name": "enum_number",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "p"
+    ],
+    "rows": [
+     [
+      "hi"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "p + 0"
+    ],
+    "rows": [
+     [
+      {
+       "$float": 1.0
+      }
+     ],
+     [
+      {
+       "$float": 3.0
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "except",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "1"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "range_interval",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id",
+     "SUM(a) OVER (ORDER BY d RANGE BETWEEN INTERVAL 2 DAY PRECEDING AND CURRENT ROW)"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "2"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "5"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gt_all",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "select_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@v"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "var_string",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@b"
+    ],
+    "rows": [
+     [
+      {
+       "$float": 10.0
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "week",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "WEEKDAY('2024-01-03')",
+     "WEEK('2024-01-03',3)",
+     "WEEK('2024-01-07',0)",
+     "EXTRACT(YEAR_MONTH FROM '2024-01-03')"
+    ],
+    "rows": [
+     [
+      2,
+      1,
+      1,
+      202401
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_true",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_EXTRACT('{\"f\":true}','$.f') = TRUE"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_num_eq",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CAST('10' AS JSON) = CAST('10.0' AS JSON)"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_order",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "j"
+    ],
+    "rows": [
+     [
+      "9"
+     ],
+     [
+      "10"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json_set_wrap",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "JSON_SET('{\"a\":1}','$.a[1]',2)"
+    ],
+    "rows": [
+     [
+      "{\"a\": [1, 2]}"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "objectagg_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 3158,
+    "kind": "OperationalError",
+    "message": "(3158, 'JSON documents may not contain NULL member names.')"
+   }
+  ]
+ },
+ {
+  "name": "json_len_agg",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "JSON_LENGTH(JSON_ARRAYAGG(a))"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ts_range",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": false,
+    "code": 1292,
+    "kind": "OperationalError",
+    "message": "(1292, \"Incorrect datetime value: '1960-01-01 00:00:00' for column 't' at row 1\")"
+   }
+  ]
+ },
+ {
+  "name": "zero_date",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": false,
+    "code": 1525,
+    "kind": "OperationalError",
+    "message": "(1525, \"Incorrect DATE value: '0000-00-00'\")"
+   }
+  ]
+ },
+ {
+  "name": "ignore_decimal",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "99.99"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "cte_width",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 's' at row 1\")"
+   }
+  ]
+ },
+ {
+  "name": "rename_swap",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "x"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "last_id_upsert",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LAST_INSERT_ID()"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "id"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "collate_col",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0,
+    "columns": [
+     "a"
+    ],
+    "rows": []
+   }
+  ]
+ },
+ {
+  "name": "values_warning",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "Level",
+     "Code",
+     "Message"
+    ],
+    "rows": [
+     [
+      "Warning",
+      1287,
+      "'VALUES function' is deprecated and will be removed in a future release. Please use an alias (INSERT INTO ... VALUES (...) AS alias) and replace VALUES(col) in the ON DUPLICATE KEY UPDATE clause with alias.col instead"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "time_zone",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "@@time_zone"
+    ],
+    "rows": [
+     [
+      "+05:00"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_tx",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   }
+  ]
+ }
+]

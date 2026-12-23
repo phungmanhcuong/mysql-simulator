@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- `BIGINT UNSIGNED` over its whole range (to 18446744073709551615), with `~ & | ^ << >>`, `BIT_COUNT`, `BIT_AND`,
+  `BIT_OR` and `BIT_XOR`; results out of range raise 1690, such as an unsigned subtraction below zero.
+- `DECIMAL` columns, literals and results of more than 15 digits are exact.
+- `LATERAL` with expressions, aggregates and the rows of one table.
+- Collations of columns and tables: `_bin`, `_as_cs`, `_as_ci`, `binary` and the older ones.
+- `PIPES_AS_CONCAT` and `ANSI` in `sql_mode`; `LOCK TABLES` / `UNLOCK TABLES` (accepted, nothing is locked).
+- `VAR_POP`, `VAR_SAMP`, `STDDEV` and its forms; error 3814 for functions a `CHECK` may not use; 1406 for a recursive CTE
+  whose text outgrows its first branch.
+
+### Fixed
+- Silent wrong answers: `WITH q (a, b) AS ...` and `(...) AS x (a, b)` lost the types of their columns (`b + 1` gave 2
+  for 1.50); `CASE` and `IF` took the type of their first branch; `INSERT ... SELECT` stored a decimal as text without its
+  zeros and refused one for an integer column; `SUM(DISTINCT d)` lost the decimals; `FIRST_VALUE` of a decimal was a
+  float; JSON functions wrote `10.50` as `10.5`; a `COLLATE utf8mb4_bin` column ignored its collation.
+- An insert into a table with a generated `DECIMAL` column failed with 3105.
+- `foreign_key_checks` changes inside a transaction take effect at once (Python 3.12 and later).
+- `ALTER TABLE` that rebuilds a table keeps the table's collation.
+- With SQLite 3.40 (Python on Debian 12) `LEFT` and `RIGHT` failed.
+- An empty JSON path is refused (3143); `GROUPING()` without ROLLUP works on 9.7; triggers, events, routines and
+  full-text search raise `NotSimulated` instead of a syntax error.
+- The declared minimum of sqlglot was wrong: with 30.6, 33 of 46 recording tests fail. It is `sqlglot>=30.38` now.
+- `docs/limits.md` listed gaps that were already closed; every entry was run again on MySQL 8.0, 8.4 and 9.7.
+
 ## [0.4.2] - 2026-12-16
 
 ### Fixed

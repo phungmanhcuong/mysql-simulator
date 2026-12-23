@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import errors
+from . import errors, numerics
 
 
 def loads(text, column=False):
@@ -17,6 +17,19 @@ def loads(text, column=False):
         raise errors.make(3141, 'Invalid JSON text in argument 1 to function json: "Invalid value." at position 0.') from None
 
 
+class Digits(float):
+    """A number written with the digits of a DECIMAL: 10.50."""
+    def __new__(cls, text):
+        made = super().__new__(cls, text)
+        made.text = text
+        return made
+
+
+def kept(text):
+    """JSON text made by a function here, with the digits its decimals have."""
+    return json.loads(text, parse_float=Digits)
+
+
 def dumps(o) -> str:
     """The text MySQL shows for a JSON value: keys ordered by length then bytes, ', ' and ': ' between parts."""
     if o is None:
@@ -26,7 +39,7 @@ def dumps(o) -> str:
     if o is False:
         return "false"
     if isinstance(o, float):
-        return repr(o)
+        return o.text if isinstance(o, Digits) else repr(o)
     if isinstance(o, int):
         return str(o)
     if isinstance(o, str):
@@ -41,7 +54,7 @@ def path_of(text) -> list:
     """'$.a.b[0]' as ['a', 'b', 0]; [last], [last-1] and [1 to 2] as ('last', n) and ('range', a, b)."""
     text = str(text).strip()
     if not text.startswith("$"):
-        raise errors.make(3143, "Invalid JSON path expression. The error is around character position 1.")
+        raise errors.make(3143, f"Invalid JSON path expression. The error is around character position {int(text != '')}.")
     steps = []
     for m in re.finditer(r'\.("(?:[^"\\]|\\.)*"|[A-Za-z_$][\w$]*)|\[\s*([^\]]+?)\s*\]', text[1:]):
         if m.group(1) is not None:
@@ -177,6 +190,10 @@ def install(db, fn):
             return str(v)
         if kind == "bool":
             return "true" if v else "false"
+        if kind.startswith("scale"):
+            return format(numerics.shown(v, int(kind[5:])), "f")
+        if numerics.is_marked(v):
+            return format(numerics.number(v), "f")
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             return dumps(v)
         return json.dumps(str(v), ensure_ascii=False)
@@ -188,7 +205,7 @@ def install(db, fn):
         for k, v in zip(args[::2], args[1::2]):
             if k is None:
                 raise errors.make(3158, "JSON documents may not contain NULL member names.")
-            out[str(k)] = json.loads(v)
+            out[str(k)] = kept(v)
         return dumps(out)
 
     def set_(mode, doc, *pairs):
@@ -198,7 +215,7 @@ def install(db, fn):
         for where, new in zip(pairs[::2], pairs[1::2]):
             steps = path_of(where)
             if not steps:
-                root = json.loads(new) if mode != "insert" else root
+                root = kept(new) if mode != "insert" else root
                 continue
             ok, parent = walk(root, steps[:-1])
             if not ok:
@@ -206,17 +223,17 @@ def install(db, fn):
             last = steps[-1]
             if len(steps) == 1 and last == 0 and not isinstance(parent, list):   # $[0] of a scalar is the scalar
                 if mode != "insert":
-                    root = json.loads(new)
+                    root = kept(new)
                 continue
             if isinstance(parent, dict) and isinstance(last, str):
                 if (last in parent and mode != "insert") or (last not in parent and mode != "replace"):
-                    parent[last] = json.loads(new)
+                    parent[last] = kept(new)
             elif isinstance(parent, list) and isinstance(last, int):
                 if last < len(parent):
                     if mode != "insert":
-                        parent[last] = json.loads(new)
+                        parent[last] = kept(new)
                 elif mode != "replace":
-                    parent.append(json.loads(new))
+                    parent.append(kept(new))
             elif isinstance(last, int) and len(steps) >= 2:      # a value that is not an array is wrapped in one
                 ok2, holder = walk(root, steps[:-2])
                 key = steps[-2]
@@ -224,9 +241,9 @@ def install(db, fn):
                     continue
                 if last == 0:
                     if mode != "insert":
-                        holder[key] = json.loads(new)
+                        holder[key] = kept(new)
                 elif mode != "replace":
-                    holder[key] = [parent, json.loads(new)]
+                    holder[key] = [parent, kept(new)]
         return dumps(root)
 
     def remove(doc, *paths):
@@ -302,7 +319,7 @@ def install(db, fn):
             if key is None:
                 getattr(fn, "state", {})["pending"] = (3158, "JSON documents may not contain NULL member names.")
                 raise ValueError("JSON documents may not contain NULL member names.")
-            self.items[str(key)] = json.loads(item)
+            self.items[str(key)] = kept(item)
 
         def finalize(self):
             return dumps(self.items) if self.items else None
@@ -386,9 +403,9 @@ def converts(text: str, kind: str) -> bool:
     t = text.strip()
     try:
         if k in ("SIGNED", "INT", "INTEGER", "BIGINT"):
-            int(t)
-        elif k == "UNSIGNED":
-            return int(t) >= 0
+            return -2 ** 63 <= int(t) < 2 ** 63
+        elif k in ("UNSIGNED", "UBIGINT"):
+            return 0 <= int(t) < 2 ** 64
         elif k.startswith(("DECIMAL", "DOUBLE", "FLOAT", "REAL")):
             float(t)
         elif k == "DATE":
