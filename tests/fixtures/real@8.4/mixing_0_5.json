@@ -1,0 +1,853 @@
+[
+ {
+  "name": "mix_choice",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "IF(1,u,0)",
+     "IF(1,u,i)",
+     "IF(1,u,b)",
+     "IF(1,u,w)",
+     "IF(1,w,i)",
+     "IF(1,w,b)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      18446744073709551615,
+      7,
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "COALESCE(u,0)",
+     "COALESCE(u,i)",
+     "COALESCE(u,w)",
+     "IFNULL(u,0)",
+     "IFNULL(u,b)",
+     "IFNULL(w,i)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      18446744073709551615,
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CASE WHEN 1 THEN u ELSE 0 END",
+     "CASE WHEN 1 THEN u ELSE i END",
+     "CASE WHEN 1 THEN w ELSE i END",
+     "CASE WHEN 0 THEN u END"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      7,
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "GREATEST(u,0)",
+     "GREATEST(u,i)",
+     "LEAST(u,5)",
+     "LEAST(u,i)",
+     "GREATEST(w,i)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "18446744073709551615"
+      },
+      {
+       "$dec": "5"
+      },
+      {
+       "$dec": "-1"
+      },
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "NULLIF(u,0)",
+     "NULLIF(i,u)",
+     "ABS(u)",
+     "MAX(u)",
+     "MIN(w)"
+    ],
+    "rows": [
+     [
+      18446744073709551615,
+      -1,
+      18446744073709551615,
+      18446744073709551615,
+      7
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "mix_text",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "IF(1,d,s)",
+     "IF(0,d,s)",
+     "IF(1,u,s)",
+     "IF(1,i,s)",
+     "IF(1,d,i)",
+     "IF(0,d,i)",
+     "IF(1,d,f)",
+     "IF(0,i,f)"
+    ],
+    "rows": [
+     [
+      "1.50",
+      "x",
+      "18446744073709551615",
+      "-1",
+      {
+       "$dec": "1.50"
+      },
+      {
+       "$dec": "-1"
+      },
+      {
+       "$float": 1.5
+      },
+      {
+       "$float": 2.5
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "CASE WHEN 1 THEN d ELSE 'n' END",
+     "CASE WHEN 1 THEN i ELSE 'n' END",
+     "CASE WHEN 1 THEN i ELSE 1.25 END",
+     "CASE WHEN 1 THEN i ELSE f END",
+     "CASE WHEN 1 THEN NULL ELSE d END"
+    ],
+    "rows": [
+     [
+      "1.50",
+      "-1",
+      {
+       "$dec": "-1"
+      },
+      {
+       "$float": -1.0
+      },
+      null
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "IFNULL(d,'n')",
+     "IFNULL(d,0)",
+     "IFNULL(i,d)",
+     "IFNULL(f,d)"
+    ],
+    "rows": [
+     [
+      "1.50",
+      {
+       "$dec": "1.50"
+      },
+      {
+       "$dec": "-1.00"
+      },
+      {
+       "$float": 2.5
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "mix_union",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      }
+     ],
+     [
+      {
+       "$dec": "0"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u"
+    ],
+    "rows": [
+     [
+      18446744073709551615
+     ],
+     [
+      7
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      }
+     ],
+     [
+      {
+       "$dec": "-1"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "w"
+    ],
+    "rows": [
+     [
+      7
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "u"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615.00"
+      }
+     ],
+     [
+      {
+       "$dec": "1.50"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "mix_arithmetic",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "u + 0",
+     "u - 0",
+     "w + i",
+     "w * 1.5",
+     "u + d",
+     "u * f"
+    ],
+    "rows": [
+     [
+      18446744073709551615,
+      18446744073709551615,
+      6,
+      {
+       "$dec": "10.5"
+      },
+      {
+       "$dec": "18446744073709551616.50"
+      },
+      {
+       "$float": 4.61168601843e+19
+      }
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '((`simtest_b6ab572efc`.`m`.`i` + `simtest_b6ab572efc`.`m`.`w`) - 7)'\")"
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_b6ab572efc`.`m`.`i` - `simtest_b6ab572efc`.`m`.`w`)'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "b + w"
+    ],
+    "rows": [
+     [
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "-w",
+     "-i",
+     "w DIV 2",
+     "i DIV 2"
+    ],
+    "rows": [
+     [
+      -7,
+      1,
+      3,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": false,
+    "code": 1690,
+    "kind": "OperationalError",
+    "message": "(1690, \"BIGINT UNSIGNED value is out of range in '(`simtest_b6ab572efc`.`m`.`u` DIV `simtest_b6ab572efc`.`m`.`i`)'\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "i % w",
+     "w % i"
+    ],
+    "rows": [
+     [
+      -1,
+      0
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "BIT_COUNT(u)",
+     "BIT_COUNT(7)",
+     "SIGN(u)",
+     "SIGN(i)",
+     "SIGN(d)"
+    ],
+    "rows": [
+     [
+      64,
+      3,
+      1,
+      -1,
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "LENGTH(u)",
+     "UPPER(u)",
+     "SUBSTRING(u,1,3)",
+     "LPAD(u,22,'0')",
+     "REVERSE(u)",
+     "LEFT(u,2)"
+    ],
+    "rows": [
+     [
+      20,
+      "18446744073709551615",
+      "184",
+      "0018446744073709551615",
+      "51615590737044764481",
+      "18"
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "u LIKE '184%'"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "SUM(DISTINCT u)"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "18446744073709551615"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "having_alias",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "q"
+    ],
+    "rows": [
+     [
+      1,
+      18446744073709551615
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "id",
+     "q"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "18446744073709551615.0"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "t",
+     "id"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1.50"
+      },
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "having_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 4
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "g",
+     "t"
+    ],
+    "rows": [
+     [
+      3,
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "10.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "g",
+     "t"
+    ],
+    "rows": [
+     [
+      2,
+      {
+       "$dec": "10.00"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      1,
+      {
+       "$dec": "-3.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "g",
+     "t"
+    ],
+    "rows": [
+     [
+      2,
+      {
+       "$dec": "10.00"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "9.00"
+      }
+     ],
+     [
+      1,
+      {
+       "$dec": "-3.00"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "g"
+    ],
+    "rows": [
+     [
+      1
+     ],
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 3,
+    "columns": [
+     "g",
+     "AVG(v)"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "-1.500000"
+      }
+     ],
+     [
+      3,
+      {
+       "$dec": "9.000000"
+      }
+     ],
+     [
+      2,
+      {
+       "$dec": "10.000000"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "cte_names",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "1.50"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "b + 1",
+     "a"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "2.50"
+      },
+      1
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      {
+       "$dec": "2.5"
+      }
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      1,
+      "z"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "insert_select",
+  "service": "mysql",
+  "steps": [
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 0
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": true,
+    "rowcount": 2,
+    "columns": [
+     "a",
+     "b",
+     "c"
+    ],
+    "rows": [
+     [
+      {
+       "$dec": "1.5"
+      },
+      "1.50",
+      null
+     ],
+     [
+      null,
+      null,
+      2
+     ]
+    ]
+   },
+   {
+    "ok": true,
+    "rowcount": 1
+   },
+   {
+    "ok": false,
+    "code": 1406,
+    "kind": "DataError",
+    "message": "(1406, \"Data too long for column 'b' at row 1\")"
+   },
+   {
+    "ok": false,
+    "code": 1264,
+    "kind": "DataError",
+    "message": "(1264, \"Out of range value for column 'c' at row 1\")"
+   },
+   {
+    "ok": true,
+    "rowcount": 1,
+    "columns": [
+     "b"
+    ],
+    "rows": [
+     [
+      "1.50x"
+     ]
+    ]
+   }
+  ]
+ }
+]

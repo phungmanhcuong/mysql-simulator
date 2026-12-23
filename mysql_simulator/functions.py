@@ -5,9 +5,24 @@ import datetime
 import decimal
 import json
 import re
+import unicodedata
 from decimal import Decimal
 
-from . import errors, jsonx, more
+from . import errors, jsonx, more, numerics
+
+COLLATIONS = {"utf8mb4_0900_ai_ci", "utf8mb4_0900_as_cs", "utf8mb4_0900_as_ci", "utf8mb4_0900_bin", "utf8mb4_bin", "utf8_bin",
+              "utf8mb3_bin", "latin1_bin", "utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8mb3_general_ci",
+              "latin1_swedish_ci", "binary"}
+
+
+def collation(name) -> str:
+    """The collation of ours that compares like MySQL's `name`; the default one without a name."""
+    if not name:
+        return "my_ai_ci"
+    if name in COLLATIONS:
+        return name
+    return "utf8mb4_bin" if name.endswith("_bin") else "utf8mb4_0900_as_cs" if name.endswith("_cs") else \
+        "utf8mb4_0900_as_ci" if name.endswith("_as_ci") else "my_ai_ci" if "_0900_" in name else "utf8mb4_general_ci"
 
 
 def fold(text) -> str:
@@ -72,6 +87,9 @@ def num(v):
     """A value used as a number, the MySQL way: the numeric prefix of a string, 0 without one."""
     if v is None or isinstance(v, (int, float)):
         return v
+    if numerics.is_marked(v):
+        d = numerics.number(v)
+        return int(d) if d == d.to_integral_value() and abs(d) < numerics.SIGNED else float(d)
     m = NUMBER.match(str(v))
     return float(m.group()) if m else 0.0
 
@@ -214,12 +232,25 @@ def install(db, state):
     db.create_function("like", 2, lambda p, t: None if p is None or t is None else int(like(p, t, whole_letters=True)), deterministic=True)
     db.create_function("like", 3, lambda p, t, e: None if p is None or t is None else int(like(p, t, e, True)), deterministic=True)
     db.create_collation("my_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
+    def by_letter(marks_and_case):                           # letters first, then accents, then (…_cs) lower before upper
+        def key(value):
+            plain = unicodedata.normalize("NFD", value)
+            accents = [unicodedata.combining(ch) and ord(ch) for ch in plain]
+            return fold(value), accents, [ch.isupper() for ch in plain] if marks_and_case else []
+        return lambda a, b: (key(a) > key(b)) - (key(a) < key(b))
+
+    db.create_collation("utf8mb4_0900_as_cs", by_letter(True))
+    db.create_collation("utf8mb4_0900_as_ci", by_letter(False))
+    padded_bytes = lambda a, b: (a.rstrip(" ") > b.rstrip(" ")) - (a.rstrip(" ") < b.rstrip(" "))    # noqa: E731
+    for name in ("utf8mb4_bin", "utf8_bin", "utf8mb3_bin", "latin1_bin"):
+        db.create_collation(name, padded_bytes)
     padded = lambda a, b: (fold(a.rstrip(" ")) > fold(b.rstrip(" "))) - (fold(a.rstrip(" ")) < fold(b.rstrip(" ")))    # noqa: E731
     for name in ("utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8mb3_general_ci", "latin1_swedish_ci"):
         db.create_collation(name, padded)                     # the older collations ignore trailing spaces
     db.create_collation("utf8mb4_0900_ai_ci", lambda a, b: (fold(a) > fold(b)) - (fold(a) < fold(b)))
-    for name in ("utf8mb4_bin", "utf8mb4_0900_as_cs", "utf8mb4_0900_bin", "utf8_bin", "binary"):
+    for name in ("utf8mb4_0900_bin", "binary"):
         db.create_collation(name, lambda a, b: (a > b) - (a < b))
+    numerics.install(db, fn, fail, state)
     fn("my_div_strict", 2, div_strict)
     fn("my_signed_strict", 1, signed_strict)
     fn("my_cast_date_strict", 1, date_strict)
@@ -470,6 +501,8 @@ def install(db, state):
     def fmt(v, scale):
         if v is None:
             return None
+        if numerics.is_marked(v):
+            return format(numerics.shown(v, scale) if scale is not None else numerics.number(v), "f")
         if scale is None or scale < 0 or isinstance(v, str):
             return str(v)
         return str(Decimal(str(v)).quantize(Decimal(1).scaleb(-int(scale)), rounding=decimal.ROUND_HALF_UP))
@@ -510,8 +543,8 @@ def install(db, state):
     fn("my_last_insert_id", 0, lambda: state["last_insert_id"])
     fn("power", 2, lambda a, b: None if a is None or b is None else float(num(a)) ** float(num(b)))
     fn("regexp", 2, lambda pattern, s: None if s is None or pattern is None else int(re.search(fold(pattern), fold(s)) is not None))
-    fn("left", 2, lambda s, n: None if s is None or n is None else str(s)[:max(0, int(n))])
-    fn("right", 2, lambda s, n: None if s is None or n is None else (str(s)[-int(n):] if int(n) > 0 else ""))
+    fn("my_left", 2, lambda s, n: None if s is None or n is None else str(s)[:max(0, int(n))])
+    fn("my_right", 2, lambda s, n: None if s is None or n is None else (str(s)[-int(n):] if int(n) > 0 else ""))
     fn("lpad", 3, lambda s, n, f: pad(s, n, f, True))
 
     def to_vector(text):                               # 9.x VECTOR: kept as its list of floats
@@ -670,9 +703,9 @@ def install(db, state):
         if isinstance(v, str) and re.match(r"\s*[+-]?\d", v) and not re.fullmatch(r"\s*[+-]?\d+(\.\d+)?\s*", v):
             fail(1265, "Data truncated for column at row 1")       # digits and then something else
         if isinstance(v, float):
-            return int(Decimal(repr(v)).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
+            return numerics.whole(max(-numerics.SIGNED, int(Decimal(repr(v)).to_integral_value(rounding=decimal.ROUND_HALF_UP))))
         if isinstance(v, str) and re.fullmatch(r"\s*[+-]?\d+(\.\d+)?\s*", v):
-            return int(Decimal(v.strip()).quantize(Decimal(1), rounding=decimal.ROUND_HALF_UP))
+            return numerics.whole(max(-numerics.SIGNED, int(Decimal(v.strip()).to_integral_value(rounding=decimal.ROUND_HALF_UP))))
         return v
 
     loose = loose_date

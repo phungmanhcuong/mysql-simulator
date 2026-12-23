@@ -34,6 +34,12 @@ def _type(kind: exp.DataType, zerofill: bool) -> tuple:
     return text, base
 
 
+def column_type(kind: exp.DataType, width: int) -> str:
+    """The type of a ZEROFILL column, with its display width."""
+    text = _type(kind, True)[0]
+    return text if "(" in text else text.replace(" ", f"({width}) ", 1)
+
+
 def _default(value: exp.Expression) -> str:
     inner = value.this if isinstance(value, exp.Paren) else value
     if isinstance(inner, exp.Null):

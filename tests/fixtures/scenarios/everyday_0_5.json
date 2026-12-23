@@ -1,0 +1,866 @@
+[
+ {
+  "name": "everyday_00",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT JSON_OBJECT('a',p,'u',u) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_01",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT JSON_ARRAYAGG(p) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_02",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT JSON_ARRAY(p,u) FROM t WHERE a=1 ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_03",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT JSON_OBJECTAGG(a,p) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_04",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT p=s, s=p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_05",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE p > '9.5' ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_06",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE (a,p) = (1,10.5) ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_07",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE (a,p) IN ((1,10.5),(2,1)) ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_08",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE p <=> 10.5 ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_09",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE p > ALL (SELECT 9.5) ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_10",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT a FROM t WHERE p > ANY (SELECT p FROM t) ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_11",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT x.p, t.a FROM t JOIN (SELECT 10.50 AS p) x ON x.p = t.p"
+   }
+  ]
+ },
+ {
+  "name": "everyday_12",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT t1.a FROM t t1 JOIN t t2 USING (p) ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "everyday_13",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT DISTINCT p FROM t ORDER BY p"
+   }
+  ]
+ },
+ {
+  "name": "everyday_14",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT p, COUNT(*) FROM t GROUP BY 1 ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "everyday_15",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT ROW_NUMBER() OVER (ORDER BY p), RANK() OVER (PARTITION BY p ORDER BY u) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_16",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT FIRST_VALUE(p) OVER (ORDER BY p) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_17",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT MAX(p) OVER (), LEAD(u) OVER (ORDER BY a) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_18",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT p DIV 2, p % 4, -p, ABS(-p), p/0 FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_19",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT CONVERT(p, CHAR), CONVERT(u, SIGNED), CAST(p AS DECIMAL(10,1)), CAST(p AS UNSIGNED) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_20",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT IFNULL(NULL,p), COALESCE(NULL,p,1), NULLIF(p,9) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_21",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT ROUND(p), ROUND(p,1), CEIL(p), FLOOR(p), TRUNCATE(p,1) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_22",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT p*1.1, p+a, a*p, p-0.005 FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_23",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT CONCAT_WS('-',a,p,u) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_24",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT SUM(p*u) FROM t WHERE a=1"
+   }
+  ]
+ },
+ {
+  "name": "everyday_25",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT SUM(IF(a=1,p,0)), SUM(CASE WHEN a=1 THEN p ELSE 0 END), AVG(u) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_26",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT CASE WHEN p>10 THEN 'big' ELSE 'small' END FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_27",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT p FROM t UNION SELECT 9.00 ORDER BY p"
+   }
+  ]
+ },
+ {
+  "name": "everyday_28",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT EXISTS(SELECT 1 FROM t WHERE p=9), (SELECT MAX(p) FROM t) - p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_30",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT IF(p, 'y','n'), IF(p IS NULL,1,2), p AND 1, !p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_31",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT VAR_POP(p), STD(p) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_32",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT INTERVAL(p, 1, 20), ELT(2,'a',p), FIELD(p, 9, 10.5), HEX(u), CONV(u,10,16) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_33",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT MD5(p), LENGTH(p), CHAR_LENGTH(p) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_34",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT u & 1, u | 0, u >> 1, u ^ 1 FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_35",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SELECT BIT_OR(u), BIT_AND(u), BIT_XOR(u) FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_36",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "WITH RECURSIVE r AS (SELECT CAST(1 AS DECIMAL(20,2)) v UNION ALL SELECT v*1.5 FROM r WHERE v < 3) SELECT v FROM r"
+   }
+  ]
+ },
+ {
+  "name": "everyday_37",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "UPDATE t SET p = p*2 WHERE p > 9"
+   },
+   {
+    "sql": "SELECT p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_38",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "DELETE FROM t WHERE p = 9.00"
+   },
+   {
+    "sql": "SELECT a FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_39",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,1,1,'q') ON DUPLICATE KEY UPDATE p=p+VALUES(p), u=VALUES(u)+u"
+   },
+   {
+    "sql": "SELECT p,u FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_42",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "SHOW COLUMNS FROM t"
+   }
+  ]
+ },
+ {
+  "name": "everyday_43",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "UPDATE t SET s = p, a = a + 10"
+   },
+   {
+    "sql": "SELECT s FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_44",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY p DOUBLE"
+   },
+   {
+    "sql": "SELECT p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_45",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY p DECIMAL(10,1)"
+   },
+   {
+    "sql": "SELECT p FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_46",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY u INT"
+   },
+   {
+    "sql": "SELECT u FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_47",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "ALTER TABLE t MODIFY p VARCHAR(20), MODIFY u VARCHAR(30)"
+   },
+   {
+    "sql": "SELECT p,u FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_48",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE g(p DECIMAL(10,2), g DECIMAL(10,2) GENERATED ALWAYS AS (p*2) STORED)"
+   },
+   {
+    "sql": "INSERT INTO g(p) VALUES (10.5)"
+   },
+   {
+    "sql": "SELECT g, g+1 FROM g WHERE g = 21"
+   }
+  ]
+ },
+ {
+  "name": "everyday_49",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE g(p DECIMAL(18,2), g DECIMAL(18,2) GENERATED ALWAYS AS (p*2) STORED)"
+   },
+   {
+    "sql": "INSERT INTO g(p) VALUES (10.5)"
+   },
+   {
+    "sql": "SELECT g, g+1 FROM g WHERE g = 21"
+   }
+  ]
+ },
+ {
+  "name": "everyday_50",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE d(a INT PRIMARY KEY, p DECIMAL(18,2) DEFAULT 1.5, CHECK (p > 1))"
+   },
+   {
+    "sql": "INSERT INTO d(a) VALUES (1)"
+   },
+   {
+    "sql": "SELECT p FROM d"
+   }
+  ]
+ },
+ {
+  "name": "everyday_51",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE d(p DECIMAL(18,2), CHECK (p > 1))"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (0.5)"
+   }
+  ]
+ },
+ {
+  "name": "everyday_52",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,10.5,5,'x'),(2,9,18446744073709551615,'10.50')"
+   },
+   {
+    "sql": "ALTER TABLE t ADD COLUMN q DECIMAL(20,3) NOT NULL"
+   },
+   {
+    "sql": "SELECT q FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "everyday_53",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t(a INT PRIMARY KEY, p DECIMAL(18,2), u BIGINT UNSIGNED, s VARCHAR(20))"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,1e3,'7',NULL),(2,-0.005,0,NULL)"
+   },
+   {
+    "sql": "SELECT p,u FROM t ORDER BY t.a"
+   }
+  ]
+ },
+ {
+  "name": "narrow_0",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n(a INT PRIMARY KEY, d DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1,10.5),(2,0)"
+   },
+   {
+    "sql": "SELECT FIRST_VALUE(d) OVER (ORDER BY d) FROM n"
+   }
+  ]
+ },
+ {
+  "name": "narrow_1",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n(a INT PRIMARY KEY, d DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1,10.5),(2,0)"
+   },
+   {
+    "sql": "SELECT SUM(d) OVER (ORDER BY a), AVG(d) OVER () FROM n"
+   }
+  ]
+ },
+ {
+  "name": "narrow_2",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n(a INT PRIMARY KEY, d DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1,10.5),(2,0)"
+   },
+   {
+    "sql": "SELECT IF(d,1,2), CASE WHEN d THEN 1 ELSE 2 END FROM n"
+   }
+  ]
+ },
+ {
+  "name": "narrow_3",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n(a INT PRIMARY KEY, d DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1,10.5),(2,0)"
+   },
+   {
+    "sql": "SELECT JSON_OBJECT('a', d) FROM n WHERE a = 1"
+   }
+  ]
+ },
+ {
+  "name": "narrow_4",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE n(a INT PRIMARY KEY, d DECIMAL(10,2))"
+   },
+   {
+    "sql": "INSERT INTO n VALUES (1,10.5),(2,0)"
+   },
+   {
+    "sql": "SELECT d FROM n UNION SELECT 9.00 ORDER BY d"
+   }
+  ]
+ }
+]

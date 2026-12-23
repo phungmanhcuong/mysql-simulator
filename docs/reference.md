@@ -25,7 +25,7 @@
 
 ## Types
 
-`TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT`, `BIGINT` (also `UNSIGNED`), `DECIMAL(p,s)`, `FLOAT`, `DOUBLE`, `BOOLEAN`
+`TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT`, `BIGINT` (also `UNSIGNED`, the full range), `DECIMAL(p,s)` (exact), `FLOAT`, `DOUBLE`, `BOOLEAN`
 (an integer), `VARCHAR(n)`, `CHAR(n)`, `TEXT`, `DATE`, `DATETIME`, `TIMESTAMP`, `TIME` values, `YEAR`, `ENUM(...)`,
 `JSON`; `AUTO_INCREMENT` on an integer primary key; `DEFAULT CURRENT_TIMESTAMP` and `ON UPDATE CURRENT_TIMESTAMP`.
 Constraints: `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, `DEFAULT`, `CHECK`, `FOREIGN KEY`.
@@ -64,7 +64,7 @@ Besides the standard ones: `IF`, `IFNULL`, `NULLIF`, `ISNULL`, `FIELD`, `FIND_IN
 | Behaviour | Notes |
 |---|---|
 | Arithmetic | `/` gives a `DECIMAL` with four more digits, `DIV` an integer, division by zero NULL; `SUM` and `AVG` of integers are `DECIMAL`; strings used as numbers take their numeric prefix |
-| Text | comparisons, `LIKE` and `REGEXP` ignore case, as the default collation does; `CONCAT` with NULL is NULL, `CONCAT_WS` skips NULLs; `LENGTH` counts bytes, `CHAR_LENGTH` characters |
+| Text | comparisons, `LIKE` and `REGEXP` ignore case, as the default collation does, unless the column or table has another `COLLATE`; `CONCAT` with NULL is NULL, `CONCAT_WS` skips NULLs; `LENGTH` counts bytes, `CHAR_LENGTH` characters |
 | Dates | `DATE_ADD`, `DATE_SUB`, `DATEDIFF`, `DATE_FORMAT`, `YEAR`, `MONTH`, `DAYOFWEEK`; an invalid date in a `CAST` is NULL, in an `INSERT` an error; a date in arithmetic is its number (`20240301`) |
 | Row counts | changed rows for `UPDATE`; 1 per inserted and 2 per updated row for `ON DUPLICATE KEY UPDATE`; 2 for a `REPLACE` that replaced; 0 for `INSERT IGNORE` of a duplicate |
 | `AUTO_INCREMENT` | `LAST_INSERT_ID()` and `lastrowid` give the first id of a multi-row insert |
@@ -76,7 +76,7 @@ Besides the standard ones: `IF`, `IFNULL`, `NULLIF`, `ISNULL`, `FIELD`, `FIND_IN
 1062 duplicate entry, 1048 column cannot be null, 1364 no default value, 3819 check constraint, 1406 data too long,
 1366 incorrect integer or decimal value, 1292 incorrect date value, 1451 / 1452 foreign key, 1050 table exists, 1051 /
 1146 unknown table, 1054 unknown column, 1060 duplicate column, 1064 syntax, 1136 column count, 1235 not simulated,
-1264 out of range, 1265 data truncated, 1242 subquery with more than one row, 1093 target table in a subquery, 1305
+1264 out of range, 1265 data truncated, 1690 out of range in an expression, 3814 a function a CHECK may not use, 3143 JSON path, 1242 subquery with more than one row, 1093 target table in a subquery, 1305
 unknown savepoint or function, 1365 division by zero in a write, 1101 default on a TEXT or JSON column, 3140 invalid
 JSON, 1193 unknown system variable, 1356 view on a dropped table, 1068 / 1075 primary key changes, 1091 nothing to drop.
 
