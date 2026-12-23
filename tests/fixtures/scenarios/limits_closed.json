@@ -1,0 +1,794 @@
+[
+ {
+  "name": "unsigned_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id INT PRIMARY KEY, v BIGINT UNSIGNED)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (1,18446744073709551615),(2,9223372036854775808),(3,5)"
+   },
+   {
+    "sql": "SELECT v FROM u ORDER BY v"
+   },
+   {
+    "sql": "SELECT id FROM u WHERE v > 9223372036854775807 ORDER BY id"
+   },
+   {
+    "sql": "SELECT max(v), min(v), sum(v) FROM u"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (4,18446744073709551616)"
+   }
+  ]
+ },
+ {
+  "name": "unsigned_literal",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 18446744073709551615"
+   },
+   {
+    "sql": "SELECT 9223372036854775808 + 1"
+   },
+   {
+    "sql": "SELECT CAST(-1 AS UNSIGNED)"
+   },
+   {
+    "sql": "SELECT CAST(18446744073709551615 AS SIGNED)"
+   },
+   {
+    "sql": "SELECT ~0"
+   }
+  ]
+ },
+ {
+  "name": "unsigned_sub",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE u (id INT PRIMARY KEY, v BIGINT UNSIGNED)"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (1,5)"
+   },
+   {
+    "sql": "SELECT v - 6 FROM u"
+   },
+   {
+    "sql": "SELECT v - 5 FROM u"
+   },
+   {
+    "sql": "SELECT CAST(1 AS UNSIGNED) - 2"
+   },
+   {
+    "sql": "UPDATE u SET v = v - 6"
+   },
+   {
+    "sql": "INSERT INTO u VALUES (2,-1)"
+   }
+  ]
+ },
+ {
+  "name": "decimal_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 12345678901234567890123.45 + 1"
+   },
+   {
+    "sql": "SELECT 12345678901234567890 * 98765432109876543210"
+   },
+   {
+    "sql": "CREATE TABLE d (id INT, v DECIMAL(38,10))"
+   },
+   {
+    "sql": "INSERT INTO d VALUES (1,1234567890123456789012345678.0123456789),(2,0.0000000001)"
+   },
+   {
+    "sql": "SELECT v FROM d ORDER BY id"
+   },
+   {
+    "sql": "SELECT v*2 FROM d ORDER BY id"
+   },
+   {
+    "sql": "SELECT sum(v), max(v) FROM d"
+   },
+   {
+    "sql": "SELECT id FROM d WHERE v = 1234567890123456789012345678.0123456789"
+   },
+   {
+    "sql": "SELECT 12345678901234567890 / 7"
+   },
+   {
+    "sql": "SELECT ROUND(12345678901234567890.555,2)"
+   }
+  ]
+ },
+ {
+  "name": "json_empty_path",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(j,'') FROM t WHERE id=1"
+   },
+   {
+    "sql": "SELECT JSON_EXTRACT(j,'$.k') FROM t WHERE id=1"
+   }
+  ]
+ },
+ {
+  "name": "lateral",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT t.id, x.b FROM t, LATERAL (SELECT t.a + 1 AS b) x ORDER BY 1"
+   },
+   {
+    "sql": "SELECT t.id, x.m FROM t JOIN LATERAL (SELECT MAX(a) AS m FROM t t2 WHERE t2.id <= t.id) x ON TRUE ORDER BY 1"
+   },
+   {
+    "sql": "SELECT t.id, x.id FROM t LEFT JOIN LATERAL (SELECT t2.id FROM t t2 WHERE t2.a > t.a ORDER BY t2.a LIMIT 1) x ON TRUE ORDER BY 1"
+   }
+  ]
+ },
+ {
+  "name": "lock_tables",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "LOCK TABLES t WRITE"
+   },
+   {
+    "sql": "INSERT INTO t (id) VALUES (9)"
+   },
+   {
+    "sql": "UNLOCK TABLES"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM t"
+   }
+  ]
+ },
+ {
+  "name": "pipes_concat",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET sql_mode='PIPES_AS_CONCAT'"
+   },
+   {
+    "sql": "SELECT 'a' || 'b'"
+   }
+  ]
+ },
+ {
+  "name": "add_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p INT)"
+   },
+   {
+    "sql": "INSERT INTO p VALUES (1)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,1)"
+   },
+   {
+    "sql": "ALTER TABLE c ADD CONSTRAINT fk1 FOREIGN KEY (p) REFERENCES p (id) ON DELETE CASCADE"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (2,9)"
+   },
+   {
+    "sql": "DELETE FROM p"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM c"
+   }
+  ]
+ },
+ {
+  "name": "drop_fk",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p INT, CONSTRAINT f FOREIGN KEY (p) REFERENCES p (id))"
+   },
+   {
+    "sql": "ALTER TABLE c DROP FOREIGN KEY f"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (2,9)"
+   }
+  ]
+ },
+ {
+  "name": "parent_rebuilt",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, x INT)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p INT, FOREIGN KEY (p) REFERENCES p (id) ON DELETE CASCADE)"
+   },
+   {
+    "sql": "INSERT INTO p VALUES (1,1)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,1)"
+   },
+   {
+    "sql": "ALTER TABLE p MODIFY x BIGINT"
+   },
+   {
+    "sql": "SELECT COUNT(*) FROM c"
+   }
+  ]
+ },
+ {
+  "name": "check_function",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE k (a INT, CHECK (a > RAND()))"
+   }
+  ]
+ },
+ {
+  "name": "found_rows",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT SQL_CALC_FOUND_ROWS id FROM t LIMIT 1"
+   },
+   {
+    "sql": "SELECT FOUND_ROWS()"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "zerofill",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE z (a INT(5) ZEROFILL)"
+   },
+   {
+    "sql": "SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_name='z'"
+   }
+  ]
+ },
+ {
+  "name": "user_var_decimal",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET @d = 5.00"
+   },
+   {
+    "sql": "SELECT @d"
+   }
+  ]
+ },
+ {
+  "name": "ai_float",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE f (id FLOAT AUTO_INCREMENT PRIMARY KEY)"
+   }
+  ]
+ },
+ {
+  "name": "grouping",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT GROUPING(a) FROM t GROUP BY a"
+   }
+  ]
+ },
+ {
+  "name": "view_rollup",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "CREATE VIEW v AS SELECT s, SUM(a) AS q FROM t GROUP BY s WITH ROLLUP"
+   },
+   {
+    "sql": "SELECT * FROM v ORDER BY q"
+   }
+  ]
+ },
+ {
+  "name": "json_value_error",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_VALUE('{\"a\":99999999999999999999}', '$.a' RETURNING SIGNED ERROR ON ERROR)"
+   }
+  ]
+ },
+ {
+  "name": "json_schema_invalid",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_SCHEMA_VALID('{','1')"
+   }
+  ]
+ },
+ {
+  "name": "instr_sharp",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT INSTR('straße x','x'), LOCATE('e','ße')"
+   }
+  ]
+ },
+ {
+  "name": "charset",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT CHARSET(s), COLLATION(s) FROM t LIMIT 1"
+   }
+  ]
+ },
+ {
+  "name": "limit_in",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE id IN (SELECT id FROM t LIMIT 1)"
+   }
+  ]
+ },
+ {
+  "name": "dual_sub",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT (SELECT 1 FROM DUAL) AS a"
+   }
+  ]
+ },
+ {
+  "name": "replace_parent",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY, x INT)"
+   },
+   {
+    "sql": "CREATE TABLE c (id INT PRIMARY KEY, p INT, FOREIGN KEY (p) REFERENCES p (id))"
+   },
+   {
+    "sql": "INSERT INTO p VALUES (1,1)"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (1,1)"
+   },
+   {
+    "sql": "REPLACE INTO p VALUES (1,2)"
+   }
+  ]
+ },
+ {
+  "name": "update_order_unique",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE q (pos INT UNIQUE)"
+   },
+   {
+    "sql": "INSERT INTO q VALUES (1),(2),(3)"
+   },
+   {
+    "sql": "UPDATE q SET pos = pos + 1 ORDER BY pos DESC"
+   },
+   {
+    "sql": "SELECT pos FROM q ORDER BY pos"
+   }
+  ]
+ },
+ {
+  "name": "alter_two_actions",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "ALTER TABLE t RENAME COLUMN a TO b, MODIFY COLUMN b BIGINT"
+   }
+  ]
+ },
+ {
+  "name": "enum_number",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE e (p ENUM('lo','mid','hi'))"
+   },
+   {
+    "sql": "INSERT INTO e VALUES ('lo'),('hi')"
+   },
+   {
+    "sql": "SELECT p FROM e WHERE p = 3"
+   },
+   {
+    "sql": "SELECT p + 0 FROM e ORDER BY p"
+   }
+  ]
+ },
+ {
+  "name": "except",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT 1 EXCEPT SELECT 2"
+   }
+  ]
+ },
+ {
+  "name": "range_interval",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT id, SUM(a) OVER (ORDER BY d RANGE BETWEEN INTERVAL 2 DAY PRECEDING AND CURRENT ROW) FROM t ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "gt_all",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE a > ALL (SELECT 2)"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE a = ANY (SELECT 3)"
+   }
+  ]
+ },
+ {
+  "name": "select_into",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT a INTO @v FROM t WHERE id=1"
+   },
+   {
+    "sql": "SELECT @v"
+   }
+  ]
+ },
+ {
+  "name": "var_string",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET @a = '5x'"
+   },
+   {
+    "sql": "SET @b = @a + 5"
+   },
+   {
+    "sql": "SELECT @b"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "week",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT WEEKDAY('2024-01-03'), WEEK('2024-01-03',3), WEEK('2024-01-07',0), EXTRACT(YEAR_MONTH FROM '2024-01-03')"
+   }
+  ]
+ },
+ {
+  "name": "json_true",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_EXTRACT('{\"f\":true}','$.f') = TRUE"
+   }
+  ]
+ },
+ {
+  "name": "json_num_eq",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT CAST('10' AS JSON) = CAST('10.0' AS JSON)"
+   }
+  ]
+ },
+ {
+  "name": "json_order",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT j FROM (SELECT CAST('10' AS JSON) j UNION ALL SELECT CAST('9' AS JSON)) x ORDER BY j"
+   }
+  ]
+ },
+ {
+  "name": "json_set_wrap",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_SET('{\"a\":1}','$.a[1]',2)"
+   }
+  ]
+ },
+ {
+  "name": "objectagg_null",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SELECT JSON_OBJECTAGG(NULL, 1)"
+   }
+  ]
+ },
+ {
+  "name": "json_len_agg",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT JSON_LENGTH(JSON_ARRAYAGG(a)) FROM t GROUP BY s"
+   }
+  ]
+ },
+ {
+  "name": "ts_range",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE x (t TIMESTAMP)"
+   },
+   {
+    "sql": "INSERT INTO x VALUES ('1960-01-01 00:00:00')"
+   }
+  ]
+ },
+ {
+  "name": "zero_date",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, n DECIMAL(10,2), s VARCHAR(20), j JSON, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO t VALUES (1,2,2.50,'x','{\"k\":[1,2]}','2024-01-01'),(2,3,7,'y','{\"k\":[3]}','2024-01-03')"
+   },
+   {
+    "sql": "SELECT id FROM t WHERE d = '0000-00-00'"
+   }
+  ]
+ },
+ {
+  "name": "ignore_decimal",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE x (v DECIMAL(4,2))"
+   },
+   {
+    "sql": "INSERT IGNORE INTO x VALUES (1234.5)"
+   },
+   {
+    "sql": "SELECT v FROM x"
+   }
+  ]
+ },
+ {
+  "name": "cte_width",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "WITH RECURSIVE r AS (SELECT 1 n, 'a' s UNION ALL SELECT n+1, CONCAT(s,'a') FROM r WHERE n<3) SELECT * FROM r"
+   }
+  ]
+ },
+ {
+  "name": "rename_swap",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE a1 (x INT)"
+   },
+   {
+    "sql": "CREATE TABLE b1 (y INT)"
+   },
+   {
+    "sql": "RENAME TABLE a1 TO tmp1, b1 TO a1, tmp1 TO b1"
+   },
+   {
+    "sql": "SELECT x FROM b1"
+   }
+  ]
+ },
+ {
+  "name": "last_id_upsert",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE l (id INT AUTO_INCREMENT PRIMARY KEY, k INT UNIQUE, v INT)"
+   },
+   {
+    "sql": "INSERT INTO l (k,v) VALUES (1,1)"
+   },
+   {
+    "sql": "INSERT INTO l (k,v) VALUES (1,2) AS n ON DUPLICATE KEY UPDATE v = n.v"
+   },
+   {
+    "sql": "SELECT LAST_INSERT_ID()"
+   },
+   {
+    "sql": "INSERT INTO l (k,v) VALUES (2,2)"
+   },
+   {
+    "sql": "SELECT id FROM l ORDER BY id"
+   }
+  ]
+ },
+ {
+  "name": "collate_col",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE y (a VARCHAR(5) COLLATE utf8mb4_bin)"
+   },
+   {
+    "sql": "INSERT INTO y VALUES ('A')"
+   },
+   {
+    "sql": "SELECT a FROM y WHERE a = 'a'"
+   }
+  ]
+ },
+ {
+  "name": "values_warning",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE l (id INT PRIMARY KEY, v INT)"
+   },
+   {
+    "sql": "INSERT INTO l VALUES (1,1) ON DUPLICATE KEY UPDATE v = VALUES(v)"
+   },
+   {
+    "sql": "SHOW WARNINGS"
+   }
+  ]
+ },
+ {
+  "name": "time_zone",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "SET time_zone='+05:00'"
+   },
+   {
+    "sql": "SELECT @@time_zone"
+   }
+  ]
+ },
+ {
+  "name": "fk_checks_tx",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE p (id INT PRIMARY KEY)"
+   },
+   {
+    "sql": "CREATE TABLE c (p INT, FOREIGN KEY (p) REFERENCES p (id))"
+   },
+   {
+    "sql": "START TRANSACTION"
+   },
+   {
+    "sql": "SET foreign_key_checks=0"
+   },
+   {
+    "sql": "INSERT INTO c VALUES (5)"
+   }
+  ]
+ }
+]

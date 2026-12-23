@@ -38,7 +38,7 @@ Every behaviour in the test suite was recorded from a real MySQL 8.0 server.
 ## Installation
 
 ```bash
-pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator@v0.4.2"
+pip install "mysql-simulator @ git+https://github.com/phungmanhcuong/mysql-simulator@v0.5.0"
 ```
 
 Python 3.10+. One dependency: `sqlglot`.
@@ -132,7 +132,7 @@ Held-out scenarios (40 scenarios, 412 statements; the engine was frozen before t
 <!-- /scores -->
 
 > [!NOTE]
-> The held-out file is SQL written to break an emulator: upserts with row aliases inside savepoints, multi-table updates after `ALTER TABLE`, JSON compared across types. Version 0.1.0 agreed on 13 of 40 such scenarios, this version on 18 of 40 of a new file, with 93.4% of the single statements. It fits tests of application SQL; it is an emulation on another engine, not MySQL: locking, isolation levels, storage engines, exact 30-digit decimals and more are outside. What the held-out file found is listed in [limits](docs/limits.md).
+> The held-out file is SQL written to break an emulator: upserts with row aliases inside savepoints, multi-table updates after `ALTER TABLE`, JSON compared across types. Version 0.1.0 agreed on 13 of 40 such scenarios, this version on 18 of 40 of a new file, with 93.4% of the single statements. It fits tests of application SQL; it is an emulation on another engine, not MySQL: locking, isolation levels, storage engines and more are outside. What the held-out file found is listed in [limits](docs/limits.md).
 
 ## Documentation
 

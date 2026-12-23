@@ -1,0 +1,224 @@
+[
+ {
+  "name": "mix_choice",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "SELECT IF(1,u,0), IF(1,u,i), IF(1,u,b), IF(1,u,w), IF(1,w,i), IF(1,w,b) FROM m"
+   },
+   {
+    "sql": "SELECT COALESCE(u,0), COALESCE(u,i), COALESCE(u,w), IFNULL(u,0), IFNULL(u,b), IFNULL(w,i) FROM m"
+   },
+   {
+    "sql": "SELECT CASE WHEN 1 THEN u ELSE 0 END, CASE WHEN 1 THEN u ELSE i END, CASE WHEN 1 THEN w ELSE i END, CASE WHEN 0 THEN u END FROM m"
+   },
+   {
+    "sql": "SELECT GREATEST(u,0), GREATEST(u,i), LEAST(u,5), LEAST(u,i), GREATEST(w,i) FROM m"
+   },
+   {
+    "sql": "SELECT NULLIF(u,0), NULLIF(i,u), ABS(u), MAX(u), MIN(w) FROM m GROUP BY id"
+   }
+  ]
+ },
+ {
+  "name": "mix_text",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "SELECT IF(1,d,s), IF(0,d,s), IF(1,u,s), IF(1,i,s), IF(1,d,i), IF(0,d,i), IF(1,d,f), IF(0,i,f) FROM m"
+   },
+   {
+    "sql": "SELECT CASE WHEN 1 THEN d ELSE 'n' END, CASE WHEN 1 THEN i ELSE 'n' END, CASE WHEN 1 THEN i ELSE 1.25 END, CASE WHEN 1 THEN i ELSE f END, CASE WHEN 1 THEN NULL ELSE d END FROM m"
+   },
+   {
+    "sql": "SELECT IFNULL(d,'n'), IFNULL(d,0), IFNULL(i,d), IFNULL(f,d) FROM m"
+   }
+  ]
+ },
+ {
+  "name": "mix_union",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "SELECT u FROM m UNION ALL SELECT 0"
+   },
+   {
+    "sql": "SELECT u FROM m UNION ALL SELECT w FROM m"
+   },
+   {
+    "sql": "SELECT u FROM m UNION ALL SELECT i FROM m"
+   },
+   {
+    "sql": "SELECT w FROM m UNION ALL SELECT i FROM m"
+   },
+   {
+    "sql": "SELECT u FROM m UNION ALL SELECT d FROM m"
+   }
+  ]
+ },
+ {
+  "name": "mix_arithmetic",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "SELECT u + 0, u - 0, w + i, w * 1.5, u + d, u * f FROM m"
+   },
+   {
+    "sql": "SELECT i + w - 7 FROM m"
+   },
+   {
+    "sql": "SELECT i - w FROM m"
+   },
+   {
+    "sql": "SELECT b + w FROM m"
+   },
+   {
+    "sql": "SELECT -w, -i, w DIV 2, i DIV 2 FROM m"
+   },
+   {
+    "sql": "SELECT u DIV i FROM m"
+   },
+   {
+    "sql": "SELECT i % w, w % i FROM m"
+   },
+   {
+    "sql": "SELECT BIT_COUNT(u), BIT_COUNT(7), SIGN(u), SIGN(i), SIGN(d) FROM m"
+   },
+   {
+    "sql": "SELECT LENGTH(u), UPPER(u), SUBSTRING(u,1,3), LPAD(u,22,'0'), REVERSE(u), LEFT(u,2) FROM m"
+   },
+   {
+    "sql": "SELECT u LIKE '184%' FROM m"
+   },
+   {
+    "sql": "SELECT SUM(DISTINCT u) FROM m"
+   }
+  ]
+ },
+ {
+  "name": "having_alias",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "SELECT id, u AS q FROM m HAVING q > 5"
+   },
+   {
+    "sql": "SELECT id, u*1.0 AS q FROM m HAVING q > 5 ORDER BY q"
+   },
+   {
+    "sql": "SELECT SUM(d) t, id FROM m GROUP BY id HAVING t = 1.5 ORDER BY t + 1"
+   }
+  ]
+ },
+ {
+  "name": "having_big",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE h (g INT, v DECIMAL(30,2))"
+   },
+   {
+    "sql": "INSERT INTO h VALUES (1,-5),(1,2),(2,10),(3,9)"
+   },
+   {
+    "sql": "SELECT g, SUM(v) t FROM h GROUP BY g HAVING t > 0 ORDER BY t"
+   },
+   {
+    "sql": "SELECT g, SUM(v) t FROM h GROUP BY g ORDER BY t DESC"
+   },
+   {
+    "sql": "SELECT g, SUM(v) t FROM h GROUP BY g ORDER BY -t"
+   },
+   {
+    "sql": "SELECT g FROM h GROUP BY g HAVING SUM(v) BETWEEN -3 AND 9 ORDER BY g"
+   },
+   {
+    "sql": "SELECT g, AVG(v) FROM h GROUP BY g ORDER BY AVG(v)"
+   }
+  ]
+ },
+ {
+  "name": "cte_names",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "WITH q (a, b) AS (SELECT 1, 1.50) SELECT * FROM q"
+   },
+   {
+    "sql": "WITH q (a, b) AS (SELECT 1, 1.50) SELECT b + 1, a FROM q WHERE a = 1"
+   },
+   {
+    "sql": "SELECT x.a, b FROM (SELECT 1, 2.5) AS x (a, b)"
+   },
+   {
+    "sql": "SELECT * FROM (SELECT 1, 'z') AS x (a, b)"
+   }
+  ]
+ },
+ {
+  "name": "insert_select",
+  "service": "mysql",
+  "steps": [
+   {
+    "sql": "CREATE TABLE m (id INT PRIMARY KEY, u BIGINT UNSIGNED, w INT UNSIGNED, i INT, b BIGINT, d DECIMAL(10,2), f DOUBLE, s VARCHAR(9))"
+   },
+   {
+    "sql": "INSERT INTO m VALUES (1,18446744073709551615,7,-1,-5,1.5,2.5,'x')"
+   },
+   {
+    "sql": "CREATE TABLE n (a DECIMAL(5,1), b VARCHAR(9), c INT, d DATE)"
+   },
+   {
+    "sql": "INSERT INTO n (a, b) SELECT d, d FROM m"
+   },
+   {
+    "sql": "INSERT INTO n (c) SELECT d FROM m"
+   },
+   {
+    "sql": "SELECT a, b, c FROM n"
+   },
+   {
+    "sql": "INSERT INTO n (b) SELECT CONCAT(d, 'x') FROM m"
+   },
+   {
+    "sql": "INSERT INTO n (b) SELECT u FROM m"
+   },
+   {
+    "sql": "INSERT INTO n (c) SELECT u FROM m"
+   },
+   {
+    "sql": "SELECT b FROM n WHERE b LIKE '%x'"
+   }
+  ]
+ }
+]

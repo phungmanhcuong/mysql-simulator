@@ -3,10 +3,11 @@
 
 | Feature | Scenarios | Cases | ✅ Passed | ❌ Failed | ⏭️ Skipped |
 |---|---:|---:|---:|---:|---:|
-| Agreement with real MySQL | 2 | 46 | 46 | 0 | 0 |
+| Agreement with real MySQL | 2 | 61 | 61 | 0 | 0 |
 | Documentation | 4 | 19 | 19 | 0 | 0 |
 | Using it | 7 | 7 | 7 | 0 | 0 |
-| **Total** | 13 | 72 | 72 | 0 | 0 |
+| Wide numbers, LATERAL and collations | 10 | 12 | 12 | 0 | 0 |
+| **Total** | 23 | 99 | 99 | 0 | 0 |
 
 ## Agreement with real MySQL
 
@@ -24,8 +25,10 @@ Every recorded scenario is replayed on the simulator and compared with what a re
 | Example | version | name | Result |
 |---|---|---|---|
 | 8.0-base.json | 8.0 | base.json | ✅ |
+| 8.0-everyday_0_5.json | 8.0 | everyday_0_5.json | ✅ |
 | 8.0-features_0_2.json | 8.0 | features_0_2.json | ✅ |
 | 8.0-features_0_4.json | 8.0 | features_0_4.json | ✅ |
+| 8.0-features_0_5.json | 8.0 | features_0_5.json | ✅ |
 | 8.0-fixes_0_2_1.json | 8.0 | fixes_0_2_1.json | ✅ |
 | 8.0-gemini_r1.json | 8.0 | gemini_r1.json | ✅ |
 | 8.0-gemini_r2a.json | 8.0 | gemini_r2a.json | ✅ |
@@ -33,14 +36,19 @@ Every recorded scenario is replayed on the simulator and compared with what a re
 | 8.0-holdout_a.json | 8.0 | holdout_a.json | ✅ |
 | 8.0-holdout_b.json | 8.0 | holdout_b.json | ✅ |
 | 8.0-holdout_r5.json | 8.0 | holdout_r5.json | ✅ |
+| 8.0-limits_closed.json | 8.0 | limits_closed.json | ✅ |
+| 8.0-mixing_0_5.json | 8.0 | mixing_0_5.json | ✅ |
 | 8.0-more_0_2.json | 8.0 | more_0_2.json | ✅ |
 | 8.0-p4_my_h1.json | 8.0 | p4_my_h1.json | ✅ |
 | 8.0-p4_my_r1a.json | 8.0 | p4_my_r1a.json | ✅ |
 | 8.0-p4_my_r1b.json | 8.0 | p4_my_r1b.json | ✅ |
+| 8.0-second_0_5.json | 8.0 | second_0_5.json | ✅ |
 | 8.0-versions_0_3.json | 8.0 | versions_0_3.json | ✅ |
 | 8.4-base.json | 8.4 | base.json | ✅ |
+| 8.4-everyday_0_5.json | 8.4 | everyday_0_5.json | ✅ |
 | 8.4-features_0_2.json | 8.4 | features_0_2.json | ✅ |
 | 8.4-features_0_4.json | 8.4 | features_0_4.json | ✅ |
+| 8.4-features_0_5.json | 8.4 | features_0_5.json | ✅ |
 | 8.4-fixes_0_2_1.json | 8.4 | fixes_0_2_1.json | ✅ |
 | 8.4-gemini_r1.json | 8.4 | gemini_r1.json | ✅ |
 | 8.4-gemini_r2a.json | 8.4 | gemini_r2a.json | ✅ |
@@ -48,14 +56,19 @@ Every recorded scenario is replayed on the simulator and compared with what a re
 | 8.4-holdout_a.json | 8.4 | holdout_a.json | ✅ |
 | 8.4-holdout_b.json | 8.4 | holdout_b.json | ✅ |
 | 8.4-holdout_r5.json | 8.4 | holdout_r5.json | ✅ |
+| 8.4-limits_closed.json | 8.4 | limits_closed.json | ✅ |
+| 8.4-mixing_0_5.json | 8.4 | mixing_0_5.json | ✅ |
 | 8.4-more_0_2.json | 8.4 | more_0_2.json | ✅ |
 | 8.4-p4_my_h1.json | 8.4 | p4_my_h1.json | ✅ |
 | 8.4-p4_my_r1a.json | 8.4 | p4_my_r1a.json | ✅ |
 | 8.4-p4_my_r1b.json | 8.4 | p4_my_r1b.json | ✅ |
+| 8.4-second_0_5.json | 8.4 | second_0_5.json | ✅ |
 | 8.4-versions_0_3.json | 8.4 | versions_0_3.json | ✅ |
 | 9.7-base.json | 9.7 | base.json | ✅ |
+| 9.7-everyday_0_5.json | 9.7 | everyday_0_5.json | ✅ |
 | 9.7-features_0_2.json | 9.7 | features_0_2.json | ✅ |
 | 9.7-features_0_4.json | 9.7 | features_0_4.json | ✅ |
+| 9.7-features_0_5.json | 9.7 | features_0_5.json | ✅ |
 | 9.7-fixes_0_2_1.json | 9.7 | fixes_0_2_1.json | ✅ |
 | 9.7-gemini_r1.json | 9.7 | gemini_r1.json | ✅ |
 | 9.7-gemini_r2a.json | 9.7 | gemini_r2a.json | ✅ |
@@ -63,10 +76,13 @@ Every recorded scenario is replayed on the simulator and compared with what a re
 | 9.7-holdout_a.json | 9.7 | holdout_a.json | ✅ |
 | 9.7-holdout_b.json | 9.7 | holdout_b.json | ✅ |
 | 9.7-holdout_r5.json | 9.7 | holdout_r5.json | ✅ |
+| 9.7-limits_closed.json | 9.7 | limits_closed.json | ✅ |
+| 9.7-mixing_0_5.json | 9.7 | mixing_0_5.json | ✅ |
 | 9.7-more_0_2.json | 9.7 | more_0_2.json | ✅ |
 | 9.7-p4_my_h1.json | 9.7 | p4_my_h1.json | ✅ |
 | 9.7-p4_my_r1a.json | 9.7 | p4_my_r1a.json | ✅ |
 | 9.7-p4_my_r1b.json | 9.7 | p4_my_r1b.json | ✅ |
+| 9.7-second_0_5.json | 9.7 | second_0_5.json | ✅ |
 | 9.7-versions_0_3.json | 9.7 | versions_0_3.json | ✅ |
 
 <details><summary>Details</summary>
@@ -115,8 +131,8 @@ generated pages are up to date, links between pages resolve, and every Python bl
 
 | Example | path | Result |
 |---|---|---|
-| docs/comparison.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/comparison.md | ✅ |
-| README.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/README.md | ✅ |
+| docs/comparison.md | docs/comparison.md | ✅ |
+| README.md | README.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -134,21 +150,21 @@ generated pages are up to date, links between pages resolve, and every Python bl
 
 | Example | path | Result |
 |---|---|---|
-| README.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/README.md | ✅ |
-| CONTRIBUTING.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/CONTRIBUTING.md | ✅ |
-| docs/comparison.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/comparison.md | ✅ |
-| docs/errors.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/errors.md | ✅ |
-| docs/faq.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/faq.md | ✅ |
-| docs/getting-started.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/getting-started.md | ✅ |
-| docs/how-it-works.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/how-it-works.md | ✅ |
-| docs/limits.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/limits.md | ✅ |
-| docs/migrating.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/migrating.md | ✅ |
-| docs/real-findings.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/real-findings.md | ✅ |
-| docs/recipes.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/recipes.md | ✅ |
-| docs/reference.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/reference.md | ✅ |
-| docs/related.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/related.md | ✅ |
-| docs/stories.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/stories.md | ✅ |
-| docs/versions.md | /home/ec2-user/works/labs/2026-12-16-sim-gwt/mysql-simulator/docs/versions.md | ✅ |
+| README.md | README.md | ✅ |
+| CONTRIBUTING.md | CONTRIBUTING.md | ✅ |
+| docs/comparison.md | docs/comparison.md | ✅ |
+| docs/errors.md | docs/errors.md | ✅ |
+| docs/faq.md | docs/faq.md | ✅ |
+| docs/getting-started.md | docs/getting-started.md | ✅ |
+| docs/how-it-works.md | docs/how-it-works.md | ✅ |
+| docs/limits.md | docs/limits.md | ✅ |
+| docs/migrating.md | docs/migrating.md | ✅ |
+| docs/real-findings.md | docs/real-findings.md | ✅ |
+| docs/recipes.md | docs/recipes.md | ✅ |
+| docs/reference.md | docs/reference.md | ✅ |
+| docs/related.md | docs/related.md | ✅ |
+| docs/stories.md | docs/stories.md | ✅ |
+| docs/versions.md | docs/versions.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -260,5 +276,138 @@ pytest fixtures, and standing in for a driver. Written as stories (mockkit): Giv
 <details><summary>Details</summary>
 
 - Test: [`tests/test_usage.py`](../tests/test_usage.py) `test_it_stands_in_for_pymysql`
+
+</details>
+
+## Wide numbers, LATERAL and collations
+
+What 0.5.0 added, as code meets it: numbers wider than 64 bits, LATERAL joins, collations, sql_mode, table locks.
+
+### ✅ A 64-bit hash stored as BIGINT UNSIGNED comes back as the same integer and can be looked up
+
+- **Given** a table keyed by a BIGINT UNSIGNED hash, with a small and the largest value
+- **When** the largest one is looked up, and all are read in order
+- **Then** it is found with every digit, and sorts above the small one
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_an_unsigned_id_keeps_all_64_bits`
+
+</details>
+
+### ✅ Taking more than there is fails, as in MySQL, instead of storing a negative stock
+
+- **Given** a stock of 5 in an UNSIGNED column
+- **When** 6 are taken
+- **Then** error 1690 is raised and the stock is unchanged
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_an_unsigned_counter_cannot_go_below_zero`
+
+</details>
+
+### ✅ A ledger with more digits than a float holds adds up to the last cent
+
+- **Given** two amounts of 27 digits in a DECIMAL(30,2) column
+- **When** they are summed, and the first is looked up by value
+- **Then** the total is exact and the row is found
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_large_decimals_are_exact`
+
+</details>
+
+### ✅ HAVING and ORDER BY on the alias of a wide sum compare numbers, not text
+
+- **Given** groups whose sums are -5, 2, 10 and 9
+- **When** the positive sums are asked for in order
+- **Then** 9 comes before 10 and the negative sum is left out
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_a_sum_can_be_filtered_by_its_alias`
+
+</details>
+
+### ✅ Where a wide number has no exact form here, the simulator refuses instead of answering with rounded digits
+
+- **Given** a number of 28 digits in a table
+- **When** a running total is asked for
+- **Then** NotSimulated is raised
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_a_function_that_would_lose_digits_says_so`
+
+</details>
+
+### ✅ LATERAL gives each customer their own subquery; LEFT JOIN keeps customers without orders
+
+- **Given** ann with two orders, bob with one, cy with none
+- **When** each customer is joined with their latest order
+- **Then** ann has 30, bob 20 and cy NULL
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_the_latest_order_of_each_customer`
+
+</details>
+
+### ✅ A case-sensitive column does not match another case; the default collation does
+
+- **Given** 'Key' in a column with COLLATE utf8mb4_bin
+- **When** 'key' is looked up
+- **Then** nothing is found
+
+*Steps shown for the example (utf8mb4_bin-found0).*
+
+| Example | collation | found | Result |
+|---|---|---|---|
+| utf8mb4_bin-found0 | utf8mb4_bin | [] | ✅ |
+| utf8mb4_0900_as_cs-found1 | utf8mb4_0900_as_cs | [] | ✅ |
+| utf8mb4_0900_ai_ci-found2 | utf8mb4_0900_ai_ci | [('Key',)] | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_a_column_compares_with_its_own_collation`
+
+</details>
+
+### ✅ `||` is OR by default and joins strings once PIPES_AS_CONCAT is set
+
+- **Given** a connection in the default sql_mode
+- **When** 'a' \|\| 'b' is read before and after SET sql_mode = 'PIPES_AS_CONCAT'
+- **Then** it is 0 first and 'ab' after
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_pipes_join_strings_in_ansi_mode`
+
+</details>
+
+### ✅ A loader that turns foreign key checks off and on again inside its transaction is protected afterwards
+
+- **Given** a child table, and a row loaded without its parent while the checks were off
+- **When** another row without a parent is inserted
+- **Then** error 1452 is raised and only the first row is there
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_foreign_keys_are_checked_again_after_a_load`
+
+</details>
+
+### ✅ mysqldump's LOCK TABLES and UNLOCK TABLES are accepted, and a missing table is still an error
+
+- **Given** a table
+- **When** it is locked, written and unlocked
+- **When** a table that does not exist is locked
+- **Then** the row is there, and the missing table gives error 1146
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_numbers_and_joins.py`](../tests/test_numbers_and_joins.py) `test_a_dump_with_table_locks_can_be_loaded`
 
 </details>
